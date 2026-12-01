@@ -101,7 +101,7 @@ calls = []; await (NOW = T(11, 36), tick(env, NOW)); ok(!calls.some((c) => /Зу
 // 9. итог дня (тихий) и пост
 calls = []; await (NOW = T(21, 30), tick(env, NOW));
 const sum = calls.find((c) => /Итог дня/.test(c.p.text || '')), fast = calls.find((c) => /желательный пост/.test(c.p.text || ''));
-ok(sum && /Намазы: \d из 5 · привычки 1 из 2 · нафиль ✦2/.test(sum.p.text) && !/%|сверх/.test(sum.p.text) && sum.p.disable_notification === true, 'итог дня без звука, без процентов: ' + (sum && sum.p.text.split('\n')[2]));
+ok(sum && /Намазы: \d из 5 · цели 1 из 2 · нафиль ✦2/.test(sum.p.text) && !/%|сверх/.test(sum.p.text) && sum.p.disable_notification === true, 'итог дня без звука, без процентов: ' + (sum && sum.p.text.split('\n')[2]));
 ok(!!fast, 'напоминание о посте завтра');
 // 10. перед сном
 calls = []; await (NOW = T(19, 0), tick(env, NOW)); ok(calls.some((c) => /Азкары перед сном/.test(c.p.text || '') && /open=sleep/.test(JSON.stringify(c.p.reply_markup))), 'азкары перед сном через 1,5 часа после Иши');

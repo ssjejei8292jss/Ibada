@@ -942,3 +942,7 @@ html:not(.light) .hero2 .btn.white { background: #F4EFE6; color: #101830; box-sh
 /* v3.0.8: календарь хиджры */
 .cal-moon { color: var(--gold); font-size: 12.5px; }
 .cal-note { margin: 4px 2px 0; line-height: 1.45; }
+/* v3.1: количество прямо у цели */
+.gl-row { display: flex; flex-direction: column; gap: 6px; padding: 0 16px 14px; }
+.gl-row .gl-chips { padding: 0; }
+.gl-row .hd-link { align-self: flex-start; }
