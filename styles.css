@@ -922,3 +922,8 @@ button.hx-main { cursor: pointer; }
 .cnt-b svg { width: 22px; height: 22px; }
 .gl-chips { padding: 8px 0 2px; }
 .cnt-ring { min-width: 44px; min-height: 44px; justify-content: center; align-items: center; }
+/* v3.0.4: текст дуа после омовения */
+.dua-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.dua-card p { margin: 0; }
+.dua-card .zk-ar { text-align: right; }
+.dua-tr { font-size: 15px; line-height: 1.5; color: var(--text); }
