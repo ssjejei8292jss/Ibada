@@ -304,7 +304,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.0.8';
+  const APP_VERSION = '3.1.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -914,7 +914,12 @@
     ['amae', 'Утренние и вечерние азкары', 'После Фаджра и после Асра', ['am', 'ae']],
     ['sl', 'Азкары перед сном', 'Аят аль-Курси, три суры, 33 · 33 · 34', ['sl']],
     ['witr', 'Витр', 'После Иши, до рассвета', ['witr']],
-    ['quran', 'Чтение Корана', 'Хотя бы страница в день', ['quran']]
+    ['quran', 'Чтение Корана', 'Хотя бы страница в день', ['quran']],
+    ['jm', 'Фаджр в мечети или джамаатом', 'Остальные намазы можно добавить потом', ['jm_fajr']],
+    ['duha', 'Духа', 'После восхода, до Зухра', ['duha']],
+    ['qiyam', 'Тахаджуд', 'Ночной намаз, от двух ракаатов', ['qiyam']],
+    ['zikr', 'Зикры', '100 в день — количество можно поменять', ['zikr']],
+    ['sadaqa', 'Садака', 'Любое пожертвование или доброе дело', ['sadaqa']]
   ];
   const onbItems = () => { const out = []; ONB.forEach((o) => { if ((S.onbPick || {})[o[0]]) o[3].forEach((id) => { if (out.indexOf(id) < 0) out.push(id); }); }); return out; };
   function vOnboarding() {
@@ -925,11 +930,11 @@
       '<path d="M176 64a26 26 0 1 0 20 42 21 21 0 1 1-20-42z" fill="#F2D38E"/>' +
       '<g fill="#070B16"><path d="M0 248V214h44v34z"/><path d="M58 248v-58h6v-10l4-8 4 8v10h6v58z"/><path d="M86 248v-30c0-26 24-40 54-48 30 8 54 22 54 48v30z"/><path d="M136 170v-14l4-6 4 6v14z"/><path d="M202 248v-58h6v-10l4-8 4 8v10h6v58z"/><path d="M236 248V220h44v28z"/></g></svg></div>' +
       '<div style="text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center"><h1 class="h1" style="font-size:48px">Ибада</h1><p class="sub" style="margin:0;font-size:15px;line-height:1.5;max-width:320px">Время намазов, Коран, азкары и тасбих — и честный учёт вашего поклонения</p></div>' +
-      '<div class="col" style="gap:4px;margin-top:4px"><div class="eyebrow" style="padding:0">Что вы уже делаете постоянно?</div><div class="small sub" style="line-height:1.5">Это станут ваши привычки — они всегда будут перед глазами. Любое другое нафиль-дело можно отметить из полного списка. Начать можно и с одних фардов.</div></div>' +
+      '<div class="col" style="gap:4px;margin-top:4px"><div class="eyebrow" style="padding:0">Ваши цели на день</div><div class="small sub" style="line-height:1.5">Отметьте, что вы хотите делать каждый день. Цели всегда будут перед глазами, а любое другое доброе дело можно отметить из полного списка. Начните с малого — постоянное лучше большого.</div></div>' +
       '<div class="level on" aria-disabled="true"><span class="col grow" style="gap:3px"><span style="font-size:16px;font-weight:800">Пять фардов</span><span class="small sub">Основа — всегда</span></span><span class="radio">' + I.checkSm + '</span></div>' +
       ONB.map((o) => '<button class="level' + (pick[o[0]] ? ' on' : '') + '" data-a="onbPick" data-v="' + o[0] + '" aria-pressed="' + !!pick[o[0]] + '"><span class="col grow" style="gap:3px"><span style="font-size:16px;font-weight:800">' + o[1] + '</span><span class="small sub">' + o[2] + '</span></span><span class="radio">' + (pick[o[0]] ? I.checkSm : '') + '</span></button>').join('') +
-      '<button class="btn gold block" data-a="onbStart" style="min-height:56px;font-size:16px;margin-top:4px">' + (n ? 'Начать · ' + n + ' ' + plural(n, 'привычка', 'привычки', 'привычек') : 'Начать с основы') + '</button>' +
-      '<div class="small sub" style="text-align:center">План можно поменять в любой момент: «Ещё → Мои привычки». Без рекламы и регистрации.</div>';
+      '<button class="btn gold block" data-a="onbStart" style="min-height:56px;font-size:16px;margin-top:4px">' + (n ? 'Начать · ' + n + ' ' + plural(n, 'цель', 'цели', 'целей') : 'Начать с пяти фардов') + '</button>' +
+      '<div class="small sub" style="text-align:center">Цели можно поменять в любой момент: «Мои цели на день → настроить». Количество — ракааты, зикры, страницы — там же. Без рекламы и регистрации.</div>';
   }
 
 
@@ -1106,11 +1111,11 @@
     const hs = dp.habits.slice().sort((a, b) => order(a) - order(b));
     let html = hs.map((H) => habitRow(H, k, d, '')).join('');
     if (dp.trial) html += habitRow(dp.trial, k, d, 'пробую · день ' + Math.min(trialDay(trialSt(), k), TRIAL_DAYS) + ' из ' + TRIAL_DAYS);
-    if (!hs.length && !dp.trial) html += '<button class="li" data-a="sheet" data-v="plan"><span class="li-c"><span class="li-t">' + (dp.rest ? 'Сегодня — только основа' : 'Привычек пока нет') + '</span><span class="li-m">' + (dp.rest ? 'Привычки отдыхают. Главное — пять намазов' : 'Добавьте то, что уже делаете постоянно, или попробуйте новое') + '</span></span><span class="li-chev">' + I.chev + '</span></button>';
+    if (!hs.length && !dp.trial) html += '<button class="li" data-a="sheet" data-v="plan"><span class="li-c"><span class="li-t">' + (dp.rest ? 'Сегодня — только основа' : 'Поставьте цели на день') + '</span><span class="li-m">' + (dp.rest ? 'Цели отдыхают. Главное — пять намазов' : 'Что вы хотите делать каждый день: сунна, азкары, Коран, тахаджуд…') + '</span></span><span class="li-chev">' + I.chev + '</span></button>';
     const modeName = { n: 'Обычный день', m: 'Только основа', t: 'В пути', s: 'Болезнь' }[dp.mode] || 'Обычный день';
-    html += '<button class="li" data-a="sheet" data-v="dayMode" aria-label="Режим дня: ' + modeName + '. Сменить"><span class="li-c"><span class="li-t">Режим дня</span><span class="li-m">' + (dp.mode === 'n' ? 'Если день тяжёлый, вы в пути или болеете' : dp.mode === 'm' ? 'Привычки отдыхают, главное — пять намазов' : dp.mode === 't' ? 'В пути часть сунны можно оставить' : 'Только фарды, насколько получается') + '</span></span><span class="li-tag">' + modeName + '</span></button>';
+    html += '<button class="li" data-a="sheet" data-v="dayMode" aria-label="Режим дня: ' + modeName + '. Сменить"><span class="li-c"><span class="li-t">Режим дня</span><span class="li-m">' + (dp.mode === 'n' ? 'Если день тяжёлый, вы в пути или болеете' : dp.mode === 'm' ? 'Цели отдыхают, главное — пять намазов' : dp.mode === 't' ? 'В пути часть сунны можно оставить' : 'Только фарды, насколько получается') + '</span></span><span class="li-tag">' + modeName + '</span></button>';
     const meta = dp.hn ? dp.hd + ' из ' + dp.hn : '';
-    out.push('<section class="sec" aria-label="Мои привычки"><div class="sec-h"><h2 class="h2">Мои привычки</h2><button class="sec-link" data-a="sheet" data-v="plan">' + (meta ? meta + ' · ' : '') + 'изменить</button></div><div class="card list">' + html + '</div></section>');
+    out.push('<section class="sec" aria-label="Мои цели на день"><div class="sec-h"><h2 class="h2">Мои цели на день</h2><button class="sec-link" data-a="sheet" data-v="plan">' + (meta ? meta + ' · ' : '') + 'настроить</button></div><div class="card list">' + html + '</div></section>');
     // все нафиль: что отмечено сегодня вне привычек
     const names = dp.nafl.map((x) => x.g === 'jm' ? NM(k, x.pr) + ' джамаатом' : x.t);
     out.push('<section class="sec" aria-label="Нафиль"><div class="card list"><button class="li" data-a="sheet" data-v="nafl"><span class="hb-star' + (dp.ex ? ' on' : '') + '" aria-hidden="true">✦</span><span class="li-c"><span class="li-t">Все нафиль</span><span class="li-m">' + (dp.ex ? 'Сегодня: ' + names.join(', ') : 'Отметьте любое добровольное поклонение: духа, садака, Коран, тахаджуд…') + '</span></span>' + (dp.ex ? '<span class="li-tag num">' + dp.ex + '</span>' : '') + '<span class="li-chev">' + I.chev + '</span></button></div></section>');
@@ -1120,11 +1125,11 @@
   // возвращение после тяжёлых дней и предложение внести постоянное дело в план
   function vPlanCards(k) {
     const card = (eb, t, m, q, acts) => '<section class="card pc-card" aria-label="' + eb + '"><span class="pc-eb">' + eb + '</span><span class="pc-t">' + t + '</span><span class="pc-m">' + m + '</span>' + (q ? '<span class="pc-q">' + q + '</span>' : '') + '<div class="pc-act">' + acts + '</div></section>';
-    if (returnDue()) return card('С возвращением', 'Вернуться важнее, чем не оступаться', 'Последние дни были тяжёлыми. Сегодня можно оставить только основу — пять намазов, а привычки вернуть, когда станет легче.', STEADY_HADITH[0] + ' · ' + STEADY_HADITH[1],
+    if (returnDue()) return card('С возвращением', 'Вернуться важнее, чем не оступаться', 'Последние дни были тяжёлыми. Сегодня можно оставить только основу — пять намазов, а цели вернуть, когда станет легче.', STEADY_HADITH[0] + ' · ' + STEADY_HADITH[1],
       '<button class="btn gold" data-a="dayMode" data-v="m">Только основа</button><button class="btn ghost" data-a="retKeep">Как обычно</button>');
     const rv = trialReview();
-    if (rv) return card('Две недели пробы', esc(rv.hb.t) + ' — ' + rv.ok + ' из ' + rv.ap + ' дней', rv.good ? 'Альхамдулиллях, Аллах помог вам удержать это дело. Сделать его привычкой? Решаете вы.' : 'Пока не закрепилось — это нормально. Можно пробовать ещё две недели или выбрать другое дело.', '',
-      rv.good ? '<button class="btn gold" data-a="trialKeep">Сделать привычкой</button><button class="btn ghost" data-a="trialMore">Ещё две недели</button>' : '<button class="btn gold" data-a="trialMore">Пробовать ещё</button><button class="btn ghost" data-a="trialStop">Убрать</button>');
+    if (rv) return card('Две недели пробы', esc(rv.hb.t) + ' — ' + rv.ok + ' из ' + rv.ap + ' дней', rv.good ? 'Альхамдулиллях, Аллах помог вам удержать это дело. Сделать его постоянной целью? Решаете вы.' : 'Пока не закрепилось — это нормально. Можно пробовать ещё две недели или выбрать другое дело.', '',
+      rv.good ? '<button class="btn gold" data-a="trialKeep">Сделать постоянной целью</button><button class="btn ghost" data-a="trialMore">Ещё две недели</button>' : '<button class="btn gold" data-a="trialMore">Пробовать ещё</button><button class="btn ghost" data-a="trialStop">Убрать</button>');
     const ns = nextStep();
     if (ns) { const h = HD[ns.h.hd || HD_OF[ns.ids[0]]]; return card('Следующий шаг', esc(ns.ids.length === 1 ? PIX[ns.ids[0]].t : ns.h.t), (ns.often ? 'Вы и так делаете это ' + ns.ok + ' дней из 14. ' : 'План держится уже две недели — можно сделать следующий шаг. ') + 'Попробуйте две недели, без давления: пропуск не испортит день.', h ? '«' + h.x.replace(/^[^«]*«/, '').replace(/»[^»]*$/, '').slice(0, 140) + (h.x.length > 160 ? '…' : '') + '» · ' + h.s : '',
       '<button class="btn gold" data-a="trialStart" data-v="' + ns.ids.join(',') + '">Попробовать</button><button class="btn ghost" data-a="sugLater">Не сейчас</button>'); }
@@ -1137,7 +1142,7 @@
     const note = dayNote(k);
     const nightOf = isToday && calendarKey() !== k ? ' · ночь на ' + WD_ACC[weekday(calendarKey())] : '';
     parts.push('<header class="td-top"><div class="col"><span class="td-date">' + WD_FULL[weekday(k)] + ', ' + fmtDate(k) + (isToday ? '' : ' ' + p.y) + nightOf + (S.set.city && !nightOf ? ' · ' + esc(S.set.city) : '') + '</span><span class="td-hijri">' + hijriText(k) + '</span>' + (note ? '<span class="dnote">' + I.spark + esc(note) + '</span>' : '') + '</div>' +
-      '<span class="td-acts">' + (S.set.lat != null ? '<button class="td-qibla" data-a="qiblaGo" aria-label="Кибла: направление на Каабу">' + DI('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5-4.8 2 2.2-5z"/>') + '</button>' : '') + '<button class="td-ring db' + (dpH.complete ? ' done' : '') + '" data-a="tab" data-v="progress" aria-label="' + STATE_NAME[dpH.state] + ': фарды ' + dpH.fd + ' из 5' + (dpH.hn ? ', привычки ' + dpH.hd + ' из ' + dpH.hn : '') + (dpH.ex ? ', нафиль ' + dpH.ex : '') + '. Открыть прогресс">' + dayBadge(dpH, 48) + '</button></span></header>');
+      '<span class="td-acts">' + (S.set.lat != null ? '<button class="td-qibla" data-a="qiblaGo" aria-label="Кибла: направление на Каабу">' + DI('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5-4.8 2 2.2-5z"/>') + '</button>' : '') + '<button class="td-ring db' + (dpH.complete ? ' done' : '') + '" data-a="tab" data-v="progress" aria-label="' + STATE_NAME[dpH.state] + ': фарды ' + dpH.fd + ' из 5' + (dpH.hn ? ', цели ' + dpH.hd + ' из ' + dpH.hn : '') + (dpH.ex ? ', нафиль ' + dpH.ex : '') + '. Открыть прогресс">' + dayBadge(dpH, 48) + '</button></span></header>');
     if (!isToday) parts.push('<button class="card back-day" data-a="backToday"><span class="li-c"><span class="li-t">Вы отмечаете ' + fmtDate(k) + '</span><span class="li-m">Нажмите, чтобы вернуться к сегодняшнему дню</span></span>' + I.chev + '</button>');
     if (isToday) parts.push(vHero2(k, d));
     if (isToday) parts.push(vPlanCards(k));
@@ -1827,7 +1832,7 @@
       if (ap) cats.push([hbName(x), ok / ap, 'var(--emerald)', ok + ' из ' + ap]);
     });
     out.push('<section class="sec" aria-label="Месяц по дням"><div class="sec-h"><h2 class="h2">Постоянство за месяц</h2></div><div class="card list">' + cats.map((c) => '<div class="li col-li"><span class="between"><span class="li-t">' + c[0] + '</span><b class="num">' + c[3] + '</b></span><span class="bar" style="height:6px"><span style="width:' + Math.round(Math.min(c[1] || 0, 1) * 100) + '%;background:' + c[2] + '"></span></span></div>').join('') +
-      (exN ? '<div class="li"><span class="li-c"><span class="li-t">Нафиль</span><span class="li-m">Добрые дела вне привычек</span></span><b class="num" style="color:var(--gold-hi)">✦ ' + exN + '</b></div>' : '') +
+      (exN ? '<div class="li"><span class="li-c"><span class="li-t">Нафиль</span><span class="li-m">Добрые дела вне ваших целей</span></span><b class="num" style="color:var(--gold-hi)">✦ ' + exN + '</b></div>' : '') +
       (ret ? '<div class="li"><span class="li-c"><span class="li-t">Возвращения</span><span class="li-m">После тяжёлых дней вы снова сохранили день</span></span><b class="num">' + ret + '</b></div>' : '') + '</div></section>');
     const cnt = { mosque: 0, jamaat: 0, done: 0, qada: 0, missed: 0 };
     past.forEach((k) => { const d = S.days[k]; if (!d) return; PRAYERS.forEach((p) => { let st = d.f[p.id]; if (st === 'juma') st = 'mosque'; if (st && cnt[st] !== undefined) cnt[st]++; }); });
@@ -1864,7 +1869,7 @@
     goal: ['Цели', 'var(--violet-text)', 'rgba(195,166,238,0.16)']
   };
   const BADGES = [
-    { id: 'first', cat: 'namaz', t: 'Первый день по плану', d: 'Впервые за день — все пять фардов и все привычки', m: '1', v: (G) => G.fullDays, n: 1 },
+    { id: 'first', cat: 'namaz', t: 'Первый день по плану', d: 'Впервые за день — все пять фардов и все цели', m: '1', v: (G) => G.fullDays, n: 1 },
     { id: 'week', cat: 'namaz', t: 'Семь дней по плану', d: 'Семь дней по плану — не обязательно подряд', m: '7', v: (G) => G.fullDays, n: 7 },
     { id: 'run30', cat: 'namaz', t: 'Тридцать дней', d: 'Тридцать дней по плану — не обязательно подряд', m: '30', v: (G) => G.fullDays, n: 30 },
     { id: 'cleanMonth', cat: 'namaz', t: 'Возвращение', d: 'Снова сохранили день после тяжёлых дней. Вернуться важнее, чем не оступаться', m: '☾', v: (G) => G.returns, n: 1 },
@@ -2006,7 +2011,7 @@
     if (g.st === 'new') {
       return '<div class="card pad gm-goal"><div class="between"><span class="eyebrow" style="padding:0">Цель недели</span><button class="icon-btn sm" data-a="goalSkip" aria-label="Без цели на этой неделе">' + I.close + '</button></div>' +
         '<span class="gm-goal-t">' + P.def.t + ' — <span class="num">' + g.target + ' ' + P.def.u + '</span></span>' +
-        '<span class="small sub" style="line-height:1.5">' + (goalCandidates(g.wk).find((x) => x.id === g.id) || {}).last + ' на прошлой неделе. Небольшой шаг вперёд — и это станет привычкой.</span>' +
+        '<span class="small sub" style="line-height:1.5">' + (goalCandidates(g.wk).find((x) => x.id === g.id) || {}).last + ' на прошлой неделе. Небольшой шаг вперёд — и это станет постоянным.</span>' +
         '<div class="row" style="gap:8px"><button class="btn gold sm grow" data-a="goalAccept">Принимаю</button><button class="btn ghost sm" data-a="goalOther">Другую</button></div></div>';
     }
     return '<div class="card pad gm-goal' + (done ? ' done' : '') + '"' + (compact ? ' data-a="tab" data-v="progress:path" role="button"' : '') + '><div class="between"><span class="eyebrow" style="padding:0">Цель недели</span><span class="small num" style="font-weight:800;color:' + (done ? 'var(--emerald-text)' : 'var(--violet-text)') + '">' + (done ? 'выполнено' : P.got + ' из ' + g.target) + '</span></div>' +
@@ -2056,7 +2061,7 @@
     out.push('<div class="card gm-stage"><div class="between" style="align-items:flex-end"><span class="col" style="gap:2px"><span class="eyebrow" style="padding:0">Путь</span><span class="big-serif" style="font-size:32px;line-height:1.05">' + (st.stage ? 'Ступень ' + st.stage : 'Начало пути') + '</span></span><span class="col" style="align-items:flex-end"><span class="num" style="font-family:var(--serif);font-size:30px;font-weight:700;line-height:1;color:var(--gold-hi)">' + G.fullDays + '</span><span class="small sub">' + plural(G.fullDays, 'день', 'дня', 'дней') + ' постоянства</span></span></div>' +
       starsRow(st.stage) +
       '<span class="bar" style="height:6px"><span style="width:' + Math.round(frac * 100) + '%"></span></span>' +
-      '<span class="small sub" style="line-height:1.5">' + (st.next ? 'До ' + (st.stage + 1) + '-й ступени — ' + toNext + ' ' + plural(toNext, 'день', 'дня', 'дней') + '. ' : 'Все ступени пройдены, машаАллах. ') + 'День постоянства — день по плану: пять фардов и все привычки (в тяжёлый день — только основа). Пропуск не отнимает пройденного.</span>' +
+      '<span class="small sub" style="line-height:1.5">' + (st.next ? 'До ' + (st.stage + 1) + '-й ступени — ' + toNext + ' ' + plural(toNext, 'день', 'дня', 'дней') + '. ' : 'Все ступени пройдены, машаАллах. ') + 'День постоянства — день по плану: пять фардов и все цели (в тяжёлый день — только основа). Пропуск не отнимает пройденного.</span>' +
       '<span class="gm-hadith">«Самые любимые Аллаху дела — те, что совершаются постоянно, даже если их немного». <span class="sub">Аль-Бухари 6464, Муслим 783</span></span></div>');
     out.push(vGoalCard(false));
     const past = (S.gam.goals || []).slice(-4).reverse();
@@ -2791,7 +2796,7 @@
         ['madhab', 'Время Асра', S.set.madhab === 'Hanafi' ? 'Ханафитское' : 'Стандартное'],
         ['times', 'Поправки и икама', tadjTxt]]],
       ['Учёт', [
-        ['plan', 'Мои привычки', (() => { const n = myHabits(planNow()).length; return n ? n + ' ' + plural(n, 'привычка', 'привычки', 'привычек') : 'только основа'; })()],
+        ['plan', 'Мои цели на день', (() => { const n = myHabits(planNow()).length; return n ? n + ' ' + plural(n, 'цель', 'цели', 'целей') : 'только пять фардов'; })()],
         ['level', 'Подробность', lvlName],
         ['mode', 'Отметка намазов', S.set.level === 'start' ? 'Просто' : S.set.detailed !== false ? 'Подробно' : 'Просто'],
         ['read', 'План чтения', S.read ? S.read.title : 'Нет'],
@@ -2884,7 +2889,7 @@
       opts.push(['done', fri ? 'Зухр в одиночку' : 'Совершил', fri ? 'Без джамаата, в отведённое время' : 'Без джамаата, в отведённое время', ''], ['qada', 'Восполнил (каза)', 'После окончания времени', ''], ['missed', 'Пропустил', 'Добавится в план восполнения', '']);
       // сунна при этом намазе — здесь же, а не чипами на главном экране
       const d = getDay(k), subs = prayerSunna(sh.id, k), first = !!cur && cur !== 'missed' && subs.some((x) => x[2]);
-      const subsHtml = subs.length ? '<div class="sh-sec">' + (first ? 'Сунна при намазе — отметьте, что совершили' : 'Сунна при намазе') + '</div><div class="card list">' + subs.map((x) => { const on = !!d.s[x[0]], fs = friS(x[0], k), L = fs ? [fs[0], fs[1]] : SUNNA_FULL[x[0]] || [x[1], '']; return '<button class="li" data-a="sunna" data-v="' + x[0] + '" aria-pressed="' + on + '"><span class="li-c"><span class="li-t">' + L[0] + '</span>' + '<span class="li-m">' + [L[1], x[2] ? 'привычка' : ''].filter(Boolean).join(' · ') + '</span></span><span class="ck2' + (on ? ' st-done' : '') + '">' + (on ? I.st.done : '') + '</span></button>'; }).join('') + '</div>' : '';
+      const subsHtml = subs.length ? '<div class="sh-sec">' + (first ? 'Сунна при намазе — отметьте, что совершили' : 'Сунна при намазе') + '</div><div class="card list">' + subs.map((x) => { const on = !!d.s[x[0]], fs = friS(x[0], k), L = fs ? [fs[0], fs[1]] : SUNNA_FULL[x[0]] || [x[1], '']; return '<button class="li" data-a="sunna" data-v="' + x[0] + '" aria-pressed="' + on + '"><span class="li-c"><span class="li-t">' + L[0] + '</span>' + '<span class="li-m">' + [L[1], x[2] ? 'цель' : ''].filter(Boolean).join(' · ') + '</span></span><span class="ck2' + (on ? ' st-done' : '') + '">' + (on ? I.st.done : '') + '</span></button>'; }).join('') + '</div>' : '';
       const title = sh.id === 'dhuhr' && isFriday(k) ? 'Зухр / Джума' : pr.name, curName = cur && (opts.find((o) => o[0] === cur) || [])[1];
       const optsHtml = opts.map((o) => opt('setStatus', sh.id + ':' + o[0], cur === o[0], o[1], o[2], o[3], jmCls)).join('') + (jmIn ? '' : '<p class="small sub st-note">' + (sh.id === 'fajr' || sh.id === 'isha' ? PIX['jm_' + sh.id].h + ' (' + PIX['jm_' + sh.id].src + ')' : PG[0][2] + ' (' + PG[0][3] + ')') + '. Награду знает только Аллах. <button class="hd-link" data-a="hdOpen" data-v="' + HD_OF['jm_' + sh.id] + '">Читать хадис полностью</button></p>');
       // уже отмечен и есть сунна: сунна наверху, под ней «Готово», статус можно изменить ниже
@@ -2897,21 +2902,26 @@
         '<p class="small sub pl-foot">Награду знает только Аллах. Перевод смыслов передаёт значение, но не заменяет арабский оригинал.</p>' +
         '<div class="pl-presets two"><button class="btn ghost" data-a="hdCopy" data-v="' + sh.id + '">Скопировать</button><button class="btn gold" data-a="hdBack">' + (S.hdPrev ? 'Назад' : 'Готово') + '</button></div>';
     } else if (sh.type === 'plan') {
-      // Мои привычки (v3.0): основа всегда; привычки — то, что делаете постоянно; проба — одно новое дело на две недели
+      // v3.1: «Мои цели на день» — главная настройка: что человек хочет делать каждый день и сколько
       const cur = planNow(), tr = trialSt(), k = todayKey();
       const act = HB.filter((h) => h.parts.some((p) => cur.indexOf(p) >= 0)), n = act.length;
       const chips = (h) => h.parts.length < 2 ? '' : '<div class="hb-chips">' + h.parts.map((p) => { const on = cur.indexOf(p) >= 0; return '<button class="chip' + (on ? ' on' : '') + '" data-a="partTog" data-v="' + p + '" aria-pressed="' + on + '">' + (PIX[p].pr ? NM(k, PIX[p].pr) + (p === 'dhuhrBefore' ? ' · до' : p === 'dhuhrAfter' ? ' · после' : '') : PIX[p].t) + '</button>'; }).join('') + '</div>';
-      const row = (h) => { const on = act.indexOf(h) >= 0, x = PIX[h.parts[0]]; return '<div class="hb-row">' + withHd('<button class="li pl-row" role="switch" aria-checked="' + on + '" data-a="habitTog" data-v="' + h.id + '"><span class="li-c"><span class="li-t">' + h.t + '</span>' + (x.m && h.parts.length === 1 ? '<span class="li-m">' + x.m + '</span>' : '') + '</span><span class="switch" aria-checked="' + on + '"><i></i></span></button>', h.hd || h.parts[0], h.t) + (on ? chips(h) : '') + '</div>'; };
+      // количество — прямо у цели: тахаджуд, дуа после омовения, зикры; Коран — норма в плане чтения
+      const AMT = { qiyam: ['qiyam', 'ракаатов за ночь, по два'], wudu: ['wudu', 'раз в день, не больше пяти'], zikr: ['zikr', 'зикров за день, все вместе'] };
+      const amount = (h) => { const a = AMT[h.id]; if (a) return '<div class="gl-row"><span class="small sub">' + a[1] + '</span><div class="hb-chips gl-chips">' + DGOAL[a[0]].opts.map((o) => '<button class="chip' + (o === goalOf(a[0]) ? ' on' : '') + '" data-a="goalSet" data-v="' + a[0] + ':' + o + '" aria-pressed="' + (o === goalOf(a[0])) + '">' + o + '</button>').join('') + '</div></div>';
+        return h.id === 'quran' ? '<div class="gl-row"><button class="hd-link" data-a="tab" data-v="quran">Сколько страниц в день — в плане чтения Корана</button></div>' : ''; };
+      const row = (h) => { const on = act.indexOf(h) >= 0, x = PIX[h.parts[0]]; return '<div class="hb-row">' + withHd('<button class="li pl-row" role="switch" aria-checked="' + on + '" data-a="habitTog" data-v="' + h.id + '"><span class="li-c"><span class="li-t">' + h.t + '</span>' + (x.m && h.parts.length === 1 ? '<span class="li-m">' + x.m + '</span>' : '') + '</span><span class="switch" aria-checked="' + on + '"><i></i></span></button>', h.hd || h.parts[0], h.t, DICON[h.id]) + (on ? chips(h) + amount(h) : '') + '</div>'; };
       const trH = tr ? HBX[PIX[tr.ids[0]].hb] : null;
-      body = head('Мои привычки', n ? n + ' ' + plural(n, 'привычка', 'привычки', 'привычек') + ' · пять фардов — всегда' : 'Пять фардов — основа, они всегда в плане') +
-        (sh.intro ? '<div class="pl-intro"><b>Новая модель дня.</b> Основа — пять фардов. Привычки — то, что вы уже делаете постоянно. Всё остальное отмечается в «Все нафиль». Проценты больше не нужны: день бывает сохранён и по плану.</div>' : '') +
-        '<div class="sh-sec">Основа</div><div class="card list"><div class="li hx">' + hdBtn('fard', 'Фард') + '<div class="hx-main"><span class="li-c"><span class="li-t">Пять фардов</span><span class="li-m">Все пять совершены — день сохранён</span></span><span class="li-tag">всегда</span></div></div></div>' +
-        '<div class="sh-sec">Пробую</div><div class="card list">' + (tr ? '<div class="li"><span class="li-c"><span class="li-t">' + esc(tr.ids.length === 1 ? PIX[tr.ids[0]].t : trH.t) + '</span><span class="li-m">День ' + Math.min(trialDay(tr), TRIAL_DAYS) + ' из ' + TRIAL_DAYS + ' · пропуск не портит день</span></span><span class="row" style="gap:6px"><button class="btn ghost sm" data-a="trialKeep">Привычка</button><button class="btn ghost sm" data-a="trialStop">Убрать</button></span></div>'
-          : '<div class="li"><span class="li-c"><span class="li-t">Сейчас ничего не пробуете</span><span class="li-m">Выберите дело в «Попробовать новое» — две недели без давления</span></span></div>') + '</div>' +
-        '<div class="sh-sec">Привычки</div><div class="card list">' + HB.map(row).join('') + '</div>' +
-        '<div class="sh-sec">Цели на день</div><div class="card list">' + [['qiyam', 'Тахаджуд', 'ракаатов, по два'], ['wudu', 'Дуа после омовения', 'раз в день, не больше пяти'], ['zikr', 'Зикры', 'за день, все вместе']].map((g) => '<div class="li col-li"><span class="li-c"><span class="li-t">' + g[1] + '</span><span class="li-m">' + g[2] + '</span></span><div class="hb-chips gl-chips">' + DGOAL[g[0]].opts.map((o) => '<button class="chip' + (o === goalOf(g[0]) ? ' on' : '') + '" data-a="goalSet" data-v="' + g[0] + ':' + o + '" aria-pressed="' + (o === goalOf(g[0])) + '">' + o + '</button>').join('') + '</div></div>').join('') + '</div>' +
-        (tr ? '' : '<div class="sh-sec">Попробовать новое</div><div class="hb-chips">' + HB.filter((h) => act.indexOf(h) < 0 && h.id !== 'fri' && h.id !== 'fast').map((h) => '<button class="chip" data-a="trialStart" data-v="' + (h.id === 'ratib' ? 'fajrSunna' : h.parts.join(',')) + '">' + (h.id === 'ratib' ? 'Сунна Фаджра' : h.t) + '</button>').join('') + '</div>') +
-        '<p class="small sub pl-foot">' + STEADY_HADITH[0] + ' (' + STEADY_HADITH[1] + '). Добавляйте по одному делу. Изменения действуют с сегодняшнего дня.</p>' +
+      const pre = [['none', 'Только фарды'], ['start', 'Начало'], ['effort', 'Усердие'], ['ihsan', 'Ихсан']];
+      body = head('Мои цели на день', n ? n + ' ' + plural(n, 'цель', 'цели', 'целей') + ' · пять фардов — всегда' : 'Пока только пять фардов — выберите, что ещё хотите делать каждый день') +
+        (sh.intro ? '<div class="pl-intro"><b>Цели на день.</b> Основа — пять фардов. Цели — то, что вы хотите делать каждый день, и сколько. Всё остальное отмечается в «Все нафиль». День сохранён, когда совершены фарды, и по плану, когда выполнены цели.</div>' : '') +
+        '<div class="sh-sec">Быстрый старт</div><div class="hb-chips">' + pre.map((x) => '<button class="chip" data-a="planPreset" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+        '<div class="sh-sec">Основа</div><div class="card list"><div class="li hx">' + hdBtn('fard', 'Фард', DICON.ratib) + '<div class="hx-main"><span class="li-c"><span class="li-t">Пять фардов</span><span class="li-m">Все пять совершены — день сохранён</span></span><span class="li-tag">всегда</span></div></div></div>' +
+        '<div class="sh-sec">Цели · включите и выберите количество</div><div class="card list">' + HB.map(row).join('') + '</div>' +
+        '<div class="sh-sec">Пробую</div><div class="card list">' + (tr ? '<div class="li"><span class="li-c"><span class="li-t">' + esc(tr.ids.length === 1 ? PIX[tr.ids[0]].t : trH.t) + '</span><span class="li-m">День ' + Math.min(trialDay(tr), TRIAL_DAYS) + ' из ' + TRIAL_DAYS + ' · пропуск не портит день</span></span><span class="row" style="gap:6px"><button class="btn ghost sm" data-a="trialKeep">В цели</button><button class="btn ghost sm" data-a="trialStop">Убрать</button></span></div>'
+          : '<div class="li"><span class="li-c"><span class="li-t">Сейчас ничего не пробуете</span><span class="li-m">Не уверены, что потянете? Попробуйте дело две недели без давления</span></span></div>') + '</div>' +
+        (tr ? '' : '<div class="hb-chips" style="margin-top:8px">' + HB.filter((h) => act.indexOf(h) < 0 && h.id !== 'fri' && h.id !== 'fast').map((h) => '<button class="chip" data-a="trialStart" data-v="' + (h.id === 'ratib' ? 'fajrSunna' : h.parts.join(',')) + '">' + (h.id === 'ratib' ? 'Сунна Фаджра' : h.t) + '</button>').join('') + '</div>') +
+        '<p class="small sub pl-foot">' + STEADY_HADITH[0] + ' (' + STEADY_HADITH[1] + '). Начните с малого и добавляйте по одной цели. Изменения действуют с сегодняшнего дня.</p>' +
         '<button class="btn gold block" data-a="closeSheet">Готово</button>';
     } else if (sh.type === 'habit' && HBX[sh.id]) {
       // привычка из нескольких дел: отметить каждое
@@ -2923,7 +2933,7 @@
     } else if (sh.type === 'nafl') {
       // все нафиль: любое добровольное поклонение, сгруппировано; привычки и проба помечены
       const k = viewKey(), d = getDay(k), dp = dayPlan(k);
-      const tagOf = (id) => dp.inPlan[id] ? 'привычка' : dp.inTrial[id] ? 'пробую' : '';
+      const tagOf = (id) => dp.inPlan[id] ? 'цель' : dp.inTrial[id] ? 'пробую' : '';
       body = head('Все нафиль', fmtDate(k) + (dp.ex ? ' · отмечено ' + dp.ex : '') + ' · добровольное поклонение') +
         PG.map((g) => { const xs = PI.filter((x) => x.g === g[0] && piApplies(x, k, d)); if (!xs.length) return ''; return '<div class="sh-sec">' + g[1] + '</div><div class="card list">' + xs.map((x) => naflRow(x.id, k, d, tagOf(x.id))).join('') + '</div>'; }).join('') +
         '<p class="small sub pl-foot">«И будет раб Мой приближаться ко Мне дополнительным, пока Я не полюблю его» (аль-Бухари 6502). Награду знает только Аллах.</p>' +
@@ -2945,8 +2955,8 @@
     } else if (sh.type === 'dayMode') {
       const k = viewKey(), d = getDay(k), m = d.mn ? 'm' : d.t || 'n', n = dayPlan(k).hn;
       body = head('Режим дня', fmtDate(k) + ' · действует только на этот день') +
-        opt('dayMode', 'n', m === 'n', 'Обычный', 'Основа и мои привычки') +
-        opt('dayMode', 'm', m === 'm', 'Только основа', 'Тяжёлый день: пять намазов, привычки отдыхают. День сохранён — значит, выполнен') +
+        opt('dayMode', 'n', m === 'n', 'Обычный', 'Основа и мои цели') +
+        opt('dayMode', 'm', m === 'm', 'Только основа', 'Тяжёлый день: пять намазов, цели отдыхают. День сохранён — значит, выполнен') +
         opt('dayMode', 't', m === 't', 'В пути', 'Сунна, которую в пути можно оставить, не считается') +
         opt('dayMode', 's', m === 's', 'Болезнь', 'Только фарды, насколько получается') +
         '<p class="small sub pl-foot">«Аллах не возлагает на душу ничего сверх её возможностей» (Коран, 2:286).</p>';
@@ -3014,7 +3024,7 @@
     } else if (sh.type === 'madhab') {
       body = head('Время Асра') + opt('setMadhab', 'Shafi', S.set.madhab !== 'Hanafi', 'Стандартное', 'Шафиитский, маликитский и ханбалитский мазхабы') + opt('setMadhab', 'Hanafi', S.set.madhab === 'Hanafi', 'Ханафитское', 'Аср начинается позже');
     } else if (sh.type === 'level') {
-      body = head('Подробность', 'Сколько всего показывать на экранах. Что отмечать каждый день — в «Моих привычках»') + opt('setLevel', 'start', S.set.level === 'start', 'Начало', 'Только пять намазов, одно касание') + opt('setLevel', 'effort', S.set.level === 'effort', 'Усердие', 'Статусы, сунна, азкары и тасбих') + opt('setLevel', 'ihsan', S.set.level === 'ihsan', 'Ихсан', 'Полный учёт: джамаат, каза, посты, тип дня');
+      body = head('Подробность', 'Сколько всего показывать на экранах. Что отмечать каждый день — в «Моих целях на день»') + opt('setLevel', 'start', S.set.level === 'start', 'Начало', 'Только пять намазов, одно касание') + opt('setLevel', 'effort', S.set.level === 'effort', 'Усердие', 'Статусы, сунна, азкары и тасбих') + opt('setLevel', 'ihsan', S.set.level === 'ihsan', 'Ихсан', 'Полный учёт: джамаат, каза, посты, тип дня');
     } else if (sh.type === 'hijri') {
       body = head('Дата хиджры', 'Если начало месяца у вас отличается на день') + [[-1, 'На день раньше'], [0, 'Без сдвига (Умм аль-Кура)'], [1, 'На день позже']].map((x) => opt('setHijri', x[0], (S.set.hijriAdj || 0) === x[0], x[1])).join('');
     } else if (sh.type === 'theme') {
@@ -3274,12 +3284,12 @@
     hdBack() { S.sheet = S.hdPrev || null; S.hdPrev = null; render(); },
     hdCopy(id) { const h = HD[id]; if (!h) return; copyText(h.x + ' (' + h.s + (h.g ? ', ' + h.g : '') + ')'); },
     habitTog(hid) { const h = HBX[hid], cur = planNow(), on = h.parts.some((p) => cur.indexOf(p) >= 0); setPlanItems(on ? cur.filter((p) => h.parts.indexOf(p) < 0) : cur.concat(hid === 'jm' ? ['jm_fajr'] : h.parts)); haptic('select'); render(); },
-    partTog(id) { const cur = planNow(), on = cur.indexOf(id) >= 0, h = HBX[PIX[id].hb], left = cur.filter((p) => p !== id); if (on && !h.parts.some((p) => left.indexOf(p) >= 0)) { toast('Чтобы убрать привычку, выключите её целиком'); return; } setPlanItems(on ? left : cur.concat(id)); haptic('select'); render(); },
+    partTog(id) { const cur = planNow(), on = cur.indexOf(id) >= 0, h = HBX[PIX[id].hb], left = cur.filter((p) => p !== id); if (on && !h.parts.some((p) => left.indexOf(p) >= 0)) { toast('Чтобы убрать цель, выключите её целиком'); return; } setPlanItems(on ? left : cur.concat(id)); haptic('select'); render(); },
     trialStart(v) { setTrial(v.split(',')); S.set.sugNext = addDays(todayKey(), TRIAL_DAYS); saveSettings(); haptic('notify', 'success'); toast('Пробуем две недели. Пропуск не испортит день'); render(); },
-    trialKeep() { const tr = trialSt(); if (!tr) return; const cur = planNow(); setTrial(null); setPlanItems(cur.concat(tr.ids.filter((p) => cur.indexOf(p) < 0))); S.set.sugNext = addDays(todayKey(), 14); saveSettings(); haptic('notify', 'success'); toast('Теперь это ваша привычка. Альхамдулиллях'); render(); },
+    trialKeep() { const tr = trialSt(); if (!tr) return; const cur = planNow(); setTrial(null); setPlanItems(cur.concat(tr.ids.filter((p) => cur.indexOf(p) < 0))); S.set.sugNext = addDays(todayKey(), 14); saveSettings(); haptic('notify', 'success'); toast('Теперь это ваша постоянная цель. Альхамдулиллях'); render(); },
     trialMore() { const tr = trialSt(); if (!tr) return; setTrial(tr.ids); haptic('select'); toast('Ещё две недели'); render(); },
     trialStop() { setTrial(null); S.set.sugNext = addDays(todayKey(), 14); saveSettings(); haptic('select'); render(); },
-    planPreset(v) { setPlanItems((PRESET[v] || []).slice()); haptic('notify', 'success'); toast('Набор «' + { start: 'Начало', effort: 'Усердие', ihsan: 'Ихсан' }[v] + '» — поправьте под себя'); render(); },
+    planPreset(v) { setPlanItems(v === 'none' ? [] : (PRESET[v] || []).slice()); haptic('notify', 'success'); toast(v === 'none' ? 'Только пять фардов — добавляйте цели по одной' : 'Набор «' + { start: 'Начало', effort: 'Усердие', ihsan: 'Ихсан' }[v] + '» — поправьте под себя'); render(); },
     dayMode(v) { const k = viewKey(), d = ensureDay(k); if (v === 'm') { d.mn = 1; d.t = 'n'; } else { delete d.mn; d.t = v; } if (k === todayKey()) S.set.retSeen = k; saveDay(k); saveSettings(); S.sheet = null; haptic('select'); render(); },
     retKeep() { S.set.retSeen = todayKey(); saveSettings(); haptic('select'); render(); },
     sugLater() { S.set.sugNext = addDays(todayKey(), 14); saveSettings(); haptic('select'); render(); },
