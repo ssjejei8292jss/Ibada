@@ -304,7 +304,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.0.0';
+  const APP_VERSION = '3.0.1';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -986,7 +986,9 @@
     else { const iq = T ? iqamaTime(k, pr.id, T) : null; meta.push(iq ? 'икама ' + fmtTime(iq) : pr.rak); }
     const subs = detailed ? PER_PRAYER[pr.id].filter((x) => plan[x[0]] > 0) : [];
     const subsOn = subs.filter((x) => d.s[x[0]]).length;
-    if (subsOn) meta.push('сунна ' + subsOn + ' из ' + subs.length);
+    // «сунна 2 из 2» читалось как ракааты: называем, что именно считаем
+    const hasAz = subs.some((x) => /Azkar/.test(x[0])), hasSn = subs.some((x) => !/Azkar/.test(x[0]));
+    if (subsOn) meta.push((hasAz && hasSn ? 'сунна и азкары ' : hasAz ? 'азкары ' : 'сунна ') + subsOn + ' из ' + subs.length);
     const label = name + ': ' + (st ? ST_SHORT[st] : 'не отмечен') + (detailed ? '. Открыть' : st && st !== 'missed' ? '. Снять отметку' : '. Отметить');
     return '<button class="pr2' + (now ? ' now' : '') + '" data-id="' + pr.id + '" data-a="' + (detailed ? 'sheet' : 'quick') + '" data-v="' + (detailed ? 'status:' : '') + pr.id + '" aria-label="' + label + '">' +
       '<span class="pr2-i">' + I.g[pr.id] + '</span><span class="li-c"><span class="li-t">' + name + (now ? '<span class="badge">сейчас</span>' : '') + '</span><span class="li-m num">' + meta.join(' · ') + '</span></span>' +
@@ -2811,8 +2813,14 @@
       // джамаат вне привычек — нафиль (v3.0); проценты у статусов убраны: все пункты плана равны
       const jmIn = !!dayPlan(k).inPlan['jm_' + sh.id], jmTag = '', jmCls = '';
       const opts = [['mosque', 'В мечети', 'С имамом, джамаатом', jmTag], ['jamaat', 'Джамаатом', 'Вместе с другими: дома, на работе, в пути', jmTag]];
-      if (sh.id === 'dhuhr' && isFriday(k)) opts.unshift(['juma', 'Джума', 'Пятничный намаз с имамом', jmTag]);
-      opts.push(['done', 'Совершил', 'Без джамаата, в отведённое время', ''], ['qada', 'Восполнил (каза)', 'После окончания времени', ''], ['missed', 'Пропустил', 'Добавится в план восполнения', '']);
+      const fri = sh.id === 'dhuhr' && isFriday(k);
+      if (fri) {
+        // в пятницу «Джума» и есть намаз в мечети с имамом: «В мечети» не дублируем (кроме старой отметки)
+        opts.splice(0, 2, ['juma', 'Джума', 'Пятничный намаз в мечети с имамом', jmTag]);
+        if (cur === 'mosque') opts.push(['mosque', 'В мечети', 'Зухр в мечети', jmTag]);
+        opts.push(['jamaat', 'Зухр джамаатом', 'Если джума не получилась: вместе с другими', jmTag]);
+      }
+      opts.push(['done', fri ? 'Зухр в одиночку' : 'Совершил', fri ? 'Без джамаата, в отведённое время' : 'Без джамаата, в отведённое время', ''], ['qada', 'Восполнил (каза)', 'После окончания времени', ''], ['missed', 'Пропустил', 'Добавится в план восполнения', '']);
       // сунна при этом намазе — здесь же, а не чипами на главном экране
       const d = getDay(k), subs = prayerSunna(sh.id, k), first = !!cur && cur !== 'missed' && subs.some((x) => x[2]);
       const subsHtml = subs.length ? '<div class="sh-sec">' + (first ? 'Сунна при намазе — отметьте, что совершили' : 'Сунна при намазе') + '</div><div class="card list">' + subs.map((x) => { const on = !!d.s[x[0]], L = SUNNA_FULL[x[0]] || [x[1], '']; return '<button class="li" data-a="sunna" data-v="' + x[0] + '" aria-pressed="' + on + '"><span class="li-c"><span class="li-t">' + L[0] + '</span>' + '<span class="li-m">' + [L[1], x[2] ? 'привычка' : ''].filter(Boolean).join(' · ') + '</span></span><span class="ck2' + (on ? ' st-done' : '') + '">' + (on ? I.st.done : '') + '</span></button>'; }).join('') + '</div>' : '';
@@ -2843,9 +2851,9 @@
         (tr ? '' : '<div class="sh-sec">Попробовать новое</div><div class="hb-chips">' + HB.filter((h) => act.indexOf(h) < 0 && h.id !== 'fri' && h.id !== 'fast').map((h) => '<button class="chip" data-a="trialStart" data-v="' + (h.id === 'ratib' ? 'fajrSunna' : h.parts.join(',')) + '">' + (h.id === 'ratib' ? 'Сунна Фаджра' : h.t) + '</button>').join('') + '</div>') +
         '<p class="small sub pl-foot">' + STEADY_HADITH[0] + ' (' + STEADY_HADITH[1] + '). Добавляйте по одному делу. Изменения действуют с сегодняшнего дня.</p>' +
         '<button class="btn gold block" data-a="closeSheet">Готово</button>';
-    } else if (String(sh.type).indexOf('habit:') === 0) {
+    } else if (sh.type === 'habit' && HBX[sh.id]) {
       // привычка из нескольких дел: отметить каждое
-      const k = viewKey(), d = getDay(k), h = HBX[sh.type.slice(6)], dp = dayPlan(k);
+      const k = viewKey(), d = getDay(k), h = HBX[sh.id], dp = dayPlan(k);
       const H = dp.habits.find((x) => x.h === h) || (dp.trial && dp.trial.h === h ? dp.trial : null);
       body = head(h.t, H ? H.done + ' из ' + H.total + ' сегодня' : fmtDate(k)) + '<div class="card list">' + (H ? H.parts : h.parts.map((p) => PIX[p])).map((x) => naflRow(x.id, k, d, '')).join('') + '</div>' +
         (h.id === 'jm' ? '<p class="small sub pl-foot">Статус намаза меняется в его листе: «В мечети» или «Джамаатом».</p>' : '') +
