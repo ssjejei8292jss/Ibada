@@ -304,7 +304,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.0.6';
+  const APP_VERSION = '3.0.7';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1076,7 +1076,9 @@
       // v3.0.3: строка остаётся на месте; кружок — «+2 ракаата» / «+1», касание строки — пояснение, «−» и цель на день
       const G = DGOAL[id], v = (id === 'qiyam' ? d.q : d.w) || 0, goal = goalOf(id), ok = v >= goal, unit = ofN(goal, G.g[0], G.g[1]);
       html = '<div class="li li-cnt"><button class="cnt-main" data-a="sheet" data-v="cnt:' + id + '" aria-label="' + x.t + ': ' + v + ' из ' + goal + '. Подробнее и цель"><span class="li-c"><span class="li-t">' + T(x.t) + '</span><span class="li-m num' + (ok ? ' ok' : '') + '">' + (ok ? v + ' ' + plural(v, G.u[0], G.u[1], G.u[2]) + ' · цель выполнена' : v + ' из ' + goal + ' ' + unit + (id === 'qiyam' ? ' · по два' : '')) + '</span></span></button>' +
-        '<button class="cnt-ring" data-a="step" data-v="' + id + ':' + G.step + ':' + G.cap + '" aria-label="' + x.t + ': добавить ' + G.step + '">' + (v >= goal && v > 0 ? '<span class="ck2 st-done cnt-plus">' + I.st.done + '</span>' : meter(v + '/' + goal, v / goal)) + '</button></div>';
+        // v3.0.7: явный «+» рядом с кольцом; у дуа после омовения на пятом разе «+» гаснет
+        '<span class="cnt-ring" aria-hidden="true">' + (v >= goal && v > 0 ? '<span class="ck2 st-done">' + I.st.done + '</span>' : meter(v + '/' + goal, v / goal)) + '</span>' +
+        '<button class="cnt-plus" data-a="step" data-v="' + id + ':' + G.step + ':' + G.cap + '" aria-label="' + x.t + ': добавить ' + G.step + '"' + (v >= G.cap ? ' disabled' : '') + '>' + I.plus + (G.step > 1 ? '<b class="num">' + G.step + '</b>' : '') + '</button></div>';
     } else if (id === 'zikr') {
       const total = zTotal(d);
       const zg = goalOf('zikr');

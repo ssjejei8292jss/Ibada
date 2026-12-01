@@ -933,3 +933,9 @@ button.hx-main { cursor: pointer; }
 .hs-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 55%; background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--hz, #0A0F1F) 70%, transparent) 60%, var(--hz, #0A0F1F) 100%); }
 html:not(.light) .hero2 { border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 18px 44px rgba(0,0,0,0.45); }
 html:not(.light) .hero2 .btn.white { background: #F4EFE6; color: #101830; box-shadow: none; }
+/* v3.0.7: «+» у тахаджуда и дуа после омовения */
+.cnt-plus { flex: none; height: 36px; min-width: 36px; margin-left: 8px; padding: 0 8px; border-radius: 18px; border: 0; background: var(--emerald-soft); color: var(--emerald-text); display: inline-flex; align-items: center; justify-content: center; gap: 1px; font: inherit; transition: transform .25s cubic-bezier(.32,.72,0,1), opacity .2s; }
+.cnt-plus svg { width: 18px; height: 18px; }
+.cnt-plus b { font-size: 13px; font-weight: 800; }
+.cnt-plus:active { transform: scale(.9); }
+.cnt-plus:disabled { opacity: .3; }
