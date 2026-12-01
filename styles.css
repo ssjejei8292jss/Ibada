@@ -892,3 +892,32 @@ button.hx-main { cursor: pointer; }
 .hb-star.on { color: var(--gold-hi); background: var(--gold-soft); text-shadow: 0 0 10px rgba(230, 190, 110, .5); }
 .li:active .hb-star { transform: scale(.9) rotate(-12deg); }
 .pr-sum-h .pr-big > span { font-family: var(--sans); letter-spacing: 0; }
+
+/* ===== v3.0.2: косметика — один вид отметки, значки дел, «Сделано», кибла, меньше золота ===== */
+.rg { position: relative; width: 34px; height: 34px; flex: none; display: grid; place-items: center; margin: 0 0 0 2px; }
+.rg svg { position: absolute; inset: 0; width: 34px; height: 34px; }
+.rg-t { fill: none; stroke: var(--line2); stroke-width: 2.5; }
+.rg-v { fill: none; stroke: var(--emerald); stroke-width: 2.5; stroke-linecap: round; transition: stroke-dasharray .45s cubic-bezier(.32,.72,0,1); }
+.rg b { position: relative; font-size: 10.5px; font-weight: 800; color: var(--sub); letter-spacing: -.2px; }
+.hx-i { color: var(--sub); }
+.hx-i:active { background: var(--surface2); }
+.li-cnt .hx-main { gap: 6px; }
+.cnt-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-align: left; min-height: 44px; }
+.cnt-ring { flex: none; background: none; border: 0; padding: 0; display: flex; }
+.cnt-minus { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--surface2); color: var(--sub); display: grid; place-items: center; padding: 0; }
+.cnt-minus svg { width: 16px; height: 16px; }
+.hb-done-t { gap: 12px; }
+.hb-done-t .ck2 { margin: 0 6px 0 8px; }
+.hb-chev { flex: none; color: var(--muted); display: grid; transition: transform .4s cubic-bezier(.32,.72,0,1); }
+.hb-chev svg { width: 18px; height: 18px; }
+.hb-chev.on { transform: rotate(180deg); }
+.hb-done { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s cubic-bezier(.32,.72,0,1); }
+.hb-done.on { grid-template-rows: 1fr; }
+.hb-done > div { overflow: hidden; }
+.hb-done > div > .li:first-child, .hb-done > div > .hx:first-child { border-top: 1px solid var(--line); }
+.td-acts { display: flex; align-items: center; gap: 8px; flex: none; }
+.td-qibla { flex: none; height: 44px; width: 44px; padding: 0; justify-content: center; border-radius: 22px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); display: flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 700; }
+.td-qibla:active { transform: scale(.96); }
+/* золото оставляем для «в мечети», джумы и нафиль ✦; главные кнопки и ссылки — светлые */
+.btn.gold { background: var(--text); color: var(--bg); }
+.sec-link { color: var(--text); opacity: .85; }
