@@ -946,3 +946,10 @@ html:not(.light) .hero2 .btn.white { background: #F4EFE6; color: #101830; box-sh
 .gl-row { display: flex; flex-direction: column; gap: 6px; padding: 0 16px 14px; }
 .gl-row .gl-chips { padding: 0; }
 .gl-row .hd-link { align-self: flex-start; }
+/* v3.2: зикры с количеством, кнопка «Читать» у Корана */
+.zg-row { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.zg-t { font-size: 14.5px; font-weight: 700; color: var(--text); }
+.zg-t.off { color: var(--muted); font-weight: 600; }
+.zg-row .chip { min-width: 44px; justify-content: center; }
+.cnt-read svg { width: 18px; height: 18px; }
+.zg-row .chip.on[data-v$=":0"] { background: var(--surface2); color: var(--sub); border-color: var(--line2); }

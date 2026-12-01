@@ -238,14 +238,16 @@
   const ON_TIME = { mosque: 1, jamaat: 1, juma: 1, done: 1 };
   const LBL = { mosque: 'В мечети', jamaat: 'Джамаатом', juma: 'Джума', done: 'Совершил', qada: 'Каза', missed: 'Пропущен' };
 
-  const blankDay = () => ({ t: 'n', f: {}, s: {}, q: 0, w: 0, am: [], ae: [], z: [], p: '', sl: [] });
+  const blankDay = () => ({ t: 'n', f: {}, s: {}, q: 0, w: 0, am: [], ae: [], z: [], p: '', sl: [], ay: 0 });
   function encodeDay(d) {
     const f = PRAYERS.map((p) => F_CODE[d.f[p.id]] || '-').join('');
     const s = SUNNA_KEYS.map((k) => (d.s[k] ? '1' : '0')).join('');
     const out = [d.t + f + s, d.q || 0, d.w || 0, (d.am || []).join('.'), (d.ae || []).join('.'), (d.z || []).join('.'), P_CODE[d.p] || '', d.u ? Math.round(d.u / 1000).toString(36) : '', (d.sl || []).some(Boolean) ? d.sl.join('.') : ''].join('|').replace(/\|$/, '');
-    if (!d.mn) return out;
+    if (!d.mn && !d.ay) return out;
     const parts = out.split('|'); while (parts.length < 9) parts.push('');
-    return parts.concat('m').join('|'); // минимальный день (v2.4)
+    parts.push(d.mn ? 'm' : ''); // минимальный день (v2.4)
+    if (d.ay) parts.push(String(d.ay)); // прочитано аятов за день (v3.2)
+    return parts.join('|');
   }
   function decodeDay(str) {
     const d = blankDay();
@@ -262,10 +264,11 @@
       d.u = parts[7] ? (parseInt(parts[7], 36) || 0) * 1000 : 0; // когда день последний раз меняли (для слияния между устройствами)
       d.sl = nums(parts[8]); // азкары перед сном (v14)
       if (parts[9] === 'm') d.mn = 1; // минимальный день (v2.4)
+      d.ay = +parts[10] || 0; // прочитано аятов (v3.2)
     } catch (e) {}
     return d;
   }
-  const isEmptyDay = (d) => !d || (!d.mn && !Object.keys(d.f).length && !Object.keys(d.s).length && !d.q && !d.w && !(d.am || []).some(Boolean) && !(d.ae || []).some(Boolean) && !(d.z || []).some(Boolean) && !(d.sl || []).some(Boolean) && !d.p && d.t === 'n');
+  const isEmptyDay = (d) => !d || (!d.mn && !Object.keys(d.f).length && !Object.keys(d.s).length && !d.q && !d.w && !(d.am || []).some(Boolean) && !(d.ae || []).some(Boolean) && !(d.z || []).some(Boolean) && !(d.sl || []).some(Boolean) && !d.ay && !d.p && d.t === 'n');
   const halfKey = (k) => 'h_' + k.slice(0, 6) + '_' + (+k.slice(6, 8) <= 15 ? '1' : '2');
   const getDay = (k) => S.days[k] || blankDay();
   const ensureDay = (k) => { if (!S.days[k]) S.days[k] = blankDay(); return S.days[k]; };
@@ -304,7 +307,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.1.0';
+  const APP_VERSION = '3.2.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -354,8 +357,8 @@
     { id: 'qiyam', g: 'night', t: 'Тахаджуд', m: 'Ночной намаз, по два ракаата', notTravel: 1, ok: (d) => (d.q || 0) >= goalOf('qiyam'), b: 'Лучший после обязательного · Муслим', h: '«Лучший намаз после обязательного — ночной намаз»', src: 'Муслим 1163' },
     { id: 'duha', g: 'day', t: 'Духа', m: 'После восхода, до Зухра', notTravel: 1, b: 'Садака за каждый сустав · Муслим', h: '«Каждое утро за каждый сустав любого из вас полагается садака… и всё это восполняют два ракаата духа»', src: 'Муслим 720' },
     { id: 'sadaqa', g: 'day', t: 'Садака', m: 'Любое пожертвование или доброе дело', b: 'Не уменьшает имущества · Муслим', h: '«Садака не уменьшает имущества»', src: 'Муслим 2588' },
-    { id: 'quran', g: 'day', t: 'Чтение Корана', m: 'Хотя бы страница по плану чтения', ok: (d, k) => readOn(k), b: 'Заступник в Судный день · Муслим', h: '«Читайте Коран: в День воскресения он придёт заступником за своих людей»', src: 'Муслим 804' },
-    { id: 'zikr', g: 'day', t: 'Зикры', m: 'Свою цель на день задаёте сами', ok: (d) => zTotal(d) >= goalOf('zikr'), b: 'Как пена морская · аль-Бухари', h: '«Кто скажет „Субханаллахи ва бихамдихи“ сто раз за день, с того снимутся грехи, даже если их как пены морской»', src: 'аль-Бухари 6405, Муслим 2691' },
+    { id: 'quran', g: 'day', t: 'Чтение Корана', m: 'Аяты за день — считаются по ходу чтения', ok: (d) => (d.ay || 0) >= goalOf('quran'), b: 'Заступник в Судный день · Муслим', h: '«Читайте Коран: в День воскресения он придёт заступником за своих людей»', src: 'Муслим 804' },
+    { id: 'zikr', g: 'day', t: 'Зикры', m: 'Какие зикры и сколько раз — выбираете сами', ok: (d) => zikrOk(d), b: 'Как пена морская · аль-Бухари', h: '«Кто скажет „Субханаллахи ва бихамдихи“ сто раз за день, с того снимутся грехи, даже если их как пены морской»', src: 'аль-Бухари 6405, Муслим 2691' },
     { id: 'wudu', g: 'day', t: 'Дуа после омовения', m: 'После каждого омовения, до 5 раз в день', ok: (d) => (d.w || 0) >= goalOf('wudu'), b: 'Восемь врат Рая · Муслим', h: '«Кто совершит омовение и скажет: „Ашхаду ал-ля иляха илляллах…“, для того откроются восемь врат Рая»', src: 'Муслим 234' },
     { id: 'kahf', g: 'fri', t: 'Сура аль-Кахф', fri: 1, b: 'Свет до следующей пятницы', h: '«Кто прочтёт суру „Пещера“ в пятницу, для того свет будет сиять между двумя пятницами»', src: 'аль-Хаким, аль-Байхаки' },
     { id: 'ghusl', g: 'fri', t: 'Гусль', m: 'Перед пятничным намазом', fri: 1, notTravel: 1, b: 'Сунна пятницы · аль-Бухари', h: '«Когда кто-нибудь из вас идёт на джума, пусть совершит гусль»', src: 'аль-Бухари 877, Муслим 844' },
@@ -367,12 +370,26 @@
   // v3.0.3: цели на день задаёт сам человек; по умолчанию — посильный минимум
   const DGOAL = {
     qiyam: { def: 2, opts: [2, 4, 6, 8], step: 2, cap: 20, u: ['ракаат', 'ракаата', 'ракаатов'], g: ['ракаата', 'ракаатов'] },
-    wudu: { def: 5, opts: [1, 2, 3, 4, 5], step: 1, cap: 5, u: ['раз', 'раза', 'раз'], g: ['раза', 'раз'] },
+    quran: { def: 10, opts: [5, 10, 20, 50, 100], step: 1, cap: 6236, u: ['аят', 'аята', 'аятов'], g: ['аята', 'аятов'] },
+    wudu: { def: 5, opts: [5], step: 1, cap: 5, u: ['раз', 'раза', 'раз'], g: ['раза', 'раз'] },
     zikr: { def: 100, opts: [33, 100, 300, 500, 1000], u: ['зикр', 'зикра', 'зикров'], g: ['зикра', 'зикров'] }
   };
   // «из 2 ракаатов», «из 21 ракаата», «из 5 раз»: после «из» — родительный падеж
   const ofN = (n, one, many) => (n % 10 === 1 && n % 100 !== 11 ? one : many);
-  const goalOf = (id) => { const g = S.set.goals && S.set.goals[id], o = DGOAL[id].opts; return g > 0 ? Math.min(g, o[o.length - 1]) : DGOAL[id].def; };
+  const goalOf = (id) => { if (id === 'wudu') return 5; const g = S.set.goals && S.set.goals[id], o = DGOAL[id].opts; return g > 0 ? Math.min(g, o[o.length - 1]) : DGOAL[id].def; };
+  // v3.2: зикры — каждый со своим количеством; для новичка — короткий набор
+  const ZG_PRE = {
+    start: ['Начало', { istighfar: 33, salawat: 10, tahlil: 33 }],
+    sunna: ['По сунне', { subhanbihamdi: 100, istighfar: 100, tahlil: 100, salawat: 10 }],
+    all: ['Все по 100', { istighfar: 100, salawat: 100, subhanbihamdi: 100, hawqala: 100, subhanallah: 100, alhamdulillah: 100, allahuakbar: 100, tahlil: 100 }]
+  };
+  const ZG_OPTS = [10, 33, 100, 300];
+  const zgOf = () => (S.set.zg && Object.keys(S.set.zg).length ? S.set.zg : ZG_PRE.start[1]);
+  const zT = (i) => zgOf()[D.ZIKRS[i].id] || 100;
+  const zikrList = () => D.ZIKRS.map((z, i) => ({ z, i, n: zgOf()[z.id] })).filter((x) => x.n > 0);
+  const zikrOk = (d) => zikrList().every((x) => ((d.z || [])[x.i] || 0) >= x.n);
+  // Коран: глобальный номер аята — чтобы считать прочитанное по ходу чтения
+  const AY0 = []; { let acc = 0; D.SURAH_AYAHS.forEach((n) => { AY0.push(acc); acc += n; }); }
   // v3.0.2: в пятницу сунна Зухра — это сунна до и после джумы (те же отметки дня)
   const FRI_SUNNA = { dhuhrBefore: ['Сунна до джумы', 'Сколько сможете, до выхода имама', 'jumaB'], dhuhrAfter: ['Сунна после джумы', '4 ракаата в мечети или 2 дома', 'jumaA'] };
   const friS = (id, k) => (FRI_SUNNA[id] && isFriday(k) ? FRI_SUNNA[id] : null);
@@ -1071,12 +1088,11 @@
       const sd = getDay(isToday ? sleepKey() : k), P = slProgress(sd);
       html = item('sleepAz', '', x.t, P.all ? 'Прочитаны · спокойной ночи' : (slMin() ? 'Минимум: ' : '') + 'Аят аль-Курси, три суры, 33 · 33 · 34', P.all ? ck(true) : meter(P.done + '/' + P.total, P.total ? P.done / P.total : 0));
     } else if (id === 'quran') {
-      const st = isToday ? rState() : null;
-      if (st && !st.done) {
-        const R = st.R, day = tfToday(st), ok = !st.before && st.left === 0;
-        const m = st.before ? 'Начало ' + fmtDate(R.start) + ' · ' + st.base + ' стр. в день' : ok ? 'Норма выполнена · можно читать дальше' : (day && day.to >= 0 ? ayRange(day.from, day.to) + ' · около ' + readMins(day.from, day.to) + ' мин' : rRange(R, st.pos + 1, st.posStart + st.norm));
-        html = item(isSaadi(R) && !st.before ? 'readOpen' : 'sheet', isSaadi(R) && !st.before ? '' : 'read', esc(R.title), m, ok ? ck(true) : st.before ? meter(st.base, 0) : meter(st.readToday + '/' + st.norm, st.readToday / Math.max(1, st.norm)));
-      } else html = item('tab', 'quran', x.t, x.m, ck(readOn(k)));
+      // v3.2: Коран считается аятами — по ходу чтения в разделе «Коран» или вручную в листе
+      const v = d.ay || 0, goal = goalOf('quran'), ok = v >= goal, ql = S.set.qlast;
+      html = '<div class="li li-cnt"><button class="cnt-main" data-a="sheet" data-v="cnt:quran" aria-label="' + x.t + ': ' + v + ' из ' + goal + ' аятов. Подробнее и цель"><span class="li-c"><span class="li-t">' + T(x.t) + '</span><span class="li-m num' + (ok ? ' ok' : '') + '">' + (ok ? v + ' ' + plural(v, 'аят', 'аята', 'аятов') + ' · цель выполнена' : v + ' из ' + goal + ' ' + ofN(goal, 'аята', 'аятов')) + (ql ? ' · ' + D.SURAH_RU[ql.s - 1] + ', ' + ql.a : '') + '</span></span></button>' +
+        '<span class="cnt-ring" aria-hidden="true">' + (ok ? '<span class="ck2 st-done">' + I.st.done + '</span>' : meter(v + '/' + goal, v / goal)) + '</span>' +
+        '<button class="cnt-plus cnt-read" data-a="readQ" aria-label="Читать Коран с того места, где остановились">' + DICON.quran + '</button></div>';
     } else if (id === 'qiyam' || id === 'wudu') {
       // v3.0.3: строка остаётся на месте; кружок — «+2 ракаата» / «+1», касание строки — пояснение, «−» и цель на день
       const G = DGOAL[id], v = (id === 'qiyam' ? d.q : d.w) || 0, goal = goalOf(id), ok = v >= goal, unit = ofN(goal, G.g[0], G.g[1]);
@@ -1086,8 +1102,9 @@
         '<button class="cnt-plus" data-a="step" data-v="' + id + ':' + G.step + ':' + G.cap + '" aria-label="' + x.t + ': добавить ' + G.step + '"' + (v >= G.cap ? ' disabled' : '') + '>' + I.plus + (G.step > 1 ? '<b class="num">' + G.step + '</b>' : '') + '</button></div>';
     } else if (id === 'zikr') {
       const total = zTotal(d);
-      const zg = goalOf('zikr');
-      html = item('zikr', 'tasbih', x.t, total + ' из ' + zg + ' ' + ofN(zg, 'зикра', 'зикров') + ' за день', total >= zg ? ck(true) : meter(total > 999 ? '999+' : total, total / zg));
+      // v3.2: у каждого зикра своё количество; в строке — сколько зикров выполнено и какой следующий
+      const L = zikrList(), got = L.filter((z) => ((d.z || [])[z.i] || 0) >= z.n), next = L.find((z) => ((d.z || [])[z.i] || 0) < z.n);
+      html = item('zikr', 'tasbih', x.t, next ? next.z.short + ' ' + ((d.z || [])[next.i] || 0) + ' из ' + next.n + (L.length > 1 ? ' · выполнено ' + got.length + ' из ' + L.length : '') : 'Все ' + L.length + ' ' + plural(L.length, 'зикр', 'зикра', 'зикров') + ' выполнены', !next ? ck(true) : meter(got.length + '/' + L.length, got.length / Math.max(1, L.length)));
     } else if (id === 'fast') {
       const fi = fastingInfo(k), lab = { fast: 'Постился', qada: 'Каза поста', missed: 'Пост пропущен' }[d.p];
       html = item('sheet', 'fast', 'Пост', lab ? lab + (fi ? ' · ' + fi.text.toLowerCase() : '') : (fi ? fi.text : 'Желательный пост'), d.p === 'missed' ? '<span class="ck2 st-missed">' + I.st.missed + '</span>' : ck(d.p === 'fast' || d.p === 'qada'));
@@ -1289,9 +1306,9 @@
       const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0;
       out.push('<div class="chips" role="group" aria-label="Выбор зикра">' + D.ZIKRS.map((x, i) => '<button class="chip' + (i === S.zSel ? ' on' : '') + '" data-a="zSel" data-v="' + i + '" aria-pressed="' + (i === S.zSel) + '">' + x.short + '</button>').join('') + '</div>');
       out.push('<div style="display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-height:112px;justify-content:center"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div></div>');
-      out.push('<div class="tasbih" id="tasbih">' + beadsHtml(c) + '<button class="tap" data-a="tap" aria-label="Добавить один зикр"><span class="tap-count num" id="tapCount">' + c + '</span><span class="small" id="tapGoal" style="font-weight:700;color:' + (c >= 100 ? 'var(--gold)' : 'var(--sub)') + '">' + (c >= 100 ? 'цель выполнена' : 'из 100') + '</span></button></div>');
+      out.push('<div class="tasbih" id="tasbih">' + beadsHtml(c) + '<button class="tap" data-a="tap" aria-label="Добавить один зикр"><span class="tap-count num" id="tapCount">' + c + '</span><span class="small" id="tapGoal" style="font-weight:700;color:' + (c >= zT(S.zSel) ? 'var(--gold)' : 'var(--sub)') + '">' + (c >= zT(S.zSel) ? 'цель выполнена' : 'из ' + zT(S.zSel)) + '</span></button></div>');
       out.push('<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="tapUndo">Отменить 1</button><button class="btn ghost sm" data-a="tapReset">Сбросить</button></div>');
-      out.push('<div class="z-grid">' + D.ZIKRS.map((x, i) => { const n = d.z[i] || 0; return '<button class="z-cell" data-a="zSel" data-v="' + i + '"><span style="font-size:12.5px;font-weight:700;line-height:1.3;min-height:32px">' + x.short + '</span><span class="num" style="font-size:13px"><b id="zc' + i + '" style="color:' + (n >= 100 ? 'var(--emerald-text)' : 'var(--text)') + '">' + n + '</b><span class="sub"> / 100</span></span><span class="bar"><span id="zb' + i + '" style="width:' + Math.min(n, 100) + '%;background:' + (n >= 100 ? 'var(--emerald)' : 'var(--gold)') + '"></span></span></button>'; }).join('') + '</div>');
+      out.push('<div class="z-grid">' + D.ZIKRS.map((x, i) => { const n = d.z[i] || 0; return '<button class="z-cell" data-a="zSel" data-v="' + i + '"><span style="font-size:12.5px;font-weight:700;line-height:1.3;min-height:32px">' + x.short + '</span><span class="num" style="font-size:13px"><b id="zc' + i + '" style="color:' + (n >= zT(i) ? 'var(--emerald-text)' : 'var(--text)') + '">' + n + '</b><span class="sub"> / 100</span></span><span class="bar"><span id="zb' + i + '" style="width:' + Math.min(100, n / zT(i) * 100) + '%;background:' + (n >= zT(i) ? 'var(--emerald)' : 'var(--gold)') + '"></span></span></button>'; }).join('') + '</div>');
     } else if (S.zView === 'azkar') {
       const which = defaultAzTab();
       out.push('<div class="seg mini az3" role="group" aria-label="Какие азкары">' + [['morning', 'Утренние'], ['evening', 'Вечерние'], ['sleep', 'Перед сном']].map((x) => '<button class="' + (which === x[0] ? 'on' : '') + '" data-a="azTab" data-v="' + x[0] + '" aria-pressed="' + (which === x[0]) + '">' + x[1] + '</button>').join('') + '</div>');
@@ -1316,7 +1333,7 @@
     return out.join('');
   }
   function beadsHtml(c) {
-    const lit = Math.round((Math.min(c, 100) / 100) * 33);
+    const lit = Math.round((Math.min(c, zT(S.zSel)) / zT(S.zSel)) * 33);
     let h = '';
     for (let i = 0; i < 33; i++) { const a = (-90 + (i * 360) / 33) * Math.PI / 180; h += '<span class="bead' + (i < lit ? ' on' : '') + '" style="left:' + (144 + 126 * Math.cos(a) - 6.5).toFixed(1) + 'px;top:' + (144 + 126 * Math.sin(a) - 6.5).toFixed(1) + 'px"></span>'; }
     return h;
@@ -1585,9 +1602,21 @@
     }
     if (!rdScrollT) rdScrollT = setTimeout(() => { rdScrollT = 0; readerTick(); }, 180);
   }
+  // v3.2: аяты за день — считаем каждый новый аят, до которого дошли в этом чтении (назад и прыжки не считаются)
+  let qtMax = null;
+  function quranTick(s, a) {
+    const g = AY0[s - 1] + a; if (!(g > 0)) return;
+    let n = 0;
+    if (qtMax == null) n = 1; else if (g > qtMax && g - qtMax <= 40) n = g - qtMax;
+    if (qtMax == null || g > qtMax) qtMax = g;
+    if (!n) return;
+    const k = todayKey(), d = ensureDay(k); d.ay = (d.ay || 0) + n; saveDay(k, true);
+  }
   function readerTick() {
     const R = S.quran.reader;
     if (!readingOn || !R || R.loading || R.error) return;
+    const sc = $('#scroll'), atEnd = sc && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 40;
+    if (R.mode !== 'tf') { const ta = topAyah(); if (ta) quranTick(R.s, atEnd ? D.SURAH_AYAHS[R.s - 1] : ta); }
     const a = topAyah();
     if (a && a !== R.cur) {
       R.cur = a;
@@ -1678,6 +1707,7 @@
     s = clamp(+s || 1, 1, 114); a = clamp(+a || 1, 1, D.SURAH_AYAHS[s - 1]);
     mode = ['ar', 'tr', 'tf'].indexOf(mode) >= 0 ? mode : 'tr';
     if (mode === 'tf' && !sai()) mode = 'tr';
+    qtMax = null;
     const RD = S.quran.reader = { s, a, cur: a, mode, loading: true, error: '', ar: null, pg: null, ru: null, tf: null, win: null, go: a > 1 ? a : 0, sel: 0 };
     S.quran.hid = false;
     if (mode !== 'tf') { S.set.qlast = { s, a, m: mode }; saveSettings(); }
@@ -2907,9 +2937,12 @@
       const act = HB.filter((h) => h.parts.some((p) => cur.indexOf(p) >= 0)), n = act.length;
       const chips = (h) => h.parts.length < 2 ? '' : '<div class="hb-chips">' + h.parts.map((p) => { const on = cur.indexOf(p) >= 0; return '<button class="chip' + (on ? ' on' : '') + '" data-a="partTog" data-v="' + p + '" aria-pressed="' + on + '">' + (PIX[p].pr ? NM(k, PIX[p].pr) + (p === 'dhuhrBefore' ? ' · до' : p === 'dhuhrAfter' ? ' · после' : '') : PIX[p].t) + '</button>'; }).join('') + '</div>';
       // количество — прямо у цели: тахаджуд, дуа после омовения, зикры; Коран — норма в плане чтения
-      const AMT = { qiyam: ['qiyam', 'ракаатов за ночь, по два'], wudu: ['wudu', 'раз в день, не больше пяти'], zikr: ['zikr', 'зикров за день, все вместе'] };
-      const amount = (h) => { const a = AMT[h.id]; if (a) return '<div class="gl-row"><span class="small sub">' + a[1] + '</span><div class="hb-chips gl-chips">' + DGOAL[a[0]].opts.map((o) => '<button class="chip' + (o === goalOf(a[0]) ? ' on' : '') + '" data-a="goalSet" data-v="' + a[0] + ':' + o + '" aria-pressed="' + (o === goalOf(a[0])) + '">' + o + '</button>').join('') + '</div></div>';
-        return h.id === 'quran' ? '<div class="gl-row"><button class="hd-link" data-a="tab" data-v="quran">Сколько страниц в день — в плане чтения Корана</button></div>' : ''; };
+      const AMT = { qiyam: ['qiyam', 'ракаатов за ночь, по два'], quran: ['quran', 'аятов в день'] };
+      // зикры: какие и сколько раз; новичку — короткий набор
+      const zikrAmt = () => { const zg = zgOf(); return '<div class="gl-row"><span class="small sub">Какие зикры и сколько раз в день</span><div class="hb-chips gl-chips">' + Object.keys(ZG_PRE).map((p) => '<button class="chip" data-a="zgPreset" data-v="' + p + '">' + ZG_PRE[p][0] + '</button>').join('') + '</div>' +
+        D.ZIKRS.map((z) => { const n = zg[z.id] || 0; return '<div class="zg-row"><span class="zg-t' + (n ? '' : ' off') + '">' + z.short + '</span><div class="hb-chips gl-chips">' + [0].concat(ZG_OPTS).map((o) => '<button class="chip' + (o === n ? ' on' : '') + '" data-a="zgSet" data-v="' + z.id + ':' + o + '" aria-pressed="' + (o === n) + '" aria-label="' + z.short + ': ' + (o ? o + ' раз' : 'не делать') + '">' + (o || '—') + '</button>').join('') + '</div></div>'; }).join('') + '</div>'; };
+      const amount = (h) => { if (h.id === 'zikr') return zikrAmt(); const a = AMT[h.id]; if (a) return '<div class="gl-row"><span class="small sub">' + a[1] + '</span><div class="hb-chips gl-chips">' + DGOAL[a[0]].opts.map((o) => '<button class="chip' + (o === goalOf(a[0]) ? ' on' : '') + '" data-a="goalSet" data-v="' + a[0] + ':' + o + '" aria-pressed="' + (o === goalOf(a[0])) + '">' + o + '</button>').join('') + '</div></div>';
+        return h.id === 'wudu' ? '<div class="gl-row"><span class="small sub">Пять раз в день — после каждого омовения</span></div>' : ''; };
       const row = (h) => { const on = act.indexOf(h) >= 0, x = PIX[h.parts[0]]; return '<div class="hb-row">' + withHd('<button class="li pl-row" role="switch" aria-checked="' + on + '" data-a="habitTog" data-v="' + h.id + '"><span class="li-c"><span class="li-t">' + h.t + '</span>' + (x.m && h.parts.length === 1 ? '<span class="li-m">' + x.m + '</span>' : '') + '</span><span class="switch" aria-checked="' + on + '"><i></i></span></button>', h.hd || h.parts[0], h.t, DICON[h.id]) + (on ? chips(h) + amount(h) : '') + '</div>'; };
       const trH = tr ? HBX[PIX[tr.ids[0]].hb] : null;
       const pre = [['none', 'Только фарды'], ['start', 'Начало'], ['effort', 'Усердие'], ['ihsan', 'Ихсан']];
@@ -2939,17 +2972,21 @@
         '<p class="small sub pl-foot">«И будет раб Мой приближаться ко Мне дополнительным, пока Я не полюблю его» (аль-Бухари 6502). Награду знает только Аллах.</p>' +
         '<button class="btn gold block" data-a="closeSheet">Готово</button>';
     } else if (sh.type === 'cnt' && DGOAL[sh.id] && sh.id !== 'zikr') {
-      // тахаджуд / дуа после омовения: что это, сколько сегодня, своя цель на день
-      const id = sh.id, G = DGOAL[id], k = viewKey(), d = getDay(k), v = (id === 'qiyam' ? d.q : d.w) || 0, goal = goalOf(id), x = PIX[id];
-      const info = id === 'qiyam'
+      // тахаджуд / дуа после омовения / Коран: что это, сколько сегодня, цель на день
+      const id = sh.id, G = DGOAL[id], k = viewKey(), d = getDay(k), v = (id === 'qiyam' ? d.q : id === 'quran' ? d.ay : d.w) || 0, goal = goalOf(id), x = PIX[id];
+      const ql = S.set.qlast;
+      const info = id === 'quran'
+        ? '<p class="cnt-info">Аяты считаются сами, пока вы читаете в разделе «Коран»: прокрутили аят — он засчитан. Читали по бумажному мусхафу — добавьте кнопками ниже.</p>' + (ql ? '<p class="small sub cnt-src">Вы остановились: ' + D.SURAH_RU[ql.s - 1] + ', аят ' + ql.a + ' из ' + D.SURAH_AYAHS[ql.s - 1] + '.</p>' : '') + '<button class="btn ghost block" data-a="readQ">' + DICON.quran + ' ' + (ql ? 'Продолжить чтение' : 'Открыть Коран') + '</button>'
+        : id === 'qiyam'
         ? '<p class="cnt-info">Ночной намаз совершают по два ракаата — после Иши и до Фаджра, лучше в последней трети ночи. Минимум — два ракаата. Пророк ﷺ обычно совершал восемь и завершал витром, всего одиннадцать. Поставьте цель, которая вам по силам: постоянное лучше большого.</p><p class="small sub cnt-src">«Ночной намаз — по два ракаата» (аль-Бухари 990, Муслим 749). Аиша: «Он не совершал больше одиннадцати ракаатов ни в Рамадан, ни в другое время» (аль-Бухари 1147, Муслим 738).</p>'
         : '<p class="cnt-info">После каждого омовения прочитайте это дуа и отметьте. Можно открывать этот лист и читать, пока не запомните.</p>' +
           '<div class="card dua-card"><p class="zk-ar" lang="ar">أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ</p><p class="zk-ru">Ашхаду ал-ля иляха илля-Ллаху вахдаху ля шарика лях, ва ашхаду анна Мухаммадан ‘абдуху ва расулюх.</p><p class="dua-tr">«Свидетельствую, что нет божества, кроме Аллаха, Единственного, у Которого нет сотоварища, и свидетельствую, что Мухаммад — Его раб и посланник».</p><p class="small sub">Муслим 234 · <button class="hd-link" data-a="hdOpen" data-v="wudu">награда — читать хадис</button></p></div>' +
           '<div class="sh-sec">Можно добавить</div><div class="card dua-card"><p class="zk-ar" lang="ar">اللَّهُمَّ اجْعَلْنِي مِنَ التَّوَّابِينَ، وَاجْعَلْنِي مِنَ الْمُتَطَهِّرِينَ</p><p class="zk-ru">Аллахумма-дж‘альни мина-т-таввабина ва-дж‘альни мина-ль-мутатаххирин.</p><p class="dua-tr">«О Аллах, сделай меня из числа кающихся и сделай меня из числа очищающихся».</p><p class="small sub">Дополнение в передаче ат-Тирмизи 55</p></div>';
       body = head(x.t, fmtDate(k)) + info +
         '<div class="sh-sec">Сегодня</div><div class="card cnt-big"><button class="cnt-b" data-a="step" data-v="' + id + ':-' + G.step + ':' + G.cap + '" aria-label="Убавить ' + G.step + '"' + (v ? '' : ' disabled') + '>' + I.minus + '</button><span class="col" style="align-items:center"><b class="num cnt-v">' + v + '</b><span class="small sub">' + plural(v, G.u[0], G.u[1], G.u[2]) + ' из ' + goal + '</span></span><button class="cnt-b plus" data-a="step" data-v="' + id + ':' + G.step + ':' + G.cap + '" aria-label="Добавить ' + G.step + '">' + I.plus + '</button></div>' +
-        '<div class="sh-sec">Цель на день</div><div class="hb-chips">' + G.opts.map((o) => '<button class="chip' + (o === goal ? ' on' : '') + '" data-a="goalSet" data-v="' + id + ':' + o + '" aria-pressed="' + (o === goal) + '">' + o + '</button>').join('') + '</div>' +
-        '<p class="small sub pl-foot">' + (id === 'wudu' ? 'Не больше пяти в день — по одному на каждый намаз. ' : '') + 'Цель действует каждый день, пока вы её не поменяете. День «по плану», когда цель выполнена.</p><button class="btn gold block" data-a="closeSheet">Готово</button>';
+        (id === 'quran' ? '<div class="hb-chips">' + [5, 10].map((n) => '<button class="chip" data-a="step" data-v="quran:' + n + ':6236">+' + n + '</button>').join('') + '</div>' : '') +
+        (id === 'wudu' ? '' : '<div class="sh-sec">Цель на день' + (id === 'quran' ? ' · аятов' : '') + '</div><div class="hb-chips">' + G.opts.map((o) => '<button class="chip' + (o === goal ? ' on' : '') + '" data-a="goalSet" data-v="' + id + ':' + o + '" aria-pressed="' + (o === goal) + '">' + o + '</button>').join('') + '</div>') +
+        '<p class="small sub pl-foot">' + (id === 'wudu' ? 'Пять раз в день — по одному на каждый намаз, больше отметить нельзя. ' : 'Цель действует каждый день, пока вы её не поменяете. ') + 'День «по плану», когда цель выполнена.</p><button class="btn gold block" data-a="closeSheet">Готово</button>';
     } else if (sh.type === 'qibla') {
       body = '<div class="qibla-sh">' + qiblaHtml() + '</div><button class="btn gold block" data-a="closeSheet">Готово</button>';
     } else if (sh.type === 'dayMode') {
@@ -3299,8 +3336,10 @@
     quick(id) { const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; if (d.f[id] && d.f[id] !== 'missed') delete d.f[id]; else d.f[id] = (id === 'dhuhr' && isFriday(k) && S.set.level !== 'start') ? 'juma' : 'done'; saveDay(k); const on = !!d.f[id]; haptic(on ? 'notify' : 'impact', on ? 'success' : 'light'); render(); if (on) celebrate(id); planToast(k, was); },
     sunna(key) { const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; if (d.s[key]) delete d.s[key]; else d.s[key] = 1; saveDay(k); haptic('select'); render(); planToast(k, was); },
     qiblaGo() { S.sheet = { type: 'qibla' }; haptic('select'); if (S.set.lat != null && !S.compassOn) startCompass(); else render(); },
+    zgSet(v) { const p = v.split(':'), id = p[0], n = +p[1]; const zg = Object.assign({}, zgOf()); if (n > 0) zg[id] = n; else delete zg[id]; if (!Object.keys(zg).length) { toast('Оставьте хотя бы один зикр — или выключите цель «Зикры»'); return; } const k = viewKey(), was = dayPlan(k).state; S.set.zg = zg; saveSettings(); haptic('select'); render(); planToast(k, was); },
+    zgPreset(v) { if (!ZG_PRE[v]) return; const k = viewKey(), was = dayPlan(k).state; S.set.zg = Object.assign({}, ZG_PRE[v][1]); saveSettings(); haptic('notify', 'success'); toast('Набор «' + ZG_PRE[v][0] + '» — поправьте под себя'); render(); planToast(k, was); },
     goalSet(v) { const p = v.split(':'), id = p[0], g = +p[1]; if (!DGOAL[id] || !(g > 0)) return; const k = viewKey(), was = dayPlan(k).state; S.set.goals = Object.assign({}, S.set.goals || {}, { [id]: g }); saveSettings(); haptic('select'); render(); planToast(k, was); },
-    step(v) { const p = v.split(':'), key = p[0], delta = +p[1], cap = +p[2]; const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; const f = key === 'qiyam' ? 'q' : 'w'; d[f] = clamp((d[f] || 0) + delta, 0, cap); saveDay(k); haptic('select'); render(); planToast(k, was); },
+    step(v) { const p = v.split(':'), key = p[0], delta = +p[1], cap = +p[2]; const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; const f = key === 'qiyam' ? 'q' : key === 'quran' ? 'ay' : 'w'; d[f] = clamp((d[f] || 0) + delta, 0, cap); saveDay(k); haptic('select'); render(); planToast(k, was); },
     sheet(v) { const ci = v.indexOf(':'); if (ci > 0) S.sheet = { type: v.slice(0, ci), id: v.slice(ci + 1) }; else S.sheet = { type: v }; if (v === 'city') { S.city = { q: '', results: [], loading: false, error: '' }; } render(); if (v === 'city') { const n = document.querySelector('[data-in="city"]'); if (n && !('ontouchstart' in window)) n.focus(); } },
     closeSheet() { S.sheet = null; render(); },
     /* цели по Корану и наизусть */
@@ -3467,12 +3506,12 @@
       const c = d.z[S.zSel];
       tasbihHaptic(c);
       const tc = $('#tapCount'); if (tc) tc.textContent = c;
-      const tgl = $('#tapGoal'); if (tgl) { tgl.textContent = c >= 100 ? 'цель выполнена' : 'из 100'; tgl.style.color = c >= 100 ? 'var(--gold)' : 'var(--sub)'; }
-      const ts = $('#tasbih'); if (ts) { const lit = Math.round((Math.min(c, 100) / 100) * 33); ts.querySelectorAll('.bead').forEach((b, i) => b.classList.toggle('on', i < lit)); }
-      const zc = $('#zc' + S.zSel); if (zc) { zc.textContent = c; zc.style.color = c >= 100 ? 'var(--emerald-text)' : 'var(--text)'; }
-      const zb = $('#zb' + S.zSel); if (zb) zb.style.width = Math.min(c, 100) + '%';
+      const tgl = $('#tapGoal'); if (tgl) { const zt0 = zT(S.zSel); tgl.textContent = c >= zt0 ? 'цель выполнена' : 'из ' + zt0; tgl.style.color = c >= zt0 ? 'var(--gold)' : 'var(--sub)'; }
+      const ts = $('#tasbih'); if (ts) { const lit = Math.round((Math.min(c, zT(S.zSel)) / zT(S.zSel)) * 33); ts.querySelectorAll('.bead').forEach((b, i) => b.classList.toggle('on', i < lit)); }
+      const zc = $('#zc' + S.zSel); if (zc) { zc.textContent = c; zc.style.color = c >= zT(S.zSel) ? 'var(--emerald-text)' : 'var(--text)'; }
+      const zb = $('#zb' + S.zSel); if (zb) zb.style.width = Math.min(100, c / zT(S.zSel) * 100) + '%';
       const zt = $('#zTotal'); if (zt) zt.textContent = d.z.reduce((a, b) => a + b, 0);
-      if (c === 100) render();
+      if (c === zT(S.zSel)) render();
     },
     tapUndo() { const k = viewKey(), d = ensureDay(k); d.z[S.zSel] = Math.max(0, (d.z[S.zSel] || 0) - 1); saveDay(k); render(); },
     tapReset() { const k = viewKey(), d = ensureDay(k); d.z[S.zSel] = 0; saveDay(k); render(); },
@@ -3531,7 +3570,7 @@
     dua(v) { S.duaOpen = S.duaOpen === v ? -1 : v; render(); },
     qView(v) { S.quran.view = v; render(); },
     read(v) { const p = v.split(':'), R = S.quran.reader, m = R ? R.mode : ((S.set.qlast && S.set.qlast.m) || 'tr'); S.sheet = null; S.quran.filter = ''; openSurah(+p[0], +p[1] || 1, m); },
-    readQ() { const ql = S.set.qlast || { s: 1, a: 1 }; openSurah(ql.s, ql.a, ql.m || 'tr'); },
+    readQ() { const ql = S.set.qlast || { s: 1, a: 1 }; S.tab = 'quran'; S.sheet = null; openSurah(ql.s, ql.a, ql.m || 'tr'); },
     qGo(v) { const p = String(v).split(':'), s = +p[0], R = S.quran.reader; if (s < 1 || s > 114) return; openSurah(s, +p[1] || 1, R ? R.mode : 'tr'); },
     qNav() { S.sheet = { type: 'qnav', view: 'surahs' }; S.quran.filter = ''; render(); },
     qNavView(v) { if (S.sheet) S.sheet.view = v; S.quran.filter = ''; render(); },
