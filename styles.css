@@ -904,20 +904,21 @@ button.hx-main { cursor: pointer; }
 .li-cnt .hx-main { gap: 6px; }
 .cnt-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-align: left; min-height: 44px; }
 .cnt-ring { flex: none; background: none; border: 0; padding: 0; display: flex; }
-.cnt-minus { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--surface2); color: var(--sub); display: grid; place-items: center; padding: 0; }
-.cnt-minus svg { width: 16px; height: 16px; }
-.hb-done-t { gap: 12px; }
-.hb-done-t .ck2 { margin: 0 6px 0 8px; }
-.hb-chev { flex: none; color: var(--muted); display: grid; transition: transform .4s cubic-bezier(.32,.72,0,1); }
-.hb-chev svg { width: 18px; height: 18px; }
-.hb-chev.on { transform: rotate(180deg); }
-.hb-done { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s cubic-bezier(.32,.72,0,1); }
-.hb-done.on { grid-template-rows: 1fr; }
-.hb-done > div { overflow: hidden; }
-.hb-done > div > .li:first-child, .hb-done > div > .hx:first-child { border-top: 1px solid var(--line); }
 .td-acts { display: flex; align-items: center; gap: 8px; flex: none; }
 .td-qibla { flex: none; height: 44px; width: 44px; padding: 0; justify-content: center; border-radius: 22px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); display: flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 700; }
 .td-qibla:active { transform: scale(.96); }
 /* золото оставляем для «в мечети», джумы и нафиль ✦; главные кнопки и ссылки — светлые */
 .btn.gold { background: var(--text); color: var(--bg); }
 .sec-link { color: var(--text); opacity: .85; }
+/* v3.0.3: цель на день у тахаджуда и омовения */
+.cnt-info { margin: 0 4px 6px; font-size: 15px; line-height: 1.5; color: var(--text); }
+.cnt-src { margin: 0 4px 4px; line-height: 1.45; }
+.cnt-big { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; }
+.cnt-v { font-size: 40px; line-height: 1.05; font-weight: 800; }
+.cnt-b { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--surface2); color: var(--text); display: grid; place-items: center; padding: 0; transition: transform .25s cubic-bezier(.32,.72,0,1); }
+.cnt-b:active { transform: scale(.92); }
+.cnt-b:disabled { opacity: .35; }
+.cnt-b.plus { background: var(--emerald-soft); color: var(--emerald-text); }
+.cnt-b svg { width: 22px; height: 22px; }
+.gl-chips { padding: 8px 0 2px; }
+.cnt-ring { min-width: 44px; min-height: 44px; justify-content: center; align-items: center; }
