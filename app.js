@@ -304,7 +304,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.0.5';
+  const APP_VERSION = '3.0.6';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -888,7 +888,7 @@
       quran: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/></svg>',
       zikr: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="10.5" r="6.5" stroke-width="3" stroke-dasharray="0.1 3.3"/><path d="M12 17v4" stroke-width="1.7"/></svg>',
       progress: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16M7 16v-4M12 16V8M17 16v-6"/></svg>',
-      more: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>'
+      more: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.6"/></svg>'
     }
   };
   const ring = (v, size, r, sw, color) => {
@@ -964,10 +964,22 @@
   function heroSky() {
     const st = window.IbadaSky && window.IbadaSky.card ? window.IbadaSky.card(skyOpts()) : null;
     if (!st) return '<span class="hs" aria-hidden="true" style="background:linear-gradient(180deg,#0D1838 0%,#1E2A55 100%)"><span class="hs-veil"></span></span>';
-    return '<span class="hs" aria-hidden="true" style="background:linear-gradient(180deg,' + st.c[0] + ' 0%,' + st.c[1] + ' 58%,' + st.c[2] + ' 100%)">' +
+    // v3.0.6: в тёмной теме небо не «горит» на тёмном экране — светлые цвета уводим в глубину (оттенок часа сохраняется),
+    // а низ карточки растворяется в тёмной поверхности, как небо в окне вечернего зала
+    const dark = !document.documentElement.classList.contains('light');
+    const deep = (hx, i) => {
+      const n = parseInt(hx.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255], L = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+      const t = clamp((L - 0.1) * 1.25, 0, 0.66) + i * 0.04, avg = (c[0] + c[1] + c[2]) / 3, base = [9, 14, 30];
+      return '#' + c.map((v, j) => clamp(Math.round((avg + (v - avg) * 1.2) * (1 - t) + base[j] * t), 0, 255).toString(16).padStart(2, '0')).join('');
+    };
+    const C = dark ? st.c.map(deep) : st.c;
+    // низ уходит не в серый, а в тёмный тон горизонта: у Асра и Магриба остаётся тёплый отсвет
+    const horizon = (hx) => { const n = parseInt(hx.slice(1), 16); return 'rgb(' + [n >> 16 & 255, n >> 8 & 255, n & 255].map((v, j) => Math.round(v * 0.5 + [10, 15, 31][j] * 0.5)).join(',') + ')'; };
+    if (dark && st.glow) st.glow.op = +(st.glow.op * 0.62).toFixed(2);
+    return '<span class="hs' + (dark ? ' hs-deep' : '') + '" aria-hidden="true" style="background:linear-gradient(180deg,' + C[0] + ' 0%,' + C[1] + ' 58%,' + C[2] + ' 100%)">' +
       (st.starsSvg ? '<span class="hs-stars" style="opacity:' + st.stars + '">' + st.starsSvg + '</span>' : '') +
       (st.glow ? '<span class="hs-sun' + (st.glow.low ? ' low' : '') + '" style="left:' + (st.glow.x * 100).toFixed(1) + '%;top:' + (st.glow.y * 100).toFixed(1) + '%;opacity:' + st.glow.op.toFixed(2) + '"></span>' : '') +
-      (st.moon ? '<span class="hs-moon">' + st.moon + '</span>' : '') + '<span class="hs-veil"></span></span>';
+      (st.moon ? '<span class="hs-moon">' + st.moon + '</span>' : '') + '<span class="hs-veil"></span>' + (dark ? '<span class="hs-fade" style="--hz:' + horizon(C[2]) + '"></span>' : '') + '</span>';
   }
   // Дуга дня: пять намазов на равных местах, точка — «сейчас» между ними
   function heroArc2(k, sk) {
@@ -2739,18 +2751,20 @@
     return [n, done];
   }
 
-  function vMore() {
-    const out = ['<h1 class="h1">Ещё</h1>'];
+  // v3.0.6: кибла — лист с компасом, открывается с главного экрана
+  function qiblaHtml() {
     const qb = S.set.lat != null ? qiblaBearing() : null;
-    if (qb != null) {
-      out.push('<div class="qibla"><div class="qibla-t">Кибла · <span class="num">' + Math.round(qb) + '°</span> от севера</div>' +
+    if (qb == null) return '<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><span style="font-size:16px;font-weight:800">Кибла</span><span class="small sub">Укажите город или разрешите геолокацию, чтобы найти направление на Каабу.</span><button class="btn gold sm" data-a="locate">Определить автоматически</button></div>';
+    return '<div class="qibla"><div class="qibla-t">Кибла · <span class="num">' + Math.round(qb) + '°</span> от севера</div>' +
         '<svg class="compass" viewBox="0 0 230 230" aria-hidden="true" style="font-family:var(--sans)"><g id="dial"><circle cx="115" cy="115" r="104" fill="none" stroke="rgba(255,255,255,.12)"/><circle cx="115" cy="115" r="86" fill="none" stroke="rgba(230,190,110,.25)" stroke-dasharray="1 7"/>' +
         '<g stroke="rgba(255,255,255,.35)" stroke-width="1.5" stroke-linecap="round"><path d="M115 14v10M115 206v10M14 115h10M206 115h10M43.6 43.6l5.6 5.6M180.8 180.8l5.6 5.6M43.6 186.4l5.6-5.6M180.8 49.2l5.6-5.6"/></g>' +
         '<text x="115" y="44" fill="#F4EFE6" font-size="12" font-weight="800" text-anchor="middle">С</text><text x="188" y="119" fill="#A7AEC0" font-size="11" font-weight="700" text-anchor="middle">В</text><text x="115" y="194" fill="#A7AEC0" font-size="11" font-weight="700" text-anchor="middle">Ю</text><text x="42" y="119" fill="#A7AEC0" font-size="11" font-weight="700" text-anchor="middle">З</text>' +
         '<g id="needle" transform="rotate(' + qb.toFixed(1) + ' 115 115)"><path id="needleMain" d="M115 40l9 75h-18z" fill="#E6BE6E"/><path d="M115 190l9-75h-18z" fill="rgba(255,255,255,.18)"/><rect x="106" y="2" width="18" height="18" rx="2" fill="#0A0F1C" stroke="#E6BE6E" stroke-width="1.5"/><path d="M106 8h18" stroke="#E6BE6E" stroke-width="1.5"/></g></g>' +
         '<circle cx="115" cy="115" r="7" fill="#0A0F1C" stroke="#E6BE6E" stroke-width="2"/></svg>' +
-        '<div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;padding:0 20px;display:flex;flex-direction:column;gap:8px;align-items:center"><span id="qiblaHint" style="font-size:14.5px;font-weight:800">' + (S.compassOn ? 'Поворачивайте телефон, держа его ровно' : 'Компас показывает направление от севера') + '</span>' + (S.compassOn ? '<span id="qiblaDeg" class="small num" style="color:#C9CEDA">Ждём данные компаса…</span>' : '<button class="btn gold sm" data-a="compass">Включить компас</button>') + '</div></div>');
-    } else out.push('<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><span style="font-size:16px;font-weight:800">Кибла</span><span class="small sub">Укажите город или разрешите геолокацию, чтобы найти направление на Каабу.</span><button class="btn gold sm" data-a="locate">Определить автоматически</button></div>');
+        '<div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;padding:0 20px;display:flex;flex-direction:column;gap:8px;align-items:center"><span id="qiblaHint" style="font-size:14.5px;font-weight:800">' + (S.compassOn ? 'Поворачивайте телефон, держа его ровно' : 'Компас показывает направление от севера') + '</span>' + (S.compassOn ? '<span id="qiblaDeg" class="small num" style="color:#C9CEDA">Ждём данные компаса…</span>' : '<button class="btn gold sm" data-a="compass">Включить компас</button>') + '</div></div>';
+  }
+  function vMore() {
+    const out = ['<h1 class="h1">Ещё</h1>'];
 
     // календарь хиджры
     const t = todayKey(), events = [], seen = {};
@@ -2922,6 +2936,8 @@
         '<div class="sh-sec">Сегодня</div><div class="card cnt-big"><button class="cnt-b" data-a="step" data-v="' + id + ':-' + G.step + ':' + G.cap + '" aria-label="Убавить ' + G.step + '"' + (v ? '' : ' disabled') + '>' + I.minus + '</button><span class="col" style="align-items:center"><b class="num cnt-v">' + v + '</b><span class="small sub">' + plural(v, G.u[0], G.u[1], G.u[2]) + ' из ' + goal + '</span></span><button class="cnt-b plus" data-a="step" data-v="' + id + ':' + G.step + ':' + G.cap + '" aria-label="Добавить ' + G.step + '">' + I.plus + '</button></div>' +
         '<div class="sh-sec">Цель на день</div><div class="hb-chips">' + G.opts.map((o) => '<button class="chip' + (o === goal ? ' on' : '') + '" data-a="goalSet" data-v="' + id + ':' + o + '" aria-pressed="' + (o === goal) + '">' + o + '</button>').join('') + '</div>' +
         '<p class="small sub pl-foot">' + (id === 'wudu' ? 'Не больше пяти в день — по одному на каждый намаз. ' : '') + 'Цель действует каждый день, пока вы её не поменяете. День «по плану», когда цель выполнена.</p><button class="btn gold block" data-a="closeSheet">Готово</button>';
+    } else if (sh.type === 'qibla') {
+      body = '<div class="qibla-sh">' + qiblaHtml() + '</div><button class="btn gold block" data-a="closeSheet">Готово</button>';
     } else if (sh.type === 'dayMode') {
       const k = viewKey(), d = getDay(k), m = d.mn ? 'm' : d.t || 'n', n = dayPlan(k).hn;
       body = head('Режим дня', fmtDate(k) + ' · действует только на этот день') +
@@ -3268,7 +3284,7 @@
     mode(v) { S.set.detailed = v === '1'; saveSettings(); if (S.sheet && S.sheet.type === 'mode') S.sheet = null; haptic('select'); render(); },
     quick(id) { const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; if (d.f[id] && d.f[id] !== 'missed') delete d.f[id]; else d.f[id] = (id === 'dhuhr' && isFriday(k) && S.set.level !== 'start') ? 'juma' : 'done'; saveDay(k); const on = !!d.f[id]; haptic(on ? 'notify' : 'impact', on ? 'success' : 'light'); render(); if (on) celebrate(id); planToast(k, was); },
     sunna(key) { const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; if (d.s[key]) delete d.s[key]; else d.s[key] = 1; saveDay(k); haptic('select'); render(); planToast(k, was); },
-    qiblaGo() { S.tab = 'more'; S.sheet = null; haptic('select'); render(); const sc = document.querySelector('.scroll, #scroll, main'); if (sc) sc.scrollTop = 0; },
+    qiblaGo() { S.sheet = { type: 'qibla' }; haptic('select'); if (S.set.lat != null && !S.compassOn) startCompass(); else render(); },
     goalSet(v) { const p = v.split(':'), id = p[0], g = +p[1]; if (!DGOAL[id] || !(g > 0)) return; const k = viewKey(), was = dayPlan(k).state; S.set.goals = Object.assign({}, S.set.goals || {}, { [id]: g }); saveSettings(); haptic('select'); render(); planToast(k, was); },
     step(v) { const p = v.split(':'), key = p[0], delta = +p[1], cap = +p[2]; const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; const f = key === 'qiyam' ? 'q' : 'w'; d[f] = clamp((d[f] || 0) + delta, 0, cap); saveDay(k); haptic('select'); render(); planToast(k, was); },
     sheet(v) { const ci = v.indexOf(':'); if (ci > 0) S.sheet = { type: v.slice(0, ci), id: v.slice(ci + 1) }; else S.sheet = { type: v }; if (v === 'city') { S.city = { q: '', results: [], loading: false, error: '' }; } render(); if (v === 'city') { const n = document.querySelector('[data-in="city"]'); if (n && !('ontouchstart' in window)) n.focus(); } },
