@@ -304,7 +304,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.0.7';
+  const APP_VERSION = '3.0.8';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -2773,10 +2773,12 @@
     for (let i = 0; i < 400 && events.length < 4; i++) {
       const k = addDays(t, i), h = hijri(k);
       const ev = h.d === 1 && h.m === 9 ? ['Начало Рамадана', 'Обязательный пост весь месяц'] : h.d === 1 && h.m === 10 ? ['Ид аль-Фитр', 'Праздник разговения, пост запрещён'] : h.d === 9 && h.m === 12 ? ['День Арафа', 'Желательный пост'] : h.d === 10 && h.m === 12 ? ['Ид аль-Адха', 'Праздник жертвоприношения'] : h.d === 1 && h.m === 1 ? ['Новый год по хиджре', D.HIJRI_MONTHS_NOM[0] + ' ' + h.y] : h.d === 1 && h.m === 7 ? ['Начало Раджаба', 'Один из запретных месяцев'] : h.d === 10 && h.m === 1 ? ['Ашура', 'Желательный пост'] : null;
-      if (ev && !seen[ev[0]]) { seen[ev[0]] = 1; events.push([k, ev]); }
+      // v3.0.8: начало Рамадана, Ид и день Арафа окончательно объявляют по луне — может сдвинуться на день
+      if (ev && !seen[ev[0]]) { seen[ev[0]] = 1; events.push([k, ev, (h.m === 9 && h.d === 1) || (h.m === 10 && h.d === 1) || h.m === 12]); }
     }
-    out.push('<section class="sec" aria-label="Календарь хиджры"><div class="sec-h"><h2 class="h2">Календарь хиджры</h2><span class="sec-m">даты примерные</span></div><div class="card pad cal-ev"><div class="li-m">Сегодня ' + hijriText(t) + '</div>' +
-      events.map((e) => { const p = parseKey(e[0]); return '<div class="row"><span class="date-t"><b class="num">' + p.d + '</b><small>' + MONTHS_GEN[p.m - 1].slice(0, 3) + '</small></span><span class="li-c"><span class="li-t">' + e[1][0] + '</span><span class="li-m">' + e[1][1] + (p.y !== parseKey(t).y ? ' · ' + p.y : '') + '</span></span></div>'; }).join('') + '</div></section>');
+    out.push('<section class="sec" aria-label="Календарь хиджры"><div class="sec-h"><h2 class="h2">Календарь хиджры</h2><span class="sec-m">Умм аль-Кура</span></div><div class="card pad cal-ev"><div class="li-m">Сегодня ' + hijriText(t) + '</div>' +
+      events.map((e) => { const p = parseKey(e[0]); return '<div class="row"><span class="date-t"><b class="num">' + p.d + '</b><small>' + MONTHS_GEN[p.m - 1].slice(0, 3) + '</small></span><span class="li-c"><span class="li-t">' + e[1][0] + '</span><span class="li-m">' + WD_FULL[weekday(e[0])] + (p.y !== parseKey(t).y ? ' · ' + p.y : '') + ' · ' + e[1][1] + '</span>' + (e[2] ? '<span class="li-m cal-moon">по луне ± 1 день</span>' : '') + '</span></div>'; }).join('') +
+      '<p class="small sub cal-note">Даты — по официальному календарю Умм аль-Кура, с ним совпадают прогнозы астрономов ОАЭ. Начало месяца объявляют по наблюдению луны; если у вас месяц начался на день раньше или позже, поправьте в «Дата хиджры» ниже.</p></div></section>');
 
     // настройки
     const m = METHODS.find((x) => x[0] === S.set.method);
