@@ -307,7 +307,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.2.0';
+  const APP_VERSION = '3.3.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1218,6 +1218,14 @@
   }
   const sawH = (t) => esc(t || '').replace(/ﷺ/g, '<span class="saw">ﷺ</span>'); // знак ﷺ — шрифтом Amiri, иначе на части телефонов он рисуется значком
   const brText = (t) => sawH(t).replace(/\n/g, '<br>');
+  // Дуа раскрыто: арабский текст, транскрипция, перевод, хадис (зачем и какая награда), источник
+  function duaBody(it) {
+    const quranOnly = /^Коран/.test(it.src) && !/Бухари|Муслим|Тирмизи|Дауд|Маджа/.test(it.src);
+    return '<div class="dua-body"><p class="zk-ar sl-ar" lang="ar">' + brText(it.ar) + '</p>' +
+      (it.tr ? '<p class="sl-tr">' + brText(it.tr) + '</p>' : '') +
+      '<p class="zk-ru">' + brText(it.ru) + '</p>' +
+      (it.hd ? '<div class="dua-hd"><span class="dua-hd-h">' + (quranOnly ? 'Из Корана' : 'Хадис') + '</span><p>' + brText(it.hd) + '</p>' + (it.src ? '<p class="dua-src">' + sawH(it.src) + '</p>' : '') + '</div>' : '') + '</div>';
+  }
   const SL_MOON = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/><path d="M17 3.5v3M15.5 5h3"/></svg>';
 
   function vSleep() {
@@ -1326,7 +1334,7 @@
         if (gi === 0) out.push('<button class="card list-row sl-link" data-a="sleepAz"><span class="sl-moon sm">' + SL_MOON + '</span><span class="col grow" style="gap:1px"><span style="font-size:15px;font-weight:800">Азкары перед сном</span><span class="small sub">Весь порядок: Коран, тасбих, 7 мольб</span></span>' + I.chev + '</button>');
         g.items.forEach((it, ii) => {
           const id = gi + '.' + ii, open = S.duaOpen === id;
-          out.push('<div class="card" style="overflow:hidden"><button class="list-row" data-a="dua" data-v="' + id + '" aria-expanded="' + open + '"><span class="star" style="width:32px;height:32px">' + I.star8.replace(/40/g, '32') + '</span><span class="grow" style="font-size:15px;font-weight:800">' + it.title + '</span>' + I.chev + '</button>' + (open ? '<div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:10px"><p class="zk-ar" lang="ar">' + it.ar + '</p><p class="zk-ru">' + it.ru + '</p></div>' : '') + '</div>');
+          out.push('<div class="card" style="overflow:hidden"><button class="list-row" data-a="dua" data-v="' + id + '" aria-expanded="' + open + '"><span class="star" style="width:32px;height:32px">' + I.star8.replace(/40/g, '32') + '</span><span class="grow" style="font-size:15px;font-weight:800">' + sawH(it.title) + '</span>' + I.chev + '</button>' + (open ? duaBody(it) : '') + '</div>');
         });
       });
     }
