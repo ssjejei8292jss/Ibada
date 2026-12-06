@@ -307,7 +307,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.3.0';
+  const APP_VERSION = '3.3.1';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1115,6 +1115,7 @@
     return withHd(html, fr ? fr[2] : id, x.t, dIcon(id));
   }
   // строка привычки: одно дело — как есть; несколько (ратибат, азкары после намаза, джамаат) — сводка, касание открывает список
+  const MODE_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
   function habitRow(H, k, d, tag) {
     if (H.parts.length === 1) return naflRow(H.parts[0].id, k, d, tag);
     const sub = H.h.id === 'jm' || H.h.id === 'ratib' || H.h.id === 'after' ? H.parts.map((p) => (p.ok(d, k) ? '✓ ' : '') + NM(k, p.pr || 'dhuhr') + (p.id === 'dhuhrBefore' ? ' до' : p.id === 'dhuhrAfter' ? ' после' : '')).join(' · ') : H.parts.map((p) => (p.ok(d, k) ? '✓ ' : '') + p.t).join(' · ');
@@ -1130,7 +1131,7 @@
     if (dp.trial) html += habitRow(dp.trial, k, d, 'пробую · день ' + Math.min(trialDay(trialSt(), k), TRIAL_DAYS) + ' из ' + TRIAL_DAYS);
     if (!hs.length && !dp.trial) html += '<button class="li" data-a="sheet" data-v="plan"><span class="li-c"><span class="li-t">' + (dp.rest ? 'Сегодня — только основа' : 'Поставьте цели на день') + '</span><span class="li-m">' + (dp.rest ? 'Цели отдыхают. Главное — пять намазов' : 'Что вы хотите делать каждый день: сунна, азкары, Коран, тахаджуд…') + '</span></span><span class="li-chev">' + I.chev + '</span></button>';
     const modeName = { n: 'Обычный день', m: 'Только основа', t: 'В пути', s: 'Болезнь' }[dp.mode] || 'Обычный день';
-    html += '<button class="li" data-a="sheet" data-v="dayMode" aria-label="Режим дня: ' + modeName + '. Сменить"><span class="li-c"><span class="li-t">Режим дня</span><span class="li-m">' + (dp.mode === 'n' ? 'Если день тяжёлый, вы в пути или болеете' : dp.mode === 'm' ? 'Цели отдыхают, главное — пять намазов' : dp.mode === 't' ? 'В пути часть сунны можно оставить' : 'Только фарды, насколько получается') + '</span></span><span class="li-tag">' + modeName + '</span></button>';
+    html += '<div class="li hx"><span class="hx-i" aria-hidden="true">' + MODE_ICON + '</span><button class="hx-main" data-a="sheet" data-v="dayMode" aria-label="Режим дня: ' + modeName + '. Сменить"><span class="li-c"><span class="li-t">Режим дня</span><span class="li-m">' + (dp.mode === 'n' ? 'Если день тяжёлый, вы в пути или болеете' : dp.mode === 'm' ? 'Цели отдыхают, главное — пять намазов' : dp.mode === 't' ? 'В пути часть сунны можно оставить' : 'Только фарды, насколько получается') + '</span></span><span class="li-tag">' + modeName + '</span></button></div>';
     const meta = dp.hn ? dp.hd + ' из ' + dp.hn : '';
     out.push('<section class="sec" aria-label="Мои цели на день"><div class="sec-h"><h2 class="h2">Мои цели на день</h2><button class="sec-link" data-a="sheet" data-v="plan">' + (meta ? meta + ' · ' : '') + 'настроить</button></div><div class="card list">' + html + '</div></section>');
     // все нафиль: что отмечено сегодня вне привычек
@@ -1272,7 +1273,7 @@
       h += '<div class="sl-ph" role="group" aria-label="Этапы тасбиха">' + SL_TAS.map((i) => { const it = D.SLEEP[i], n = slCnt(d, i), ok = n >= it.n; return '<span class="sl-phc' + (i === ph ? ' cur' : '') + (ok ? ' ok' : '') + '"><b>' + esc(it.title) + '</b><span class="num">' + (ok ? I.checkSm : n + ' / ' + it.n) + '</span></span>'; }).join('') + '</div>';
       if (all) h += '<div class="sl-tas-done">' + I.check + '<span>33 · 33 · 34 — готово</span></div><button class="btn ghost block" data-a="slTapReset">Начать заново</button>';
       else h += '<button class="sl-tap" data-a="slTap" aria-label="' + esc(cur.title) + ': ещё один раз"><span class="ar" lang="ar">' + cur.ar + '</span><span class="sl-tap-n num" id="slTapN">' + c + '</span><span class="small" id="slTapOf">из ' + cur.n + ' · ' + esc(cur.ru) + '</span></button>' +
-        '<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="slTapUndo">Отменить 1</button><button class="btn ghost sm" data-a="slTapReset">Сбросить</button></div>';
+        '<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="slTapUndo">Отменить</button><button class="btn ghost sm" data-a="slTapReset">Сбросить</button></div>';
       out.push(h + '</div>'); }
     // 4. мольбы
     if (!min) { const it = idxOf('dua'); out.push(sec('Мольбы', it.filter((i) => slCnt(d, i) >= D.SLEEP[i].n).length + ' из ' + it.length) + it.map((i) => card(D.SLEEP[i], i)).join('')); }
@@ -1315,7 +1316,7 @@
       out.push('<div class="chips" role="group" aria-label="Выбор зикра">' + D.ZIKRS.map((x, i) => '<button class="chip' + (i === S.zSel ? ' on' : '') + '" data-a="zSel" data-v="' + i + '" aria-pressed="' + (i === S.zSel) + '">' + x.short + '</button>').join('') + '</div>');
       out.push('<div style="display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-height:112px;justify-content:center"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div></div>');
       out.push('<div class="tasbih" id="tasbih">' + beadsHtml(c) + '<button class="tap" data-a="tap" aria-label="Добавить один зикр"><span class="tap-count num" id="tapCount">' + c + '</span><span class="small" id="tapGoal" style="font-weight:700;color:' + (c >= zT(S.zSel) ? 'var(--gold)' : 'var(--sub)') + '">' + (c >= zT(S.zSel) ? 'цель выполнена' : 'из ' + zT(S.zSel)) + '</span></button></div>');
-      out.push('<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="tapUndo">Отменить 1</button><button class="btn ghost sm" data-a="tapReset">Сбросить</button></div>');
+      out.push('<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="tapUndo">Отменить</button><button class="btn ghost sm" data-a="tapReset">Сбросить</button></div>');
       out.push('<div class="z-grid">' + D.ZIKRS.map((x, i) => { const n = d.z[i] || 0; return '<button class="z-cell" data-a="zSel" data-v="' + i + '"><span style="font-size:12.5px;font-weight:700;line-height:1.3;min-height:32px">' + x.short + '</span><span class="num" style="font-size:13px"><b id="zc' + i + '" style="color:' + (n >= zT(i) ? 'var(--emerald-text)' : 'var(--text)') + '">' + n + '</b><span class="sub"> / 100</span></span><span class="bar"><span id="zb' + i + '" style="width:' + Math.min(100, n / zT(i) * 100) + '%;background:' + (n >= zT(i) ? 'var(--emerald)' : 'var(--gold)') + '"></span></span></button>'; }).join('') + '</div>');
     } else if (S.zView === 'azkar') {
       const which = defaultAzTab();
@@ -1407,10 +1408,10 @@
       out.push('<div class="card pad qhero"><div class="row" style="gap:14px;align-items:center">' + ring + '<span class="col grow" style="gap:5px;min-width:0"><span class="eyebrow" style="padding:0">Тафсир · день ' + clamp(st.di, 1, tp.P.days) + ' из ' + tp.P.days + '</span><span class="qhero-t">' + title + '</span>' + (sub ? '<span class="small sub">' + sub + '</span>' : '') + '</span></div>' +
         (st.before ? '' : '<button class="btn gold block" data-a="readOpen">' + READ_ICON + (ok ? 'Читать дальше' : 'Читать тафсир') + '</button>') + '</div>');
     } else if (!S.read && S.set.readOffer !== 'no' && sai()) {
-      out.push('<button class="card pad tf-cont" data-a="sheet" data-v="read"><span class="rd-ico">' + READ_ICON + '</span><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Тафсир ас-Саади по плану</span><span class="small sub">Поставьте цель — приложение поведёт по аятам и посчитает страницы</span></span>' + I.chev + '</button>');
+      out.push('<button class="card pad tf-cont" data-a="sheet" data-v="read"><span class="rd-ico">' + READ_ICON + '</span><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Тафсир ас-Саади по плану</span><span class="small sub">Поведёт по аятам и посчитает страницы</span></span>' + I.chev + '</button>');
     }
     const ql = S.set.qlast || { s: 1, a: 1 };
-    out.push('<button class="card qcont" data-a="readQ">' + STAR(ql.s) + '<span class="col grow" style="gap:2px;min-width:0"><span class="eyebrow" style="padding:0">' + (S.set.qlast ? 'Чтение Корана' : 'Начать чтение Корана') + '</span><span style="font-size:15px;font-weight:800">' + D.SURAH_RU[ql.s - 1] + ' · аят ' + ql.a + ' из ' + D.SURAH_AYAHS[ql.s - 1] + '</span></span>' + I.chev + '</button>');
+    out.push('<button class="card pad tf-cont qcont2" data-a="readQ">' + STAR(ql.s) + '<span class="col grow" style="gap:3px;min-width:0"><span style="font-size:15px;font-weight:800">' + (S.set.qlast ? 'Продолжить чтение' : 'Начать чтение Корана') + '</span><span class="small sub">' + D.SURAH_RU[ql.s - 1] + ' · аят ' + ql.a + ' из ' + D.SURAH_AYAHS[ql.s - 1] + '</span></span>' + I.chev + '</button>');
     out.push(vQGoals());
     out.push(vQSearch() + vQSeg('qView', Q.view) + vQList(Q.view, Q.filter, tp));
     return out.join('');
@@ -2449,7 +2450,7 @@
     else if (manual && unread) btns.push('<button class="btn gold block" data-a="tfNext" data-nohap>' + (s < 114 ? 'Прочитал суру — к следующей' : 'Прочитал до конца') + '</button>');
     if (btns.length) out.push('<div class="qpad col" style="gap:8px;margin-top:14px">' + btns.join('') + '</div>');
     if (atEnd) out.push(vQNext(R));
-    if (!S.read) out.push('<div class="qpad" style="margin-top:12px"><button class="card pad tf-cont" data-a="sheet" data-v="read"><span class="rd-ico">' + READ_ICON + '</span><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Читать по плану</span><span class="small sub">Поставьте цель — приложение поведёт по аятам и посчитает страницы</span></span>' + I.chev + '</button></div>');
+    if (!S.read) out.push('<div class="qpad" style="margin-top:12px"><button class="card pad tf-cont" data-a="sheet" data-v="read"><span class="rd-ico">' + READ_ICON + '</span><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Читать по плану</span><span class="small sub">Поведёт по аятам и посчитает страницы</span></span>' + I.chev + '</button></div>');
     out.push('<div class="small sub tf-src qpad">Тафсир ас-Саади «Тайсир аль-Карим ар-Рахман», перевод Э. Кулиева. Текст загружается из открытой библиотеки QUL (Tarteel) и сохраняется на телефоне.</div>');
     return out.join('');
   }
@@ -2591,7 +2592,7 @@
   function vQGoals() {
     const shown = qgShown(), old = qgOld(), due = hzDue();
     if (!shown.length && !old.length && !due.length) {
-      return '<button class="card pad tf-cont" data-a="sheet" data-v="qgNew"><span class="rd-ico">' + QG_ICON + '</span><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Цели по Корану</span><span class="small sub">Прочитать весь Коран или выбранные суры, выучить суры наизусть — отмечайте в приложении или по бумажному мусхафу</span></span>' + I.chev + '</button>';
+      return '<button class="card pad tf-cont" data-a="sheet" data-v="qgNew"><span class="rd-ico">' + QG_ICON + '</span><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Цели по Корану</span><span class="small sub">Прочитать весь Коран, выбранные суры или выучить наизусть</span></span>' + I.chev + '</button>';
     }
     const rows = [];
     if (due.length) rows.push('<button class="li" data-a="sheet" data-v="hzRev"><span class="qg-ic rev">' + HZ_ICON + '</span><span class="li-c"><span class="li-t">Повторить наизусть</span><span class="li-m">' + surahsLabel(due.length) + ': ' + hzNames(due) + '</span></span>' + I.chev + '</button>');

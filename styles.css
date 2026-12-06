@@ -961,3 +961,27 @@ html:not(.light) .hero2 .btn.white { background: #F4EFE6; color: #101830; box-sh
 .dua-hd-h { font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold-hi); }
 .dua-hd p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text); }
 .dua-hd .dua-src { font-size: 12.5px; font-weight: 700; color: var(--sub); }
+
+/* ===== v3.3.1 — косметика: контраст, ровность, края, кнопки (структура и палитра те же) ===== */
+/* контраст: пустые кружки, дорожки колец, подписи панели и дуги */
+:root:not(.light) { --track: rgba(255,255,255,0.15); }
+:root:not(.light) .ck2 { border-color: rgba(255,255,255,0.30); }
+:root:not(.light) .rg-t { stroke: rgba(255,255,255,0.24); }
+.tabbar button { color: var(--sub); }
+.tabbar button[aria-current="page"] { color: var(--gold); }
+.h-lbl { font-size: 12px; }
+/* ровность: «Режим дня» с иконкой, полоски зикров на одной линии, «настроить» — как ссылка */
+.li.hx span.hx-i { cursor: default; }
+.z-cell > span:first-child { min-height: 2.6em; }
+.z-cell .bar { margin-top: auto; }
+.sec-link { color: var(--gold); opacity: 1; }
+/* края: затухание под нижней панелью и у края ленты зикров */
+.tabbar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(110px + var(--safe-bottom)); background: linear-gradient(to bottom, transparent, var(--bg) 70%); pointer-events: none; z-index: -1; }
+.chips { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 36px), transparent 100%); }
+/* кнопки: главная кнопка — в цвете акцента в обеих темах; переключатели чуть компактнее */
+.btn.gold { background: var(--gold); color: var(--on-gold); }
+.switch i { width: 46px; height: 28px; border-radius: 14px; }
+.switch i::after { width: 22px; height: 22px; }
+.switch[aria-checked="true"] i::after { left: 21px; }
+:root:not(.light) .ck2.now { border-color: var(--gold); }
+.qcont2 > .star { width: 40px; display: grid; place-items: center; }
