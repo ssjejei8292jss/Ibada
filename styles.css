@@ -1116,3 +1116,35 @@ b, strong { font-weight: 800; }
 :root.light .pr-st small, :root.light .cal-moon { color: var(--gold-hi); }
 .pr-sum-h .pr-big, .pr-big { font-family: var(--round); font-weight: 800; letter-spacing: -0.02em; }
 .tabbar:empty::before, body.reading .tabbar::before { display: none; }
+
+/* ===== v3.6.1 — «Прогресс» в духе iOS 27, каза — фиолетовым, мелкие исправления ===== */
+:root { --violet: #B58CFF; --violet-soft: rgba(181,140,255,0.16); --violet-text: #C9AEFF; }
+:root.light { --violet: #7646C8; --violet-soft: #EEE6FB; --violet-text: #5E33A8; }
+.st-qada { background: var(--violet-soft); color: var(--violet-text); }
+.ck2.st-qada { background: var(--violet); border-color: transparent; color: #1A0B33; }
+:root.light .ck2.st-qada { color: #FFFFFF; }
+/* сетка «Намазы недели»: мягкие ячейки вместо пунктира, сегодня — подсвечено */
+.pg { gap: 5px; }
+.pg i { height: 26px; border-radius: 9px; }
+.pg i.em { background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line); }
+.pg i.fu { border: 0; background: var(--surface2); opacity: .45; }
+.pg i.st { box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
+.pg-leg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
+.cal .fu { border: 0; background: var(--surface2); opacity: .5; }
+/* итог недели: будущие дни — пустое кольцо; постоянство — строкой внутри итога */
+.db-fu { width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--track); opacity: .6; display: block; }
+.pr-st-row { display: flex; align-items: center; gap: 12px; margin: 6px -4px -4px; padding: 12px 4px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; width: calc(100% + 8px); }
+.pr-st-row b { display: block; font-size: 15px; font-weight: 800; }
+.pr-st-row .small { display: block; }
+.st-ico.sm { width: 36px; height: 36px; border-radius: 11px; }
+.st-ico.sm svg { width: 20px; height: 20px; }
+/* «Цели за 7 дней»: число не в золотой плашке, а спокойно; золото — только когда есть дни */
+.pr-st { background: var(--surface2) !important; box-shadow: inset 0 0 0 1px var(--line); }
+.pr-st small { color: var(--sub) !important; }
+/* выбранные кнопки в «Моих целях» и плане зикров — тонированные, без «стены золота» */
+.hb-chips .chip.on, .gl-chips .chip.on { background: var(--gold-soft); color: var(--gold-hi); border-color: var(--gold-line); }
+.zg-row .chip.on[data-v$=":0"] { background: var(--surface2); color: var(--sub); border-color: var(--line2); }
+:root.light .pg i.em { background: rgba(27,26,23,0.05); box-shadow: none; }
+:root.light .pg i.fu { background: rgba(27,26,23,0.04); }
+:root.light .cal .fu { background: rgba(27,26,23,0.04); }
+.pr-month .pg-leg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
