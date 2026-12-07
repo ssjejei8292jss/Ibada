@@ -117,6 +117,17 @@ await sync({ schedule: { tz: 'Europe/Moscow', days: [day] } });
 // 12. /today
 calls = []; await hook({ message: { chat: { id: OWNER, type: 'private' }, from: { id: OWNER, first_name: 'Али' }, text: '/today' } });
 ok(calls[0] && /Понедельник, 16 ноября/.test(calls[0].p.text) && /Зухр · 11:50 — Совершил/.test(calls[0].p.text), '/today: день и статусы');
+// 12б. конфиденциальность (v3.8): /privacy — для всех, /forget — удаляет всё о пользователе
+calls = []; await hook({ message: { chat: { id: OTHER, type: 'private' }, from: { id: OTHER, first_name: 'Гость' }, text: '/privacy' } });
+ok(calls[0] && /privacy\.html/.test(calls[0].p.text) && /\/forget/.test(calls[0].p.text), '/privacy отвечает даже в закрытом тестировании, со ссылкой');
+calls = []; await hook({ message: { chat: { id: OWNER, type: 'private' }, from: { id: OWNER, first_name: 'Али' }, text: '/forget' } });
+const left = ['days', 'cards', 'sent'].map((t) => sq.prepare('SELECT COUNT(*) AS n FROM ' + t + ' WHERE uid = ?').get(OWNER).n).concat(sq.prepare('SELECT COUNT(*) AS n FROM users WHERE id = ?').get(OWNER).n);
+ok(calls[0] && /удалено/.test(calls[0].p.text) && left.every((n) => n === 0), '/forget: всё о пользователе удалено (' + left.join(',') + ')');
+await sync({ schedule: { tz: 'Europe/Moscow', days: [day] }, remind: { offset: 15 }, days: { 20261116: { u: T(5, 0), f: { dhuhr: 'done' } } }, seen: 0 });
+ok(!!u(), 'после /forget приложение снова может включить напоминания');
+const fr = await (await W.fetch(req('/api/forget', { initData: initData(OWNER) }), env)).json();
+ok(fr.ok && !u(), '/api/forget из приложения удаляет данные');
+await sync({ schedule: { tz: 'Europe/Moscow', days: [day] }, remind: { offset: 15 }, days: { 20261116: { u: T(5, 0), f: { dhuhr: 'done' } } }, seen: 0 });
 // 13. /setup защищён
 ok((await W.fetch(req('/setup', {}), env)).status === 403, '/setup без ключа — 403');
 calls = []; const s = await (await W.fetch(req('/setup', {}, { 'x-setup-key': sha(TOKEN + ':setup') }), env)).json();
