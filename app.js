@@ -336,7 +336,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.6.0';
+  const APP_VERSION = '3.6.1';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1811,7 +1811,7 @@
   /* ===== Ибада 2.0: «Прогресс» =====
      Неделя: итог с кольцом, сетка «день × намаз», цель недели, постоянство, план чтения, каза и посты.
      Пустые недели показываются как спокойная заготовка, а не нули. */
-  const ST_COLOR = { mosque: 'var(--gold)', juma: 'var(--gold)', jamaat: 'var(--blue)', done: 'var(--emerald)', qada: 'var(--amber)', missed: 'var(--rose)' };
+  const ST_COLOR = { mosque: 'var(--gold)', juma: 'var(--gold)', jamaat: 'var(--blue)', done: 'var(--emerald)', qada: 'var(--violet)', missed: 'var(--rose)' };
   function dueCount(k) { // сколько фард-намазов этого дня уже наступило
     const t = todayKey();
     if (k < t) return 5;
@@ -1859,7 +1859,7 @@
       out.push('<div class="card pr-empty"><div class="pr-empty-g">' + vPrGrid(keys, today) + '</div><span class="li-t">Ваша первая неделя</span><span class="li-m">Отмечайте намазы на экране «Сегодня» — здесь появится картина недели: какие намазы в мечети, какие джамаатом, какие вовремя.</span><button class="btn gold sm" data-a="tab" data-v="home">К намазам</button></div>');
       return out.join('');
     }
-    { const R = runs(); out.push('<button class="card st-card" data-a="sheet" data-v="streak"><span class="st-ico' + (R.todayFard ? ' lit' : '') + '">' + I.sprout + '</span><span class="col grow" style="gap:2px"><span style="font-size:15px;font-weight:800">Постоянство · <span class="num">' + R.fard + ' ' + dayWord(R.fard) + '</span></span><span class="small sub">пять фардов подряд · по плану ' + R.plan + '</span></span>' + I.chev + '</button>'); }
+    const RW = runs();
     // v3.0: у недели нет процента — семь дней и их состояния
     const dps = {}; past.forEach((k) => { if (S.days[k]) dps[k] = dayPlan(k); });
     const nPlan = past.filter((k) => dps[k] && dps[k].complete).length, nSaved = past.filter((k) => dps[k] && dps[k].saved).length;
@@ -1872,12 +1872,13 @@
       const az = span.reduce((a, k) => a + (S.days[k] && azDone(S.days[k], 'morning') ? 1 : 0) + (S.days[k] && azDone(S.days[k], 'evening') ? 1 : 0), 0);
       kpi.push(['Азкары', az + ' из ' + n * 2, 'var(--blue)']);
     }
-    if (S.read && S.read.log) { const pg = keys.reduce((a, k) => a + (S.read.log[k] || 0), 0); kpi.push([S.read.book === 'saadi' ? 'Тафсир' : 'Чтение', pg + ' стр.', 'var(--gold)']); }
-    kpi.unshift(['Дни сохранены', nSaved + ' из ' + past.length, 'var(--emerald)']);
-    const strip = keys.map((k) => { const fu = k > today, dp = dps[k]; return '<button class="pr-day' + (k === today ? ' on' : '') + '" data-a="' + (fu ? '' : 'openDay') + '" data-v="' + k + '"' + (fu ? ' disabled' : '') + ' aria-label="' + WD_FULL[weekday(k)] + ', ' + fmtDate(k) + ': ' + (fu ? 'впереди' : STATE_NAME[dp ? dp.state : 'none']) + '"><span class="td-ring db sm' + (dp && dp.complete ? ' done' : '') + (fu ? ' fu' : '') + '">' + (dp ? dayBadge(dp, 36) : dayBadge({ fd: 0, saved: false, complete: false, ex: 0 }, 36)) + '</span><small>' + WD_SHORT[weekday(k)] + '</small></button>'; }).join('');
+    if (S.read && S.read.log) { const pg = keys.reduce((a, k) => a + (S.read.log[k] || 0), 0); kpi.push([S.read.book === 'saadi' ? 'Тафсир' : 'Чтение', pg + ' стр.', 'var(--violet)']); }
+    kpi.unshift(['Дни сохранены', nSaved + ' из ' + past.length, 'var(--gold)']);
+    const strip = keys.map((k) => { const fu = k > today, dp = dps[k]; return '<button class="pr-day' + (k === today ? ' on' : '') + '" data-a="' + (fu ? '' : 'openDay') + '" data-v="' + k + '"' + (fu ? ' disabled' : '') + ' aria-label="' + WD_FULL[weekday(k)] + ', ' + fmtDate(k) + ': ' + (fu ? 'впереди' : STATE_NAME[dp ? dp.state : 'none']) + '"><span class="td-ring db sm' + (dp && dp.complete ? ' done' : '') + (fu ? ' fu' : '') + '">' + (fu ? '<span class="db-fu"></span>' : dp ? dayBadge(dp, 36) : dayBadge({ fd: 0, saved: false, complete: false, ex: 0 }, 36)) + '</span><small>' + WD_SHORT[weekday(k)] + '</small></button>'; }).join('');
     out.push('<section class="card pr-sum" aria-label="Итог недели"><div class="pr-sum-h"><span class="col" style="gap:2px"><b class="pr-big num">' + nPlan + '<span class="sub" style="font-size:17px;font-weight:700"> ' + plural(nPlan, 'день', 'дня', 'дней') + ' по плану</span></b><span class="li-m">' + cmp + '</span></span></div>' +
       '<div class="pr-days">' + strip + '</div>' +
-      '<span class="col" style="gap:9px">' + kpi.map((x) => '<span class="pr-kpi"><i style="background:' + x[2] + '"></i><span class="grow">' + x[0] + '</span><b class="num">' + x[1] + '</b></span>').join('') + '</span></section>');
+      '<span class="col" style="gap:9px">' + kpi.map((x) => '<span class="pr-kpi"><i style="background:' + x[2] + '"></i><span class="grow">' + x[0] + '</span><b class="num">' + x[1] + '</b></span>').join('') + '</span>' +
+      '<button class="pr-st-row" data-a="sheet" data-v="streak"><span class="st-ico sm' + (RW.todayFard ? ' lit' : '') + '">' + I.sprout + '</span><span class="grow"><b>Постоянство · <span class="num">' + RW.fard + ' ' + dayWord(RW.fard) + '</span></b><span class="small sub">пять фардов подряд · лучшая серия ' + RW.best + '</span></span>' + I.chev + '</button></section>');
     // сетка намазов
     const cnt = { mosque: 0, jamaat: 0, done: 0, qada: 0, missed: 0 };
     past.forEach((k) => { const d = S.days[k]; if (!d) return; PRAYERS.forEach((p) => { let st = d.f[p.id]; if (st === 'juma') st = 'mosque'; if (st && cnt[st] !== undefined) cnt[st]++; }); });
@@ -1931,7 +1932,7 @@
     const MCLS = { none: 'h0', started: 'h1c', saved: 'h2c', plan: 'h4c' };
     keys.forEach((k) => { const dp = k <= today && S.days[k] ? dayPlan(k) : null, stt = dp ? dp.state : 'none'; const cls = k > today ? 'fu' : MCLS[stt] + (dp && dp.ex ? ' hst' : ''); cells += '<button class="' + cls + (k === selKey ? ' on' : '') + ' num" data-a="calDay" data-v="' + k + '" aria-label="' + fmtDate(k) + ': ' + (k > today ? 'ещё впереди' : STATE_NAME[stt] + (dp && dp.ex ? ', нафиль ' + dp.ex : '')) + '"' + (k === today ? ' style="font-weight:800"' : '') + '>' + parseKey(k).d + '</button>'; });
     out.push('<section class="card pad pr-month" aria-label="Месяц"><div class="between" style="align-items:flex-end"><span class="col" style="gap:4px"><span class="li-m">Дней по плану · ' + MONTHS_NOM[parseKey(today).m - 1] + '</span><b class="pr-big num" style="font-size:44px">' + past.filter((k) => S.days[k] && dayPlan(k).complete).length + '</b></span>' +
-      '<span class="col" style="align-items:flex-end;gap:6px"><span class="li-t" style="font-size:13px">' + WD_SHORT[weekday(selKey)] + ', ' + fmtDate(selKey) + ' · ' + (selKey > today ? 'впереди' : STATE_NAME[selDp ? selDp.state : 'none'].toLowerCase()) + '</span>' + (selKey <= today && selKey !== today ? '<button class="btn ghost sm" data-a="openDay" data-v="' + selKey + '" style="min-height:34px">Открыть день</button>' : '') + '</span></div>' +
+      '<span class="col pr-m-sel" style="align-items:flex-end;gap:6px"><span class="li-t" style="font-size:13px">' + WD_SHORT[weekday(selKey)] + ', ' + fmtDate(selKey) + ' · ' + (selKey > today ? 'впереди' : STATE_NAME[selDp ? selDp.state : 'none'].toLowerCase()) + '</span>' + (selKey <= today && selKey !== today ? '<button class="btn ghost sm" data-a="openDay" data-v="' + selKey + '" style="min-height:34px">Открыть день</button>' : '') + '</span></div>' +
       '<div class="cal">' + cells + '</div><div class="pg-leg">' + [['h1c', 'начат'], ['h2c', 'сохранён'], ['h4c', 'по плану'], ['h0 hst', 'нафиль']].map((l) => '<span><i class="' + l[0] + '"></i>' + l[1] + '</span>').join('') + '</div></section>');
     if (!first) { out.push('<div class="card pr-empty"><span class="li-t">Пока нет отметок</span><span class="li-m">Отмечайте намазы на экране «Сегодня» — здесь появятся итоги месяца.</span><button class="btn gold sm" data-a="tab" data-v="home">К намазам</button></div>'); return out.join(''); }
     // v3.0: месяц — дни по состояниям, постоянство каждой привычки и нафиль
@@ -2162,7 +2163,7 @@
     return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 ' + s + ' ' + s + '" aria-hidden="true" class="emb' + (on ? ' on' : '') + '">' +
       '<g fill="' + (on ? c[2] : 'none') + '" stroke="' + (on ? c[1] : 'var(--line2)') + '" stroke-width="' + (s * 0.025) + '">' + sq(0) + sq(45) + '</g>' +
       (on ? '<circle cx="' + h + '" cy="' + h + '" r="' + (s * 0.24) + '" fill="none" stroke="' + c[1] + '" stroke-opacity=".45" stroke-width="' + (s * 0.012) + '"/>' : '') +
-      '<text x="' + h + '" y="' + (h + fs * 0.36) + '" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-weight="700" font-size="' + fs + '" fill="' + (on ? c[1] : 'var(--muted)') + '">' + esc(b.m) + '</text></svg>';
+      '<text x="' + h + '" y="' + (h + fs * 0.36) + '" text-anchor="middle" font-family="ui-rounded, SF Pro Rounded, -apple-system, system-ui, sans-serif" font-weight="800" font-size="' + fs + '" fill="' + (on ? c[1] : 'var(--muted)') + '">' + esc(b.m) + '</text></svg>';
   }
   function starsRow(n) {
     return '<div class="gm-stars" aria-hidden="true">' + STAGES.map((x, i) => '<svg width="18" height="18" viewBox="0 0 18 18" class="' + (i < n ? 'on' : '') + '"><g><rect x="4" y="4" width="10" height="10"/><rect x="4" y="4" width="10" height="10" transform="rotate(45 9 9)"/></g></svg>').join('') + '</div>';
@@ -2172,10 +2173,10 @@
   function vPath() {
     const G = gameStats(), st = stageOf(G.fullDays), out = [];
     const toNext = st.next ? st.next - G.fullDays : 0, frac = st.next ? (G.fullDays - st.prev) / (st.next - st.prev) : 1;
-    out.push('<div class="card gm-stage"><div class="between" style="align-items:flex-end"><span class="col" style="gap:2px"><span class="eyebrow" style="padding:0">Путь</span><span class="big-serif" style="font-size:28px;line-height:1.05">' + (st.stage ? 'Ступень ' + st.stage : 'Начало пути') + '</span></span><span class="col" style="align-items:flex-end"><span class="num" style="font-family:var(--serif);font-size:28px;font-weight:700;line-height:1;color:var(--gold-hi)">' + G.fullDays + '</span><span class="small sub">' + plural(G.fullDays, 'день', 'дня', 'дней') + ' постоянства</span></span></div>' +
+    out.push('<div class="card gm-stage"><div class="between" style="align-items:flex-end"><span class="col" style="gap:2px"><span class="eyebrow" style="padding:0">Путь</span><span class="big-serif" style="font-size:28px;line-height:1.05">' + (st.stage ? 'Ступень ' + st.stage : 'Начало пути') + '</span></span><span class="col" style="align-items:flex-end"><span class="num" style="font-family:var(--round);font-size:28px;font-weight:800;line-height:1;color:var(--gold-hi)">' + G.fullDays + '</span><span class="small sub">' + plural(G.fullDays, 'день', 'дня', 'дней') + ' по плану</span></span></div>' +
       starsRow(st.stage) +
       '<span class="bar" style="height:6px"><span style="width:' + Math.round(frac * 100) + '%"></span></span>' +
-      '<span class="small sub" style="line-height:1.5">' + (st.next ? 'До ' + (st.stage + 1) + '-й ступени — ' + toNext + ' ' + plural(toNext, 'день', 'дня', 'дней') + '. ' : 'Все ступени пройдены, машаАллах. ') + 'День постоянства — день по плану: пять фардов и все цели (в тяжёлый день — только основа). Пропуск не отнимает пройденного.</span>' +
+      '<span class="small sub" style="line-height:1.5">' + (st.next ? 'До ' + (st.stage + 1) + '-й ступени — ' + toNext + ' ' + plural(toNext, 'день', 'дня', 'дней') + '. ' : 'Все ступени пройдены, машаАллах. ') + 'Ступени растут от дней по плану: пять фардов и все цели (в тяжёлый день — только основа). Пропуск не отнимает пройденного.</span>' +
       '<span class="gm-hadith">«Самые любимые Аллаху дела — те, что совершаются постоянно, даже если их немного». <span class="sub">Аль-Бухари 6464, Муслим 783</span></span></div>');
     out.push(vGoalCard(false));
     const past = (S.gam.goals || []).slice(-4).reverse();
@@ -3158,7 +3159,7 @@
       body = '<div class="grab"></div><div class="gm-award">' + '<div class="row" style="justify-content:center;gap:6px">' + show.map((b, i) => emblem(b, i === 1 ? 92 : 70, got.length > 0 || i === 1)).join('') + '</div>' +
         '<span class="big-serif" style="font-size:34px;line-height:1.05">Путь и знаки</span>' +
         (got.length ? '<span class="small" style="color:var(--gold-hi);font-weight:800">По вашим отметкам уже ' + got.length + ' ' + plural(got.length, 'знак', 'знака', 'знаков') + '</span>' : '') + '</div>' +
-        '<div class="gm-list">' + [['Ступени', 'растут от дней постоянства — когда все пять намазов вовремя. Пропуск не отнимает пройденного.'], ['Знаки', 'отмечают вехи: неделя постоянства, Фаджр джамаатом, белые дни, тысяча зикров…'], ['Цель недели', '— одна небольшая личная цель по вашим слабым местам. Можно принять, сменить или пропустить.'], ['Летопись', '— итоги месяца и что стало лучше, чем в прошлом.']].map((x) => '<p><b>' + x[0] + '</b> ' + x[1] + '</p>').join('') + '<p class="sub">Всё видно только вам. Выключить можно в «Ещё → Настройки».</p></div>' +
+        '<div class="gm-list">' + [['Ступени', 'растут от дней по плану — когда совершены пять фардов и все цели. Пропуск не отнимает пройденного.'], ['Знаки', 'отмечают вехи: неделя постоянства, Фаджр джамаатом, белые дни, тысяча зикров…'], ['Цель недели', '— одна небольшая личная цель по вашим слабым местам. Можно принять, сменить или пропустить.'], ['Летопись', '— итоги месяца и что стало лучше, чем в прошлом.']].map((x) => '<p><b>' + x[0] + '</b> ' + x[1] + '</p>').join('') + '<p class="sub">Всё видно только вам. Выключить можно в «Ещё → Настройки».</p></div>' +
         '<button class="btn gold block" data-a="toPath">Посмотреть мой путь</button><button class="btn ghost block" data-a="closeSheet">Позже</button>';
     } else if (sh.type === 'award') {
       const ids = sh.ids || [], bs = ids.filter((x) => x !== 'goal').map((x) => BADGES.find((b) => b.id === x)).filter(Boolean), goal = ids.indexOf('goal') >= 0;
@@ -3634,9 +3635,9 @@
       if (!S.loaded) return;
       const k = viewKey(), d = ensureDay(k);
       while (d.z.length < D.ZIKRS.length) d.z.push(0);
-      d.z[S.zSel] = (d.z[S.zSel] || 0) + 1; saveDay(k, true);
-      const c = d.z[S.zSel];
-      tasbihHaptic(c);
+      const c = (d.z[S.zSel] || 0) + 1;
+      if (c === zT(S.zSel) && c % 33 && c % 100) haptic('notify', 'success'); else tasbihHaptic(c);
+      d.z[S.zSel] = c; saveDay(k, true);
       const tc = $('#tapCount'); if (tc) tc.textContent = c;
       const tgl = $('#tapGoal'); if (tgl) { const zt0 = zT(S.zSel); tgl.textContent = c >= zt0 ? 'цель выполнена' : 'из ' + zt0; tgl.style.color = c >= zt0 ? 'var(--gold)' : 'var(--sub)'; }
       const ts = $('#tasbih'); if (ts) { const lit = Math.round((Math.min(c, zT(S.zSel)) / zT(S.zSel)) * 33); ts.querySelectorAll('.bead').forEach((b, i) => b.classList.toggle('on', i < lit)); }
@@ -3676,7 +3677,7 @@
       while (d.z.length < D.ZIKRS.length) d.z.push(0);
       d.sl[i]++; d.z[it.z] = (d.z[it.z] || 0) + 1; saveDay(k, true);
       if (d.sl[i] >= it.n) { haptic('notify', 'success'); if (slTasPhase(d) < 0) slAfter(k, was, SL_TAS[SL_TAS.length - 1]); else render(); return; }
-      haptic('impact', 'light');
+      tasbihHaptic(d.sl[i]);
       const n = $('#slTapN'); if (n) n.textContent = d.sl[i];
       const ph = document.querySelectorAll('.sl-phc.cur .num'); if (ph[0]) ph[0].textContent = d.sl[i] + ' / ' + it.n;
     },
