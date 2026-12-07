@@ -1427,3 +1427,56 @@ b, strong { font-weight: 800; }
 .zi-gem.pulse .zt-glow { animation: ztPulse 0.5s ease-out; }
 @keyframes ztPulse { 30% { opacity: 1; transform: scale(1.08); } }
 .zt-glow { transform-box: fill-box; transform-origin: 50% 50%; }
+
+/* ===== v3.13: весы, свет между небом и землёй, звёзды салавата ===== */
+.zi-mizan { --s1: #121A30; --s2: #2A2440; --sun0: rgba(246,196,83,0.30); }
+.zi-mizan.full { --sun0: rgba(246,196,83,0.45); }
+.zi-rise { --s1: #0B1028; --s2: #1E2140; --sun0: rgba(246,196,83,0.2); }
+.zi-stars { --s1: #070C22; --s2: #1A1C3C; --sun0: rgba(246,214,140,0.25); }
+:root.light .zi-mizan { --s1: #EEF0F7; --s2: #FBF2DE; --sun0: rgba(246,196,83,0.5); }
+:root.light .zi-rise { --s1: #DCE6F4; --s2: #F5EEDF; --sun0: rgba(246,196,83,0.4); }
+:root.light .zi-stars { --s1: #24305A; --s2: #4B4A78; --sun0: rgba(246,214,140,0.35); }
+/* весы */
+.zm-floor { fill: #1C1830; } :root.light .zm-floor { fill: #E8E0CF; }
+.zm-base, .zm-pole, .zm-bar { fill: #C99A3E; } .zm-fin { fill: #F0C766; }
+.zm-str { stroke: #C99A3E; stroke-width: 1.1; fill: none; }
+.zm-bowl { fill: #A8792B; } :root.light .zm-bowl { fill: #B8873A; }
+.zm-beam, .zm-pan { transform-box: view-box; transition: transform 1.1s cubic-bezier(.3,1.4,.5,1); }
+.zm-beam { transform-origin: 180px 36.7px; }
+.zi-mizan.full .zm-beam { transform: rotate(8deg); }
+.zi-mizan.full .zm-r { transform: translate(-1px, 13.9px); }
+.zi-mizan.full .zm-l { transform: translate(1px, -13.9px); }
+.zm-light { fill: #FFE7A3; transform-box: fill-box; transform-origin: 50% 0%; transform: scaleY(0); opacity: 0; transition: transform .7s .25s ease-out, opacity .4s .25s; }
+.zi-mizan.full .zm-light { transform: scaleY(1); opacity: 1; filter: drop-shadow(0 -2px 6px rgba(255,220,130,0.9)); }
+.zm-halo { opacity: 0; transition: opacity 1s; }
+.zi-mizan.full .zm-halo { opacity: 1; animation: zmHalo 3s ease-in-out infinite alternate; }
+.zi-mizan.pulse .zm-halo { animation: zmPulse .6s ease-out; }
+.zm-halo { transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes zmHalo { from { opacity: .7; } to { opacity: 1; } }
+@keyframes zmPulse { 30% { transform: scale(1.18); opacity: 1; } }
+.zm-p { fill: #FFE7A3; transform-box: fill-box; animation: zmUp 1s ease-out both; }
+@keyframes zmUp { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-34px); opacity: 0; } }
+/* свет между небом и землёй */
+.zs-fill { fill: rgba(255,214,140,0.16); transition: opacity 1s; }
+.zs-earth2 { fill: #18263A; } .zs-earth { fill: #121C2C; }
+:root.light .zs-earth2 { fill: #B9CDB2; } :root.light .zs-earth { fill: #9DBB97; }
+.zs-c { fill: #FFF1C6; } .zs-g { fill: rgba(255,214,120,0.22); }
+:root.light .zs-c { fill: #F2B93B; } :root.light .zs-g { fill: rgba(242,185,59,0.25); }
+.zs-l { animation: zsTw 3.4s ease-in-out infinite alternate; }
+.zs-l:nth-child(2n) { animation-delay: -1.7s; } .zs-l:nth-child(3n) { animation-duration: 4.4s; }
+.zs-l.up { animation: zsUp 1.1s cubic-bezier(.2,.7,.3,1) both, zsTw 3.4s 1.1s ease-in-out infinite alternate; }
+.zs-l.shine { animation: zsShine .8s ease-out; }
+@keyframes zsUp { from { transform: translate(var(--dx), var(--dy)) scale(.5); opacity: 0; } 15% { opacity: 1; } to { transform: translate(0, 0) scale(1); opacity: 1; } }
+@keyframes zsTw { from { opacity: .75; } to { opacity: 1; } }
+@keyframes zsShine { 30% { opacity: 1; filter: drop-shadow(0 0 4px rgba(255,230,160,1)); } }
+/* звёзды салавата */
+.zt-crest { fill: #F6E7B8; }
+.zt-src { fill: #FFE7A3; filter: drop-shadow(0 0 4px rgba(255,220,130,0.9)); }
+.zt-s { fill: #FFF4D2; animation: zsTw 2.8s ease-in-out infinite alternate; }
+.zt-s:nth-child(3n) { animation-delay: -1.4s; } .zt-s:nth-child(4n) { animation-duration: 3.6s; }
+.zt-s.burst { animation: ztBurst .7s cubic-bezier(.2,.8,.3,1) both, zsTw 2.8s 1.2s ease-in-out infinite alternate; }
+.zt-s.tw { animation: zsShine .8s ease-out; }
+@keyframes ztBurst { from { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } 20% { opacity: 1; } to { transform: translate(0, 0) scale(1); opacity: 1; } }
+.zt-up { fill: #FFE7A3; filter: drop-shadow(0 0 5px rgba(255,220,130,1)); animation: ztUp .45s ease-in forwards; }
+@keyframes ztUp { from { transform: translateY(0); opacity: 1; } 85% { opacity: 1; } to { transform: translateY(-112px); opacity: 0; } }
+:root.light .zi-stars .zs-earth { fill: #2C3358; }

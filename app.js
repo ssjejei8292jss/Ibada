@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.12.0';
+  const APP_VERSION = '3.13.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1586,7 +1586,14 @@
      Пена — «Субхана-Ллахи ва би-хамдихи» сто раз за день: грехи прощаются, даже если их как пены морской (аль-Бухари 6405).
      Оковы — полный тахлиль сто раз за день: как освобождение десяти рабов (аль-Бухари 6403, Муслим 2691).
      Это образы, а не картина рая: какой будет награда, знает только Аллах. */
-  const ZI = { azim: 'palm', subhanbihamdi: 'foam', tahlilFull: 'free', hawqala: 'gem' };
+  const ZI = { azim: 'palm', subhanbihamdi: 'foam', tahlilFull: 'free', hawqala: 'gem', alhamdulillah: 'mizan', subhanallah: 'rise', salawat: 'stars' };
+  /* v3.13: весы — «Аль-хамду ли-Ллях» наполняет весы (Муслим 223);
+     свет между небом и землёй — «Субхана-Ллах» и «Аль-хамду ли-Ллях» наполняют то, что между небесами и землёй (Муслим 223);
+     звёзды — за один салават Аллах благословит десять раз (Муслим 408). */
+  const ZI_RISE = (() => { const r = lrnRng(223), out = []; for (let i = 0; i < 100; i++) { const x = 10 + r() * 340, y = 14 + Math.pow(r(), 0.8) * 96; out.push({ x, y, x0: x + (r() - 0.5) * 40, r: 1.2 + r() * 1.6 }); } return out; })();
+  const ZI_STARS = (() => { const r = lrnRng(408), out = []; for (let i = 0; i < 300; i++) out.push({ x: 8 + r() * 344, y: 8 + r() * 104, r: 0.6 + r() * 1.3 }); return out; })();
+  const ziRise = (i, anim) => { const p = ZI_RISE[i]; return '<g class="zs-l' + (anim ? ' up' : '') + '" style="--dx:' + (p.x0 - p.x).toFixed(1) + 'px;--dy:' + (128 - p.y).toFixed(1) + 'px"><circle class="zs-g" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (p.r * 3.2).toFixed(1) + '"/><circle class="zs-c" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r.toFixed(1) + '"/></g>'; };
+  const ziStar = (i, anim) => { const p = ZI_STARS[i]; return '<circle class="zt-s' + (anim ? ' burst' : '') + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r.toFixed(1) + '" style="--dx:' + (180 - p.x).toFixed(1) + 'px;--dy:' + (24 - p.y).toFixed(1) + 'px;animation-delay:' + (anim ? (0.42 + (i % 10) * 0.02).toFixed(2) + 's' : '0s') + '"/>'; };
   // v3.12: сокровищница — «Ля хауля ва ля куввата илля би-Ллях» — одно из сокровищ рая (аль-Бухари 6384, Муслим 2704)
   const ZI_GEMS = (() => { const r = lrnRng(6384), out = []; const L = [[93, 102, 11], [88, 92, 10], [83, 80, 9], [78, 66, 8], [73, 50, 6], [68, 34, 4], [64, 16, 2]];
     L.forEach((l, li) => { for (let i = 0; i < l[2]; i++) out.push({ x: 180 - l[1] / 2 + (i + 0.5) * (l[1] / l[2]) + (r() - 0.5) * 4, y: l[0] + (r() - 0.5) * 3, t: Math.floor(r() * 5), a: Math.round((r() - 0.5) * 40), l: li }); });
@@ -1596,6 +1603,9 @@
   const ZI_GLYPH = { // значки в сетке зикров
     palm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-2-3-6-4-9-2 3 0 6 1 8 3-3-1-6 0-8 3 3-2 6-2 8-2v11h2V11c2 0 5 0 8 2-2-3-5-4-8-3 2-2 5-3 8-3-3-2-7-1-9 2z"/></svg>',
     foam: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 15c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0"/><circle cx="7" cy="8" r="1.6"/><circle cx="12.5" cy="6" r="2"/><circle cx="17" cy="9" r="1.3"/></svg>',
+    mizan: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v17M7 20h10M4 6h16M4 6l-2.5 6h5zM20 6l-2.5 6h5z"/><path d="M1.5 12a2.5 2.5 0 0 0 5 0M17.5 12a2.5 2.5 0 0 0 5 0" fill="currentColor"/></svg>',
+    rise: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 20h20"/><circle cx="7" cy="12" r="1.5" fill="currentColor"/><circle cx="13" cy="7" r="1.8" fill="currentColor"/><circle cx="18" cy="13" r="1.2" fill="currentColor"/><path d="M7 16v2M13 11v6M18 16v2" opacity=".5"/></svg>',
+    stars: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 5 5 1.8-5 1.8L12 15.6l-1.8-5-5-1.8 5-1.8z"/><circle cx="5" cy="17" r="1.4"/><circle cx="19" cy="17" r="1.4"/><circle cx="12" cy="21" r="1.2"/></svg>',
     gem: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4h10l4 5-9 11L3 9z" opacity=".35"/><path d="M7 4h10l4 5H3z"/><path d="M12 20 8 9h8z" opacity=".7"/></svg>',
     free: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 7a4 4 0 0 1 6 0M15 7l2 3M9 7 7 10"/><circle cx="12" cy="15" r="5"/><path d="M12 3v1"/></svg>'
   };
@@ -1628,6 +1638,9 @@
   function ziCap(kind, c) {
     const nf = (n) => n.toLocaleString('ru-RU');
     if (kind === 'palm') { const t = ziTotal('azim'); return c ? '<span>Сегодня: <b class="num">' + nf(c) + '</b> ' + plural(c, 'пальма', 'пальмы', 'пальм') + '</span><span>Всего: <b class="num">' + nf(t) + '</b></span>' : '<span>Каждое — пальма в раю' + (t ? ' · всего: <b class="num">' + nf(t) + '</b>' : '') + '</span>'; }
+    if (kind === 'mizan') return c ? '<span>Сегодня: <b class="num">' + nf(c) + '</b> ' + plural(c, 'раз', 'раза', 'раз') + '</span><span class="zi-ok">весы наполнены</span>' : '<span>«Аль-хамду ли-Ллях» наполняет весы</span>';
+    if (kind === 'rise') return c ? '<span>Сегодня: <b class="num">' + nf(c) + '</b></span><span>свет между небом и землёй</span>' : '<span>Наполняет то, что между небесами и землёй</span>';
+    if (kind === 'stars') return c ? '<span>Салават: <b class="num">' + nf(c) + '</b></span><span>в ответ благословений: <b class="num">' + nf(c * 10) + '</b></span>' : '<span>Один салават — десять благословений от Аллаха</span>';
     if (kind === 'gem') { const t = ziTotal('hawqala'); return c ? '<span>Сегодня: <b class="num">' + nf(c) + '</b> ' + plural(c, 'сокровище', 'сокровища', 'сокровищ') + '</span><span>Всего: <b class="num">' + nf(t) + '</b></span>' : '<span>Каждое — одно из сокровищ рая' + (t ? ' · всего: <b class="num">' + nf(t) + '</b>' : '') + '</span>'; }
     if (kind === 'foam') return c >= 100 ? '<span class="zi-ok">Прощены грехи, даже если их как пены морской</span>' : '<span>Пены осталось: <b class="num">' + (100 - c) + '</b> из 100</span><span>за день</span>';
     const fr = Math.min(10, Math.floor(c / 10));
@@ -1647,6 +1660,24 @@
       const n = Math.min(c, ZI_MAX()), list = Array.from({ length: n }, (_, i) => i).map((i) => ({ i, y: i < ZI_N() ? ZI_SLOTS[ZI_ORDER[i]].y : ZI_FAR[(i - ZI_N()) % ZI_FAR.length].y }));
       list.sort((a, b) => a.y - b.y);
       svg += '<g class="zp-today">' + list.map((x) => ziSlot(x.i, false)).join('') + '</g>';
+    } else if (kind === 'mizan') {
+      svg += '<circle cx="180" cy="70" r="120" fill="url(#ziSun)"/><path class="zm-floor" d="M0 136C90 131 270 131 360 136V150H0z"/>' +
+        '<path class="zm-base" d="M160 136L168 126H192L200 136z"/><rect class="zm-pole" x="178" y="34" width="4" height="93" rx="2"/><circle class="zm-fin" cx="180" cy="28" r="5"/>' +
+        '<g class="zm-beam"><rect class="zm-bar" x="84" y="35" width="192" height="3.4" rx="1.7"/><circle class="zm-fin" cx="180" cy="36.7" r="3.4"/></g>' +
+        '<g class="zm-pan zm-l"><path class="zm-str" d="M86 37L66 86M86 37L106 86"/><path class="zm-bowl" d="M60 86H112C108 100 64 100 60 86z"/></g>' +
+        '<g class="zm-pan zm-r"><path class="zm-str" d="M274 37L254 86M274 37L294 86"/><ellipse class="zm-halo" cx="274" cy="90" rx="52" ry="34" fill="url(#ziSun)"/>' +
+        '<path class="zm-light" d="M249 86H299C295 99 253 99 249 86z"/><path class="zm-bowl" d="M248 86H300C296 100 252 100 248 86z"/><g class="zm-fx"></g></g>';
+    } else if (kind === 'rise') {
+      const n = Math.min(c, ZI_RISE.length);
+      svg += '<rect class="zs-fill" x="0" y="0" width="360" height="150" style="opacity:' + Math.min(1, c / 100).toFixed(2) + '"/>' +
+        '<g class="zf-stars"><circle cx="30" cy="16" r=".8"/><circle cx="120" cy="10" r=".7"/><circle cx="210" cy="18" r=".9"/><circle cx="300" cy="9" r=".7"/><circle cx="345" cy="30" r=".8"/></g>' +
+        '<g class="zs-lights">' + Array.from({ length: n }, (_, i) => ziRise(i, false)).join('') + '</g>' +
+        '<path class="zs-earth2" d="M0 122C70 112 140 118 200 120S310 110 360 116V150H0z"/><path class="zs-earth" d="M0 132C90 124 180 130 260 130S330 126 360 128V150H0z"/>';
+    } else if (kind === 'stars') {
+      const n = Math.min(c * 10, ZI_STARS.length);
+      svg += '<circle cx="180" cy="150" r="110" fill="url(#ziSun)"/><path class="zt-crest" d="M296 20a11 11 0 1 0 5 20 8.6 8.6 0 1 1-5-20z"/>' +
+        '<g class="zt-sky">' + Array.from({ length: n }, (_, i) => ziStar(i, false)).join('') + '</g>' +
+        '<path class="zs-earth" d="M0 134C90 127 270 127 360 134V150H0z"/><circle class="zt-src" cx="180" cy="136" r="4"/><g class="zt-ups"></g>';
     } else if (kind === 'gem') {
       const n = Math.min(c, ZI_GEMS.length), list = ZI_GEMS.slice(0, n).slice().sort((a, b) => a.y - b.y);
       svg += '<circle cx="180" cy="88" r="110" fill="url(#ziSun)"/>' +
@@ -1679,7 +1710,7 @@
           '<g class="zr-star"><circle cx="0" cy="84" r="13" class="zr-glow"/><path class="zr-st" d="M0 75l2.4 6.6 6.6 2.4-6.6 2.4L0 93l-2.4-6.6L-9 84l6.6-2.4z"/></g></g>'; }
     }
     svg += '</svg>';
-    return '<div class="zi zi-' + kind + ((kind === 'foam' || kind === 'free') && c >= 100 ? ' clean' : '') + '" id="zImg" data-k="' + kind + '"><div class="zi-stage">' + svg +
+    return '<div class="zi zi-' + kind + ((kind === 'foam' || kind === 'free') && c >= 100 ? ' clean' : '') + (kind === 'mizan' && c ? ' full' : '') + '" id="zImg" data-k="' + kind + '"><div class="zi-stage">' + svg +
       '<button class="zi-tag" data-a="ziInfo" aria-expanded="' + !!S.ziInfo + '" aria-label="Что это за картинка">образ <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></div>' +
       (S.ziInfo ? '<div class="zi-note">Это лишь образ, а не картина рая: какой будет награда, знает только Аллах. Само обещание — в хадисе («Хадис о награде»).</div>' : '') +
       '<div class="zi-cap" id="zImgCap">' + ziCap(kind, c) + '</div></div>';
@@ -1698,6 +1729,21 @@
         const all = g.querySelectorAll('.zp'), p = all[(c * 7) % all.length];
         if (p) { p.classList.remove('shine'); void p.getBBox(); p.classList.add('shine'); }
       }
+    } else if (kind === 'mizan') {
+      box.classList.add('full');
+      const fx = svg.querySelector('.zm-fx'), r = lrnRng(c * 13);
+      fx.innerHTML = Array.from({ length: 5 }, () => '<circle class="zm-p" cx="' + (256 + r() * 36).toFixed(1) + '" cy="' + (84 + r() * 4).toFixed(1) + '" r="' + (1 + r() * 1.4).toFixed(1) + '" style="animation-delay:' + (r() * 0.25).toFixed(2) + 's"/>').join('');
+      box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse');
+    } else if (kind === 'rise') {
+      if (c <= ZI_RISE.length) { const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = ziRise(c - 1, true); svg.querySelector('.zs-lights').appendChild(tmp.firstChild); }
+      else { const all = svg.querySelectorAll('.zs-l'), q = all[(c * 7) % all.length]; if (q) { q.classList.remove('shine', 'up'); void q.getBBox(); q.classList.add('shine'); } }
+      const f = svg.querySelector('.zs-fill'); if (f) f.style.opacity = Math.min(1, c / 100).toFixed(2);
+    } else if (kind === 'stars') {
+      const ups = svg.querySelector('.zt-ups'), up = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      up.setAttribute('class', 'zt-up'); up.setAttribute('cx', '180'); up.setAttribute('cy', '136'); up.setAttribute('r', '3.2'); ups.appendChild(up); setTimeout(() => up.remove(), 900);
+      const sky = svg.querySelector('.zt-sky'), from = (c - 1) * 10;
+      if (from < ZI_STARS.length) sky.insertAdjacentHTML('beforeend', Array.from({ length: Math.min(10, ZI_STARS.length - from) }, (_, j) => ziStar(from + j, true)).join(''));
+      else { const all = sky.querySelectorAll('.zt-s'); for (let j = 0; j < 10; j++) { const q = all[(c * 31 + j * 17) % all.length]; if (q) { q.classList.remove('tw', 'burst'); void q.getBBox(); q.classList.add('tw'); } } }
     } else if (kind === 'gem') {
       const g = svg.querySelector('.zt-gems');
       if (c <= ZI_GEMS.length) {
