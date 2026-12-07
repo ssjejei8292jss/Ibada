@@ -1148,3 +1148,13 @@ b, strong { font-weight: 800; }
 :root.light .pg i.fu { background: rgba(27,26,23,0.04); }
 :root.light .cal .fu { background: rgba(27,26,23,0.04); }
 .pr-month .pg-leg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* ===== v3.6.2 — финальная чистота «Прогресса» ===== */
+/* «Путь»: правила — под (i), карточка компактнее */
+.gm-eb { display: inline-flex; align-items: center; gap: 6px; }
+.gm-info { position: relative; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sub); display: grid; place-items: center; cursor: pointer; }
+.gm-info::before { content: ''; position: absolute; inset: -11px; }
+.gm-info.on { color: var(--gold-hi); }
+.gm-rules { font-size: 13px; line-height: 1.5; color: var(--sub); padding: 10px 12px; border-radius: 12px; background: var(--surface2); }
+/* легенда «Намазов недели» — на 6px дальше от строки «Иша» */
+.pr-week .pg-leg { margin-top: 6px; }

@@ -336,7 +336,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.6.1';
+  const APP_VERSION = '3.6.2';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -2173,10 +2173,10 @@
   function vPath() {
     const G = gameStats(), st = stageOf(G.fullDays), out = [];
     const toNext = st.next ? st.next - G.fullDays : 0, frac = st.next ? (G.fullDays - st.prev) / (st.next - st.prev) : 1;
-    out.push('<div class="card gm-stage"><div class="between" style="align-items:flex-end"><span class="col" style="gap:2px"><span class="eyebrow" style="padding:0">Путь</span><span class="big-serif" style="font-size:28px;line-height:1.05">' + (st.stage ? 'Ступень ' + st.stage : 'Начало пути') + '</span></span><span class="col" style="align-items:flex-end"><span class="num" style="font-family:var(--round);font-size:28px;font-weight:800;line-height:1;color:var(--gold-hi)">' + G.fullDays + '</span><span class="small sub">' + plural(G.fullDays, 'день', 'дня', 'дней') + ' по плану</span></span></div>' +
+    out.push('<div class="card gm-stage"><div class="between" style="align-items:flex-end"><span class="col" style="gap:2px"><span class="gm-eb"><span class="eyebrow" style="padding:0">Путь</span><button class="gm-info' + (S.pathInfo ? ' on' : '') + '" data-a="pathInfo" aria-expanded="' + !!S.pathInfo + '" aria-label="Как растут ступени"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></span><span class="big-serif" style="font-size:28px;line-height:1.05">' + (st.stage ? 'Ступень ' + st.stage : 'Начало пути') + '</span></span><span class="col" style="align-items:flex-end"><span class="num" style="font-family:var(--round);font-size:28px;font-weight:800;line-height:1;color:var(--gold-hi)">' + G.fullDays + '</span><span class="small sub">' + plural(G.fullDays, 'день', 'дня', 'дней') + ' по плану</span></span></div>' +
       starsRow(st.stage) +
       '<span class="bar" style="height:6px"><span style="width:' + Math.round(frac * 100) + '%"></span></span>' +
-      '<span class="small sub" style="line-height:1.5">' + (st.next ? 'До ' + (st.stage + 1) + '-й ступени — ' + toNext + ' ' + plural(toNext, 'день', 'дня', 'дней') + '. ' : 'Все ступени пройдены, машаАллах. ') + 'Ступени растут от дней по плану: пять фардов и все цели (в тяжёлый день — только основа). Пропуск не отнимает пройденного.</span>' +
+      '<span class="small sub" style="line-height:1.5">' + (st.next ? 'До ' + (st.stage + 1) + '-й ступени — ' + toNext + ' ' + plural(toNext, 'день', 'дня', 'дней') + '. ' : 'Все ступени пройдены, машаАллах. ') + '</span>' + (S.pathInfo ? '<span class="gm-rules">Ступени растут от дней по плану: пять фардов и все цели (в тяжёлый день — только основа). Пропуск не отнимает пройденного.</span>' : '') +
       '<span class="gm-hadith">«Самые любимые Аллаху дела — те, что совершаются постоянно, даже если их немного». <span class="sub">Аль-Бухари 6464, Муслим 783</span></span></div>');
     out.push(vGoalCard(false));
     const past = (S.gam.goals || []).slice(-4).reverse();
@@ -3459,6 +3459,7 @@
     dayMode(v) { const k = viewKey(), d = ensureDay(k), wasExc = isExc(k); if (v === 'h') { excSet(k, true); delete d.mn; d.t = 'n'; } else { if (wasExc) excSet(k, false); if (v === 'm') { d.mn = 1; d.t = 'n'; } else { delete d.mn; d.t = v; } } if (k === todayKey()) S.set.retSeen = k; saveDay(k); S.sheet = null; haptic('select'); if (v === 'h' || wasExc) { dataVer++; timesChanged(); toast(v === 'h' ? 'Хорошо. Пока не нажмёте «Завершить», намазы не ждём, а ваш счёт дней сохранится' : 'Дни без намаза завершены'); } else { saveSettings(); render(); } },
     tabProgPath() { S.sheet = null; S.tab = 'progress'; if (gamOn()) S.prog.period = 'path'; render(); const sc = document.getElementById('scroll'); if (sc) sc.scrollTop = 0; },
     fem(v) { const on = v === '1'; S.set.fem = on; if (!on && isExc(todayKey())) excSet(todayKey(), false); S.sheet = null; dataVer++; haptic('select'); timesChanged(); },
+    pathInfo() { S.pathInfo = !S.pathInfo; haptic('select'); render(); },
     excEnd() { const k = todayKey(); excSet(k, false); dataVer++; haptic('select'); timesChanged(); toast('Дни без намаза завершены — с возвращением!'); },
     retKeep() { S.set.retSeen = todayKey(); saveSettings(); haptic('select'); render(); },
     sugLater() { S.set.sugNext = addDays(todayKey(), 14); saveSettings(); haptic('select'); render(); },
