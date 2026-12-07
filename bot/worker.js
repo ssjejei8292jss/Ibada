@@ -255,7 +255,8 @@ export async function tickUser(env, u, now) {
   for (const sd of sched.days) {
     if (!sd || !sd.fajr || Math.abs(sd.dhuhr - now) > 1.5 * DAY) continue;
     const k = sd.k; let day = null; const D = async () => day || (day = await getDay(env, u.id, k)); // день читается из базы, только когда есть событие
-    for (let n = 0; n < 5; n++) {
+    // v3.5: дни без намаза (хайд, нифас) — без напоминаний о намазах, посте и итоге дня; азкары остаются
+    for (let n = 0; n < 5 && !sd.ex; n++) {
       const [p] = PR[n], t = sd[p]; if (!t) continue;
       const next = n < 4 ? sd[PR[n + 1][0]] : t + 3 * HOUR, endFajr = p === 'fajr' && sd.sunrise ? sd.sunrise : next;
       const iq = R.target === 'iqama' && sd.iq && sd.iq[p] ? sd.iq[p] : 0, tt = iq || t;
@@ -293,7 +294,7 @@ export async function tickUser(env, u, now) {
       if (!(await D())[key]) await send(env, u, text, [appBtn(env, btn, open)].filter((x) => x.length));
     }
     // вечером: желательный пост завтра и итог дня
-    if (sd.summary && now >= sd.summary && now < sd.summary + WINDOW) {
+    if (sd.summary && !sd.ex && now >= sd.summary && now < sd.summary + WINDOW) {
       if (R.fast !== false && sd.fastTomorrow && !(await isSent(env, u.id, 'f|' + k))) { await markSent(env, u.id, 'f|' + k); await send(env, u, 'Завтра желательный пост: <b>' + esc(sd.fastTomorrow) + '</b>. Не забудьте сухур.'); }
       if (R.summary !== false && !(await isSent(env, u.id, 's|' + k))) { await markSent(env, u.id, 's|' + k); await sendSummary(env, u, k, sd, await getDay(env, u.id, k)); }
     }
