@@ -63,6 +63,7 @@
   const S = {
     set: Object.assign({}, DEFAULT_SET),
     days: {},
+    learn: { u: {}, xp: 0 },
     tab: 'home', viewKey: null,
     onbLevel: 'ihsan',
     zView: 'tasbih', zSel: 0, azTab: null, duaOpen: -1,
@@ -336,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.8.0';
+  const APP_VERSION = '3.10.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -716,6 +717,7 @@
         let ok;
         if (hk === 'settings') ok = await store.set('settings', JSON.stringify(S.set));
         else if (hk === 'gam') ok = await store.set('gam', JSON.stringify(S.gam));
+        else if (hk === 'learn') ok = await store.set('learn', JSON.stringify(S.learn));
         else if (hk === 'read') ok = await store.set('read', S.read ? JSON.stringify(S.read) : '');
         else if (hk === 'qg' || hk === 'hz') ok = await store.set(hk, JSON.stringify(S[hk]));
         else {
@@ -756,7 +758,7 @@
     try {
       let ks = await store.keys();
       if (!ks.length) { await new Promise((r) => setTimeout(r, 600)); ks = await store.keys(); }
-      const want = ks.filter((k) => k === 'settings' || k === 'gam' || k === 'read' || k === 'qg' || k === 'hz' || k.indexOf('h_') === 0);
+      const want = ks.filter((k) => k === 'settings' || k === 'gam' || k === 'learn' || k === 'read' || k === 'qg' || k === 'hz' || k.indexOf('h_') === 0);
       const vals = {};
       for (let i = 0; i < want.length; i += 50) {
         let part = await store.get(want.slice(i, i + 50));
@@ -768,6 +770,7 @@
       if (vals.read) { try { S.read = JSON.parse(vals.read) || null; } catch (e) {} }
       if (vals.qg) { try { const v = JSON.parse(vals.qg); if (v && Array.isArray(v.g)) S.qg = v; } catch (e) {} }
       if (vals.hz) { try { const v = JSON.parse(vals.hz); if (v && v.s) S.hz = Object.assign({ rv: null }, v); } catch (e) {} }
+      if (vals.learn) { try { const v = JSON.parse(vals.learn); if (v && v.u) S.learn = Object.assign({ u: {}, xp: 0 }, v); } catch (e) {} }
       if (vals.gam) { try { S.gam = Object.assign({}, S.gam, JSON.parse(vals.gam)); S.gam.seen = S.gam.seen || {}; } catch (e) {} }
       Object.keys(vals).forEach((hk) => {
         if (hk.indexOf('h_') !== 0) return;
@@ -1001,11 +1004,14 @@
       '<path d="M176 64a26 26 0 1 0 20 42 21 21 0 1 1-20-42z" fill="#F2D38E"/>' +
       '<g fill="#070B16"><path d="M0 248V214h44v34z"/><path d="M58 248v-58h6v-10l4-8 4 8v10h6v58z"/><path d="M86 248v-30c0-26 24-40 54-48 30 8 54 22 54 48v30z"/><path d="M136 170v-14l4-6 4 6v14z"/><path d="M202 248v-58h6v-10l4-8 4 8v10h6v58z"/><path d="M236 248V220h44v28z"/></g></svg></div>' +
       '<div style="text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center"><h1 class="h1" style="font-size:48px">Ибада</h1><p class="sub" style="margin:0;font-size:15px;line-height:1.5;max-width:320px">Время намазов, Коран, азкары и тасбих — и честный учёт вашего поклонения</p></div>' +
-      '<div class="col" style="gap:4px;margin-top:4px"><div class="eyebrow" style="padding:0">Ваши цели на день</div><div class="small sub" style="line-height:1.5">Отметьте, что вы хотите делать каждый день. Цели всегда будут перед глазами, а любое другое доброе дело можно отметить из полного списка. Начните с малого — постоянное лучше большого.</div></div>' +
-      '<div class="level on" aria-disabled="true"><span class="col grow" style="gap:3px"><span style="font-size:17px;font-weight:800">Пять фардов</span><span class="small sub">Основа — всегда</span></span><span class="radio">' + I.checkSm + '</span></div>' +
-      ONB.map((o) => '<button class="level' + (pick[o[0]] ? ' on' : '') + '" data-a="onbPick" data-v="' + o[0] + '" aria-pressed="' + !!pick[o[0]] + '"><span class="col grow" style="gap:3px"><span style="font-size:17px;font-weight:800">' + o[1] + '</span><span class="small sub">' + o[2] + '</span></span><span class="radio">' + (pick[o[0]] ? I.checkSm : '') + '</span></button>').join('') +
+      // v3.10: вопрос «брат или сестра» — сестре сразу включается женский режим («Без намаза» в дни хайда и нифаса)
+      '<div class="col" style="gap:8px;margin-top:4px"><div class="eyebrow" style="padding:0">Кто вы?</div><div class="seg onb-who" role="group" aria-label="Кто вы">' + [['0', 'Брат'], ['1', 'Сестра']].map((x) => '<button class="' + (S.onbWho === x[0] ? 'on' : '') + '" data-a="onbWho" data-v="' + x[0] + '" aria-pressed="' + (S.onbWho === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
+      (S.onbWho === '1' ? '<div class="small sub onb-fem">' + I.check + '<span>Включим женский режим: в дни месячных и после родов отметьте «Без намаза» — счёт дней не прервётся.</span></div>' : '') + '</div>' +
+      '<div class="col" style="gap:4px;margin-top:6px"><div class="eyebrow" style="padding:0">Ваши цели на день</div><div class="small sub" style="line-height:1.5">Что вы хотите делать каждый день? Начните с малого — постоянное лучше большого.</div></div>' +
+      '<div class="card list onb-list"><div class="li onb-r on" aria-disabled="true"><span class="li-c"><span class="li-t">Пять фардов</span><span class="li-m">Основа — всегда</span></span><span class="radio">' + I.checkSm + '</span></div>' +
+      ONB.map((o) => '<button class="li onb-r' + (pick[o[0]] ? ' on' : '') + '" data-a="onbPick" data-v="' + o[0] + '" aria-pressed="' + !!pick[o[0]] + '"><span class="li-c"><span class="li-t">' + o[1] + '</span><span class="li-m">' + o[2] + '</span></span><span class="radio">' + (pick[o[0]] ? I.checkSm : '') + '</span></button>').join('') + '</div>' +
       '<button class="btn gold block" data-a="onbStart" style="min-height:56px;font-size:17px;margin-top:4px">' + (n ? 'Начать · ' + n + ' ' + plural(n, 'цель', 'цели', 'целей') : 'Начать с пяти фардов') + '</button>' +
-      '<div class="small sub" style="text-align:center">Цели можно поменять в любой момент: «Мои цели на день → настроить». Количество — ракааты, зикры, страницы — там же. Без рекламы и регистрации.</div>';
+      '<div class="small sub" style="text-align:center">Цели и количество можно поменять в любой момент: «Мои цели на день → настроить». Без рекламы и регистрации.</div>';
   }
 
 
@@ -1191,7 +1197,7 @@
     out.push('<section class="sec" aria-label="Мои цели на день"><div class="sec-h"><h2 class="h2">Мои цели на день</h2><button class="sec-link" data-a="sheet" data-v="plan">' + (meta ? meta + ' · ' : '') + 'настроить</button></div><div class="card list">' + html + '</div></section>');
     // все нафиль: что отмечено сегодня вне привычек
     const names = dp.nafl.map((x) => x.g === 'jm' ? NM(k, x.pr) + ' джамаатом' : x.t);
-    out.push('<section class="sec" aria-label="Нафиль"><div class="card list"><button class="li" data-a="sheet" data-v="nafl"><span class="hb-star' + (dp.ex ? ' on' : '') + '" aria-hidden="true">✦</span><span class="li-c"><span class="li-t">Все нафиль</span><span class="li-m">' + (dp.ex ? 'Сегодня: ' + names.join(', ') : 'Отметьте любое добровольное поклонение: духа, садака, Коран, тахаджуд…') + '</span></span>' + (dp.ex ? '<span class="li-tag num">' + dp.ex + '</span>' : '') + '<span class="li-chev">' + I.chev + '</span></button></div></section>');
+    out.push('<section class="sec" aria-label="Нафиль"><div class="card list">' + (isToday && !dp.rest ? taskRow(k, d) : '') + '<button class="li" data-a="sheet" data-v="nafl"><span class="hb-star' + (dp.ex ? ' on' : '') + '" aria-hidden="true">✦</span><span class="li-c"><span class="li-t">Все нафиль</span><span class="li-m">' + (dp.ex ? 'Сегодня: ' + names.join(', ') : 'Отметьте любое добровольное поклонение: духа, садака, Коран, тахаджуд…') + '</span></span>' + (dp.ex ? '<span class="li-tag num">' + dp.ex + '</span>' : '') + '<span class="li-chev">' + I.chev + '</span></button></div></section>');
     return out.join('');
   }
 
@@ -1212,7 +1218,8 @@
     const k = viewKey(), today = todayKey(), isToday = k === today, d = getDay(k), lvl = S.set.level;
     const sc = scores(k), T = prayerTimes(k), sk = isToday ? skyState() : null, plan = planFor(k);
     const parts = [], p = parseKey(k), v = sc ? sc.overall : 0, dpH = dayPlan(k);
-    const note = dayNote(k);
+    // v3.10: в особые дни о сезоне говорит карточка — в шапке остаётся только «Джума мубарак»
+    const note = isToday && seasonOf(k) ? (isFriday(k) ? 'Джума мубарак' : '') : dayNote(k);
     const nightOf = isToday && calendarKey() !== k ? ' · ночь на ' + WD_ACC[weekday(calendarKey())] : '';
     const RS = isToday && firstMark() ? runs() : null, stB = RS ? '<button class="td-streak' + (RS.todayFard ? ' lit' : '') + '" data-a="sheet" data-v="streak" aria-label="Постоянство: ' + RS.fard + ' ' + dayWord(RS.fard) + ' подряд все пять фардов">' + I.sprout + '<b class="num">' + RS.fard + '</b></button>' : '';
     parts.push('<header class="td-top"><div class="col"><span class="td-date">' + WD_FULL[weekday(k)] + ', ' + fmtDate(k) + (isToday ? '' : ' ' + p.y) + nightOf + (S.set.city && !nightOf && !stB ? ' · ' + esc(S.set.city) : '') + stB + '</span><span class="td-hijri">' + hijriText(k) + '</span>' + (note ? '<span class="dnote">' + I.spark + esc(note) + '</span>' : '') + '</div>' +
@@ -1220,6 +1227,7 @@
     if (!isToday) parts.push('<button class="card back-day" data-a="backToday"><span class="li-c"><span class="li-t">Вы отмечаете ' + fmtDate(k) + '</span><span class="li-m">Нажмите, чтобы вернуться к сегодняшнему дню</span></span>' + I.chev + '</button>');
     if (isToday && isExc(k)) { const r = excR().find((x) => k >= x[0] && !x[1]) || excR()[excR().length - 1]; parts.push('<div class="card pad exc-card"><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Дни без намаза</span><span class="small sub">С ' + fmtDate(r[0]) + '. Намазы не ждём, ваш счёт дней сохранится. Когда снова начнёте молиться — нажмите «Завершить».</span></span><button class="btn ghost sm" data-a="excEnd">Завершить</button></div>'); }
     if (isToday) parts.push(vHero2(k, d));
+    if (isToday) parts.push(vSeason(k));
     if (isToday) parts.push(vPlanCards(k));
     const detailed = S.set.detailed && lvl !== 'start';
     parts.push('<section class="sec" aria-label="Намазы"><div class="sec-h"><h2 class="h2">Намазы</h2><span class="sec-m num">' + fardDoneCount(d) + ' из 5</span></div><div class="card list">' + PRAYERS.map((pr) => prRow(k, pr, d, T, sk, detailed, plan)).join('') + '</div></section>');
@@ -1369,11 +1377,186 @@
     const sub = L.length ? (got === L.length ? 'Выполнен · ' : 'Выполнено ' + got + ' из ' + L.length + ' · ') + L.length + ' ' + plural(L.length, 'зикр', 'зикра', 'зикров') + ', ' + L.reduce((x, y) => x + y.n, 0) + ' раз в день' : 'Не задан · у каждого зикра 100';
     return '<button class="card list-row zp-card" data-a="sheet" data-v="zplan"><span class="zp-ico' + (L.length && got === L.length ? ' ok' : '') + '">' + (L.length && got === L.length ? I.check : DICON.zikr || I.book) + '</span><span class="col grow" style="gap:2px;min-width:0"><span style="font-size:15px;font-weight:800">' + (L.length ? 'План на день' : 'Составить план на день') + '</span><span class="small sub zp-sub">' + sub + '</span></span>' + I.chev + '</button>';
   }
+  // v3.10: компактный редактор — строка «зикр · сколько», выбор числа раскрывается по нажатию
   function zgEditor() {
     const zg = zgOf();
-    return D.ZIKRS.map((z) => { const n = zg[z.id] || 0;
-      return '<div class="zg-row"><div class="between" style="gap:10px"><span class="zg-t' + (n ? '' : ' off') + '">' + z.short + '</span><label class="zg-in"><span class="sr">' + z.short + ': сколько раз</span><input type="number" inputmode="numeric" min="0" max="' + zgMax + '" data-in="zg:' + z.id + '" value="' + (n || '') + '" placeholder="—"><span>раз</span></label></div>' +
-        '<div class="hb-chips gl-chips">' + [0].concat(ZG_OPTS).map((o) => '<button class="chip' + (o === n ? ' on' : '') + '" data-a="zgSet" data-v="' + z.id + ':' + o + '" aria-pressed="' + (o === n) + '" aria-label="' + z.short + ': ' + (o ? o + ' раз' : 'не в плане') + '">' + (o || '—') + '</button>').join('') + '</div></div>'; }).join('');
+    return D.ZIKRS.map((z) => { const n = zg[z.id] || 0, open = S.zgOpen === z.id;
+      return '<div class="zg-row' + (open ? ' open' : '') + '"><button class="zg-head" data-a="zgOpen" data-v="' + z.id + '" aria-expanded="' + open + '"><span class="zg-t' + (n ? '' : ' off') + '">' + z.short + '</span><span class="zg-v' + (n ? ' on' : '') + '">' + (n ? '<b class="num">' + n + '</b> раз' : 'не в плане') + '</span><span class="zg-chev" aria-hidden="true">' + I.chev + '</span></button>' +
+        (open ? '<div class="zg-ed"><div class="hb-chips gl-chips">' + [0].concat(ZG_OPTS).map((o) => '<button class="chip' + (o === n ? ' on' : '') + '" data-a="zgSet" data-v="' + z.id + ':' + o + '" aria-pressed="' + (o === n) + '" aria-label="' + z.short + ': ' + (o ? o + ' раз' : 'не в плане') + '">' + (o || '—') + '</button>').join('') + '</div>' +
+          '<label class="zg-in"><span>Своё число</span><input type="number" inputmode="numeric" min="0" max="' + zgMax + '" data-in="zg:' + z.id + '" value="' + (n || '') + '" placeholder="—" aria-label="' + z.short + ': сколько раз"><span>раз</span></label></div>' : '') + '</div>'; }).join('');
+  }
+  /* ===== Путь обучения (v3.9): учить наизусть аль-Фатиху, ташаххуд, салават и дуа =====
+     Урок — две новые фразы: знакомство, значение, «собери из слов», «что дальше»; последний урок — текст целиком.
+     Ошибка не наказывается — задание вернётся в конце урока. Очки — только за учёбу, не за поклонение.
+     Выученный текст повторяется через 1, 3, 7, 16 и 35 дней. */
+  const LRN_GAP = [1, 3, 7, 16, 35];
+  const lrnU = (id) => D.LEARN.find((u) => u.id === id);
+  const lrnSt = (id) => (S.learn.u[id] || { l: 0 });
+  const lrnLessons = (u) => Math.ceil(u.ph.length / 2) + 1; // по две фразы + «целиком»
+  const lrnDone = (u) => lrnSt(u.id).l >= lrnLessons(u);
+  const lrnDue = (u) => lrnDone(u) && lrnSt(u.id).rv && lrnSt(u.id).rv <= todayKey();
+  function saveLearn() { dirty.learn = true; schedule(); }
+  function lrnRng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const lrnShuf = (arr, r) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const lrnWords = (tr) => tr.replace(/\s*\(.*?\)\s*/g, ' ').trim().split(/\s+/);
+  const lrnNorm = (w) => w.replace(/[.,;:!?«»—]/g, '').toLowerCase();
+  // варианты ответа: правильный + два чужих из этого и других текстов
+  function lrnOpts(u, ph, key, r) {
+    const pool = []; D.LEARN.forEach((x) => x.ph.forEach((p) => { if (p[key] !== ph[key] && pool.indexOf(p[key]) < 0) pool.push(p[key]); }));
+    const own = u.ph.filter((p) => p[key] !== ph[key]).map((p) => p[key]);
+    const pick = lrnShuf(own, r).slice(0, 1).concat(lrnShuf(pool.filter((x) => own.indexOf(x) < 0), r).slice(0, 1));
+    return lrnShuf([ph[key]].concat(pick), r);
+  }
+  function lrnBuild(u, idx, r) {
+    const words = lrnWords(u.ph[idx].tr), extra = [];
+    if (words.length < 3) return { k: 'say', p: idx, opts: lrnOpts(u, u.ph[idx], 'tr', r) }; // короткая фраза — «как читается?» вместо «собери из слов»
+    lrnShuf(D.LEARN.reduce((a, x) => a.concat(x.ph), []), r).some((p) => { lrnWords(p.tr).forEach((w) => { if (extra.length < 2 && !words.some((x) => lrnNorm(x) === lrnNorm(w)) && !extra.some((x) => lrnNorm(x) === lrnNorm(w))) extra.push(w); }); return extra.length >= 2; });
+    return { k: 'build', p: idx, ans: words, tiles: lrnShuf(words.concat(extra).map((w, i) => ({ w, i })), r) };
+  }
+  // упражнения урока n (0…) или повторения
+  function lrnQueue(u, n, review) {
+    const r = lrnRng((u.id.length * 7919 + n * 104729 + (+todayKey() % 1000)) | 0), q = [], L = lrnLessons(u);
+    if (review) {
+      lrnShuf(u.ph.map((_, i) => i), r).slice(0, Math.min(4, u.ph.length)).forEach((i, j) => { q.push(j % 2 ? lrnBuild(u, i, r) : { k: 'mean', p: i, opts: lrnOpts(u, u.ph[i], 'ru', r) }); if (i > 0 && j % 2) q.push({ k: 'next', p: i, opts: lrnOpts(u, u.ph[i], 'tr', r) }); });
+      q.push({ k: 'order', ans: u.ph.map((_, i) => i), tiles: lrnShuf(u.ph.map((_, i) => i), r) });
+      return q;
+    }
+    if (n >= L - 1) return [{ k: 'order', ans: u.ph.map((_, i) => i), tiles: lrnShuf(u.ph.map((_, i) => i), r) }, { k: 'full' }];
+    const ids = [n * 2, n * 2 + 1].filter((i) => i < u.ph.length);
+    ids.forEach((i) => { q.push({ k: 'intro', p: i }); q.push({ k: 'mean', p: i, opts: lrnOpts(u, u.ph[i], 'ru', r) }); q.push(lrnBuild(u, i, r)); });
+    ids.forEach((i) => { if (i > 0) q.push({ k: 'next', p: i, opts: lrnOpts(u, u.ph[i], 'tr', r) }); });
+    return q;
+  }
+  function lrnStart(id, review) {
+    const u = lrnU(id); if (!u) return;
+    const n = Math.min(lrnSt(id).l, lrnLessons(u) - 1);
+    S.sheet = { type: 'learn', id, review: !!review, n, q: lrnQueue(u, n, review), i: 0, sel: [], pick: -1, res: '', errs: 0, top: 1 };
+    render();
+  }
+  // экран «Учить» во вкладке «Зикр»
+  function vLearn() {
+    const out = [], t = todayKey(), due = D.LEARN.filter(lrnDue), today = S.learn.d === t;
+    const doneN = D.LEARN.filter(lrnDone).length;
+    out.push('<div class="card pad ln-head"><div class="between" style="align-items:flex-start"><span class="col" style="gap:3px"><span style="font-size:17px;font-weight:800">Учить наизусть</span><span class="small sub">Короткие уроки по две фразы. Ошибки не страшны — задание вернётся в конце.</span></span><span class="ln-xp"><b class="num">' + (S.learn.xp || 0) + '</b><small>очков учёбы</small></span></div>' +
+      '<div class="ln-stat"><span>' + I.check + 'Выучено ' + doneN + ' из ' + D.LEARN.length + '</span><span class="' + (today ? 'on' : '') + '">' + (today ? 'Сегодня урок пройден' : 'Сегодня урока ещё не было') + '</span></div></div>');
+    if (due.length) out.push('<div class="eyebrow" style="margin-top:4px">Пора повторить</div><div class="card list">' + due.map((u) => '<button class="li" data-a="lrnGo" data-v="' + u.id + ':r"><span class="ln-ic rev">' + I.st.done + '</span><span class="li-c"><span class="li-t">' + u.t + '</span><span class="li-m">Короткое повторение · 2 минуты</span></span>' + I.chev + '</button>').join('') + '</div>');
+    out.push('<div class="eyebrow" style="margin-top:4px">Путь</div><div class="ln-path">' + D.LEARN.map((u, ui) => {
+      const st = lrnSt(u.id), L = lrnLessons(u), done = st.l >= L, frac = Math.min(1, st.l / L);
+      const next = !done && D.LEARN.slice(0, ui).every(lrnDone);
+      const m = done ? (st.rv ? 'Выучено · повторить ' + (st.rv <= t ? 'сегодня' : st.rv === addDays(t, 1) ? 'завтра' : fmtDate(st.rv)) : 'Выучено') : st.l ? 'Урок ' + (st.l + 1) + ' из ' + L : u.ph.length + ' ' + plural(u.ph.length, 'фраза', 'фразы', 'фраз') + ' · ' + L + ' ' + plural(L, 'урок', 'урока', 'уроков');
+      return '<button class="card ln-u' + (done ? ' done' : '') + (next ? ' next' : '') + '" data-a="lrnGo" data-v="' + u.id + (done ? ':r' : '') + '">' + ringSvg(48, frac, done, done ? I.check : '<b class="num">' + (ui + 1) + '</b>') +
+        '<span class="col grow" style="gap:2px;min-width:0"><span class="li-t">' + u.t + '</span><span class="li-m">' + u.sub + '</span><span class="li-m ln-m">' + m + '</span></span>' + (next ? '<span class="ln-go">' + (st.l ? 'Дальше' : 'Начать') + '</span>' : I.chev) + '</button>';
+    }).join('') + '</div>');
+    out.push('<p class="small sub" style="text-align:center;margin:4px 12px 0;line-height:1.5">Очки — только за учёбу. За намаз и зикр награду знает только Аллах.</p>');
+    return out.join('');
+  }
+  // лист урока
+  function vLearnSheet(sh) {
+    const u = lrnU(sh.id), q = sh.q, ex = q[sh.i];
+    const bar = '<div class="ln-top"><button class="ln-x" data-a="closeSheet" aria-label="Закрыть урок">' + I.close + '</button><span class="bar ln-bar"><span style="width:' + Math.round(sh.i / q.length * 100) + '%"></span></span></div>';
+    if (!ex) {
+      const st = lrnSt(u.id), done = st.l >= lrnLessons(u);
+      return '<div class="ln-end">' + bar.replace(/<span style="width:\d+%"><\/span>/, '<span style="width:100%"></span>') + '<div class="cel-burst' + (REDUCE || LOWFX ? ' still' : '') + '" aria-hidden="true">' + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => '<i style="--a:' + (i * 45) + 'deg"></i>').join('') + '<span class="cel-ok">' + I.check + '</span></div>' +
+        '<h2 class="cel-t">' + (sh.review ? 'Повторено!' : done ? 'Выучено!' : 'Урок пройден') + '</h2><p class="cel-s">' + u.t + (sh.review || !done ? '' : ' — целиком') + '</p>' +
+        '<div class="cel-run">' + I.spark + '<span><b class="num">+' + sh.gain + '</b> очков учёбы' + (sh.errs ? ' · ошибок ' + sh.errs + ', все исправлены' : ' · без ошибок') + '</span></div>' +
+        '<p class="small sub" style="margin:0;line-height:1.5">' + (st.rv ? 'Следующее повторение — ' + (st.rv === addDays(todayKey(), 1) ? 'завтра' : fmtDate(st.rv)) + '. Так текст останется в памяти.' : 'Следующий урок — когда будете готовы. Лучше понемногу каждый день.') + '</p>' +
+        '<p class="cel-q">«Лучшие из вас — те, кто изучает Коран и обучает ему». <span class="sub">аль-Бухари 5027</span></p>' +
+        '<button class="btn gold block" data-a="closeSheet">Готово</button></div>';
+    }
+    const p = ex.p !== undefined ? u.ph[ex.p] : null;
+    const chk = sh.res ? '' : ' disabled';
+    let body = '', can = false;
+    if (ex.k === 'intro') {
+      body = '<span class="ln-k">Новая фраза</span><p class="zk-ar ln-ar" lang="ar">' + p.ar + '</p><p class="sl-tr ln-tr">' + esc(p.tr) + '</p><p class="zk-ru">' + esc(p.ru) + '</p><p class="small sub">Прочитайте вслух два-три раза.</p>';
+      return '<div class="ln">' + bar + body + '<button class="btn gold block ln-cta" data-a="lrnNext">Понятно</button></div>';
+    }
+    if (ex.k === 'full') {
+      body = '<span class="ln-k">Целиком</span><p class="zk-ar ln-ar" lang="ar">' + u.ph.map((x) => x.ar).join(' ') + '</p><p class="sl-tr ln-tr">' + esc(u.ph.map((x) => x.tr).join(' ')) + '</p><p class="small sub">Прочитайте весь текст вслух. Если получается без подсказки — машаАллах, вы его знаете.</p>';
+      return '<div class="ln">' + bar + body + '<button class="btn gold block ln-cta" data-a="lrnNext">Прочитал целиком</button></div>';
+    }
+    if (ex.k === 'mean' || ex.k === 'next' || ex.k === 'say') {
+      const prev = ex.k === 'next' ? u.ph[ex.p - 1] : null;
+      body = ex.k === 'mean' ? '<span class="ln-k">Что это значит?</span><p class="zk-ar ln-ar" lang="ar">' + p.ar + '</p><p class="sl-tr ln-tr">' + esc(p.tr) + '</p>'
+        : ex.k === 'say' ? '<span class="ln-k">Как это читается?</span><p class="zk-ar ln-ar" lang="ar">' + p.ar + '</p><p class="zk-ru ln-q">' + esc(p.ru) + '</p>'
+        : '<span class="ln-k">Что дальше?</span><p class="sl-tr ln-tr ln-prev">' + esc(prev.tr) + ' …</p>';
+      body += '<div class="ln-opts">' + ex.opts.map((o, i) => { const right = o === (ex.k === 'mean' ? p.ru : p.tr); const cls = sh.res ? (right ? ' ok' : i === sh.pick ? ' bad' : ' dim') : i === sh.pick ? ' on' : ''; return '<button class="ln-opt' + cls + '" data-a="lrnPick" data-v="' + i + '"' + (sh.res ? ' disabled' : '') + '>' + esc(o) + '</button>'; }).join('') + '</div>';
+      can = sh.pick >= 0;
+    }
+    if (ex.k === 'build') {
+      body = '<span class="ln-k">Соберите из слов</span><p class="zk-ru ln-q">' + esc(p.ru) + '</p><p class="zk-ar ln-ar sm" lang="ar">' + p.ar + '</p>' +
+        '<div class="ln-line' + (sh.res === 'ok' ? ' ok' : sh.res === 'bad' ? ' bad' : '') + '">' + (sh.sel.length ? sh.sel.map((ti, j) => '<button class="ln-tile in" data-a="lrnUntile" data-v="' + j + '"' + (sh.res ? ' disabled' : '') + '>' + esc(ex.tiles[ti].w) + '</button>').join('') : '<span class="small sub">Нажимайте на слова по порядку</span>') + '</div>' +
+        '<div class="ln-bank">' + ex.tiles.map((tl, ti) => '<button class="ln-tile' + (sh.sel.indexOf(ti) >= 0 ? ' used' : '') + '" data-a="lrnTile" data-v="' + ti + '"' + (sh.sel.indexOf(ti) >= 0 || sh.res ? ' disabled' : '') + '>' + esc(tl.w) + '</button>').join('') + '</div>';
+      can = sh.sel.length > 0;
+    }
+    if (ex.k === 'order') {
+      body = '<span class="ln-k">Расставьте по порядку</span><p class="small sub" style="margin:0">' + esc(u.t) + ' — нажимайте на фразы от начала к концу.</p>' +
+        '<div class="ln-line col' + (sh.res === 'ok' ? ' ok' : sh.res === 'bad' ? ' bad' : '') + '">' + (sh.sel.length ? sh.sel.map((ti, j) => '<button class="ln-tile in wide" data-a="lrnUntile" data-v="' + j + '"' + (sh.res ? ' disabled' : '') + '>' + esc(u.ph[ex.tiles[ti]].tr) + '</button>').join('') : '<span class="small sub">Здесь соберётся текст</span>') + '</div>' +
+        '<div class="ln-bank col">' + ex.tiles.map((pi, ti) => '<button class="ln-tile wide' + (sh.sel.indexOf(ti) >= 0 ? ' used' : '') + '" data-a="lrnTile" data-v="' + ti + '"' + (sh.sel.indexOf(ti) >= 0 || sh.res ? ' disabled' : '') + '>' + esc(u.ph[pi].tr) + '</button>').join('') + '</div>';
+      can = sh.sel.length === ex.tiles.length;
+    }
+    const fb = sh.res === 'ok' ? '<div class="ln-fb ok">' + I.check + '<span><b>Верно!</b>' + (ex.k === 'build' || ex.k === 'next' ? ' ' + esc(p.tr) : '') + '</span></div>'
+      : sh.res === 'bad' ? '<div class="ln-fb bad"><span><b>Правильно так:</b> ' + esc(ex.k === 'mean' ? p.ru : ex.k === 'order' ? u.ph.map((x) => x.tr).join(' ') : p.tr) + '<br><span class="small">Задание вернётся в конце урока.</span></span></div>' : '';
+    return '<div class="ln">' + bar + body + fb + (sh.res ? '<button class="btn gold block ln-cta" data-a="lrnNext">Дальше</button>' : '<button class="btn gold block ln-cta" data-a="lrnCheck"' + (can ? '' : ' disabled') + '>Проверить</button>') + '</div>';
+  }
+  /* ===== v3.10: задание дня, особые дни года, сад =====
+     Задание дня — одно маленькое дело с хадисом; зикры и урок отмечаются сами, остальное — галочкой.
+     Особые дни — по дате хиджры: десять дней зуль-хиджжа, Рамадан, последние десять ночей, Ашура.
+     Сад — образ дней по плану: каждые пять дней вырастает дерево. Награду знает только Аллах. */
+  function dailyTask(k) {
+    if (isFriday(k)) return D.DAILY_FRI;
+    const p = parseKey(k), n = Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 864e5), L = D.DAILY.length;
+    return D.DAILY[((n % L) + L) % L];
+  }
+  // сколько сделано: [есть, нужно]
+  function taskProg(T, k, d) {
+    if (T.z) { const zi = D.ZIKRS.findIndex((z) => z.id === T.z[0]); return [Math.min(((d.z || [])[zi] || 0), T.z[1]), T.z[1]]; }
+    if (T.learn) return [S.learn.d === k ? 1 : 0, 1];
+    return [(S.gam.tk || {})[k] === T.id ? 1 : 0, 1];
+  }
+  function taskRow(k, d) {
+    const T = dailyTask(k), pr = taskProg(T, k, d), done = pr[0] >= pr[1];
+    const right = done ? '<span class="ck2 st-done">' + I.st.done + '</span>' : T.z ? rg(pr[0] ? pr[0] : T.z[1], pr[0] / pr[1]) : '<span class="ck2"></span>';
+    const tick = !T.z && !T.learn;
+    return '<div class="li hx tk-row' + (done ? ' done' : '') + '"><span class="hx-i tk-i" aria-hidden="true">' + I.spark + '</span><button class="hx-main" data-a="sheet" data-v="task"><span class="li-c"><span class="li-t">' + esc(T.t) + '</span><span class="li-m">Задание дня' + (done ? ' · сделано, альхамдулиллях' : T.z ? ' · отметится само по тасбиху' : T.learn ? ' · отметится само' : '') + '</span></span>' + (tick ? '' : right) + '</button>' +
+      (tick ? '<button class="tk-ck" data-a="tkDone" aria-pressed="' + done + '" aria-label="' + (done ? 'Снять отметку' : 'Отметить: сделано') + '">' + right + '</button>' : '') + '</div>';
+  }
+  function seasonOf(k) {
+    const h = hijri(k);
+    if (h.m === 12 && h.d <= 9) return { id: 'dh', h, n: h.d, of: 10, info: h.d === 9 ? 'Сегодня — день Арафа' : 'День ' + h.d + ' из 10' + (h.d === 8 ? ' · завтра Арафа' : '') };
+    if (h.m === 9 && h.d >= 20) { const nt = h.d + 1; return { id: 'last', h, n: Math.max(0, h.d - 20), of: 10, info: nt <= 29 ? 'Сегодня вечером — ' + nt + '-я ночь' + (nt % 2 ? ', нечётная' : '') : 'Последние дни Рамадана' }; }
+    if (h.m === 9) return { id: 'ram', h, n: h.d, of: 30, info: h.d + '-й день Рамадана' };
+    if (h.m === 1 && h.d <= 10) return { id: 'ash', h, n: h.d, of: 10, info: h.d === 10 ? 'Сегодня — Ашура' : h.d === 9 ? 'Сегодня — Тасуа, завтра Ашура' : 'Ашура через ' + (10 - h.d) + ' ' + plural(10 - h.d, 'день', 'дня', 'дней') };
+    return null;
+  }
+  function vSeason(k) {
+    const se = seasonOf(k); if (!se) return '';
+    const X = D.SEASONS[se.id], dots = se.of === 10 ? '<span class="ss-dots" aria-hidden="true">' + Array.from({ length: 10 }, (_, i) => '<i class="' + (i < se.n - (se.id === 'last' ? 0 : 1) ? 'on' : i === se.n - (se.id === 'last' ? 0 : 1) ? 'now' : '') + '"></i>').join('') + '</span>' : '<span class="bar ss-bar"><span style="width:' + Math.round(se.n / 30 * 100) + '%"></span></span>';
+    return '<button class="card ss-card ss-' + se.id + '" data-a="sheet" data-v="season"><span class="ss-glow" aria-hidden="true"></span><span class="ss-eb">' + X.eb + '</span><span class="ss-t">' + X.t + '</span><span class="ss-info">' + se.info + '</span>' + dots + '<span class="ss-more">Что делать в эти дни' + I.chev + '</span></button>';
+  }
+  // сад: 12 мест, каждое дерево растёт пять дней (росток → саженец → куст → дерево → пальма с финиками)
+  const GD_PER = 5, GD_N = 12;
+  function plantSvg(lv, x, y, sc) {
+    const g = '<g transform="translate(' + x + ' ' + y + ') scale(' + sc + ')">', e = '</g>';
+    if (lv <= 0) return g + '<ellipse cx="0" cy="0" rx="7" ry="2.4" class="gd-soil"/>' + e;
+    if (lv === 1) return g + '<ellipse cx="0" cy="0" rx="7" ry="2.4" class="gd-soil"/><path d="M0 0v-7" class="gd-stem"/><path d="M0-6c-4-1-6-4-6-6 3 0 6 2 6 6zM0-7c3-2 6-2 7-1-1 3-4 3-7 1z" class="gd-leaf"/>' + e;
+    if (lv === 2) return g + '<ellipse cx="0" cy="0" rx="8" ry="2.6" class="gd-soil"/><path d="M0 0v-15" class="gd-stem"/><path d="M0-8c-5 0-8-3-8-6 4 0 8 2 8 6zM0-11c4-2 8-2 9 0-2 3-6 3-9 0zM0-15c-3-2-4-5-3-7 3 1 4 4 3 7z" class="gd-leaf"/>' + e;
+    if (lv === 3) return g + '<ellipse cx="0" cy="0" rx="10" ry="3" class="gd-soil"/><path d="M0 0v-10" class="gd-trunk"/><circle cx="-5" cy="-14" r="7" class="gd-can2"/><circle cx="5" cy="-15" r="7" class="gd-can2"/><circle cx="0" cy="-20" r="8" class="gd-can"/>' + e;
+    if (lv === 4) return g + '<ellipse cx="0" cy="0" rx="11" ry="3" class="gd-soil"/><path d="M0 0v-18" class="gd-trunk"/><circle cx="-7" cy="-22" r="9" class="gd-can2"/><circle cx="7" cy="-23" r="9" class="gd-can2"/><circle cx="0" cy="-30" r="11" class="gd-can"/>' + e;
+    return g + '<ellipse cx="0" cy="0" rx="11" ry="3" class="gd-soil"/><path d="M0 0c1-12 2-24 0-36" class="gd-trunk palm"/>' +
+      '<path d="M0-36c-6-3-14-2-19 4 6-1 13-2 19-4zM0-36c6-3 14-2 19 4-6-1-13-2-19-4zM0-36c-3-6-10-9-16-8 5 2 11 5 16 8zM0-36c3-6 10-9 16-8-5 2-11 5-16 8zM0-36c0-5 2-9 6-11-2 4-4 7-6 11z" class="gd-frond"/>' +
+      '<circle cx="-3" cy="-32" r="2" class="gd-date"/><circle cx="2" cy="-31" r="2" class="gd-date"/><circle cx="-0.5" cy="-29" r="2" class="gd-date"/>' + e;
+  }
+  function vGarden(G) {
+    const D0 = G.fullDays, gi = Math.floor(D0 / (GD_PER * GD_N)), m = D0 - gi * GD_PER * GD_N, grown = Math.floor(D0 / GD_PER), left = GD_PER - (D0 % GD_PER);
+    const lv = (i) => clamp(m - i * GD_PER, 0, GD_PER);
+    // задний ряд — места 6…11 (меньше и выше), передний — 0…5
+    const back = [], front = [];
+    for (let i = 0; i < 6; i++) front.push(plantSvg(lv(i), 30 + i * 56, 112, 1.3));
+    for (let i = 0; i < 6; i++) back.push(plantSvg(lv(6 + i), 56 + i * 52, 76, 0.9));
+    const svg = '<svg class="gd-svg" viewBox="0 0 340 124" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' +
+      '<path d="M0 70C60 56 120 60 180 64S300 58 340 62V124H0z" class="gd-hill2"/><path d="M0 96C70 84 150 88 220 92S310 88 340 90V124H0z" class="gd-hill"/>' + back.join('') + front.join('') + '</svg>';
+    return '<div class="card gd-card"><div class="col" style="gap:2px;padding:14px 16px 0"><span class="eyebrow" style="padding:0">Сад' + (gi ? ' · ' + (gi + 1) + '-й' : '') + '</span><span class="gd-t">' + (grown ? 'Выросло ' + grown + ' ' + plural(grown, 'пальма', 'пальмы', 'пальм') : 'Первая пальма растёт') + '</span><span class="small sub">' + (grown ? 'Следующая — через ' : 'Вырастет через ') + '<b class="num">' + left + ' ' + plural(left, 'день', 'дня', 'дней') + '</b> по плану</span></div>' + svg +
+      '<p class="gd-cap">Сад — лишь образ ваших дней по плану: каждые пять дней вырастает пальма. А настоящий сад сажают зикром: «Кто скажет „Субхана-Ллахи-ль-‘Азым ва би-хамдихи“, тому посадят пальму в раю». <span class="sub">ат-Тирмизи 3464, аль-Альбани: достоверный</span></p></div>';
   }
   const CEL_WORDS = [
     ['«Самые любимые Аллаху дела — те, что совершаются постоянно, даже если их немного».', 'аль-Бухари 6464'],
@@ -1386,7 +1569,7 @@
     const k = viewKey(), d = getDay(k);
     const total = (d.z || []).reduce((a, b) => a + b, 0);
     const out = ['<div class="between" style="padding:0 4px;align-items:flex-end"><h1 class="h1" style="padding:0">Зикр</h1><span class="small sub num" style="font-weight:600;font-size:13px">' + (k === todayKey() ? 'сегодня ' : fmtDate(k) + ' · ') + '<span id="zTotal">' + total + '</span></span></div>',
-      '<div class="seg" role="group" aria-label="Раздел">' + [['tasbih', 'Тасбих'], ['azkar', 'Азкары'], ['dua', 'Дуа']].map((v) => '<button class="' + (S.zView === v[0] ? 'on' : '') + '" data-a="zView" data-v="' + v[0] + '" aria-pressed="' + (S.zView === v[0]) + '">' + v[1] + '</button>').join('') + '</div>'];
+      '<div class="seg" role="group" aria-label="Раздел">' + [['tasbih', 'Тасбих'], ['azkar', 'Азкары'], ['dua', 'Дуа'], ['learn', 'Учить']].map((v) => '<button class="' + (S.zView === v[0] ? 'on' : '') + '" data-a="zView" data-v="' + v[0] + '" aria-pressed="' + (S.zView === v[0]) + '">' + v[1] + '</button>').join('') + '</div>'];
     if (S.zView === 'tasbih') {
       const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0;
       out.push(zPlanCard(d));
@@ -1396,6 +1579,8 @@
       // карточки зикров — выбор и счёт; зикры из плана — первыми
       const zg = zgOf(), order = D.ZIKRS.map((x, i) => i).sort((a, b) => ((zg[D.ZIKRS[b].id] ? 1 : 0) - (zg[D.ZIKRS[a].id] ? 1 : 0)) || a - b);
       out.push('<div class="eyebrow" style="margin-top:4px">' + (Object.keys(zg).length ? 'Зикры · сначала из плана' : 'Зикры') + '</div><div class="z-grid">' + order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i), ok = n >= t, inP = !!zg[x.id]; return '<button class="z-cell' + (i === S.zSel ? ' on' : '') + '" data-a="zSel" data-v="' + i + '" aria-pressed="' + (i === S.zSel) + '"><span style="font-size:13px;font-weight:700;line-height:1.3">' + x.short + '</span><span class="num" style="font-size:13px"><b id="zc' + i + '" style="color:' + (ok ? 'var(--emerald-text)' : 'var(--text)') + '">' + n + '</b><span class="sub"> / ' + t + '</span>' + (inP ? '<span class="zp-tag">план</span>' : '') + '</span><span class="bar"><span id="zb' + i + '" style="width:' + Math.min(100, n / t * 100) + '%;background:' + (ok ? 'var(--emerald)' : 'var(--gold)') + '"></span></span></button>'; }).join('') + '</div>');
+    } else if (S.zView === 'learn') {
+      out.push(vLearn());
     } else if (S.zView === 'azkar') {
       const which = defaultAzTab();
       out.push('<div class="seg mini az3" role="group" aria-label="Какие азкары">' + [['morning', 'Утренние'], ['evening', 'Вечерние'], ['sleep', 'Перед сном']].map((x) => '<button class="' + (which === x[0] ? 'on' : '') + '" data-a="azTab" data-v="' + x[0] + '" aria-pressed="' + (which === x[0]) + '">' + x[1] + '</button>').join('') + '</div>');
@@ -1548,7 +1733,7 @@
     if (R.sel && !R.loading && !R.error) out.push(vQTool(R));
     return out.join('');
   }
-  const vSurahHead = (s) => '<div class="qsh"><span class="qsh-ar" lang="ar" dir="rtl">سورة ' + D.SURAH_AR[s - 1] + '</span><span class="qsh-m">' + D.SURAH_RU[s - 1] + ' · ' + ayahsLabel(D.SURAH_AYAHS[s - 1]) + ' · ' + pagesLabel(s) + '</span></div>' + (s !== 1 && s !== 9 ? '<p class="qbas" lang="ar" dir="rtl">' + BASMALA + '</p>' : '');
+  const vSurahHead = (s) => '<div class="qsh"><span class="qsh-orn" aria-hidden="true"><i></i><svg width="14" height="14" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="9" y="9" width="22" height="22"/><rect x="9" y="9" width="22" height="22" transform="rotate(45 20 20)"/></svg><i></i></span><span class="qsh-ar" lang="ar" dir="rtl">سورة ' + D.SURAH_AR[s - 1] + '</span><span class="qsh-m">' + D.SURAH_RU[s - 1] + ' · ' + ayahsLabel(D.SURAH_AYAHS[s - 1]) + ' · ' + pagesLabel(s) + '</span></div>' + (s !== 1 && s !== 9 ? '<p class="qbas" lang="ar" dir="rtl">' + BASMALA + '</p>' : '');
   const qRuNote = (R) => rd().ru && !R.ru ? '<div class="qnote">Перевод загрузится, когда появится интернет. Пока — только арабский текст.</div>' : '';
   function qAyah(R, a, showAr, showRu, marks) {
     const s = R.s, on = marks.indexOf(s + ':' + a) >= 0;
@@ -2187,6 +2372,7 @@
       '<span class="bar" style="height:6px"><span style="width:' + Math.round(frac * 100) + '%"></span></span>' +
       '<span class="small sub" style="line-height:1.5">' + (st.next ? 'До ' + (st.stage + 1) + '-й ступени — ' + toNext + ' ' + plural(toNext, 'день', 'дня', 'дней') + '. ' : 'Все ступени пройдены, машаАллах. ') + '</span>' + (S.pathInfo ? '<span class="gm-rules">Ступени растут от дней по плану: пять фардов и все цели (в тяжёлый день — только основа). Пропуск не отнимает пройденного.</span>' : '') +
       '<span class="gm-hadith">«Самые любимые Аллаху дела — те, что совершаются постоянно, даже если их немного». <span class="sub">Аль-Бухари 6464, Муслим 783</span></span></div>');
+    out.push(vGarden(G));
     out.push(vGoalCard(false));
     const past = (S.gam.goals || []).slice(-4).reverse();
     if (past.length) out.push('<div class="card list">' + past.map((x) => { const def = GOALS.find((g) => g.id === x.id); return '<div class="x-row"><span style="width:28px;flex:none;color:' + (x.done ? 'var(--emerald-text)' : 'var(--muted)') + '">' + (x.done ? I.check : I.minus) + '</span><span class="col grow"><span style="font-size:15px;font-weight:700">' + (def ? def.t : x.id) + '</span><span class="small sub">неделя с ' + fmtDate(x.wk) + '</span></span><span class="small num" style="font-weight:800">' + x.got + ' / ' + x.target + '</span></div>'; }).join('') + '</div>');
@@ -3032,6 +3218,8 @@
       body = head(h.t, 'Хадис · смысловой перевод') + blk(h) + (h.more || []).map((id) => HD[id] ? '<div class="sh-sec">' + HD[id].t + '</div>' + blk(HD[id]) : '').join('') +
         '<p class="small sub pl-foot">Награду знает только Аллах. Перевод смыслов передаёт значение, но не заменяет арабский оригинал.</p>' +
         '<div class="pl-presets two"><button class="btn ghost" data-a="hdCopy" data-v="' + sh.id + '">Скопировать</button><button class="btn gold" data-a="hdBack">' + (S.hdPrev ? 'Назад' : 'Готово') + '</button></div>';
+    } else if (sh.type === 'learn') {
+      body = vLearnSheet(sh);
     } else if (sh.type === 'women') {
       // v3.5: женский режим — дни, когда намаз не совершается (хайд, нифас)
       body = head('Женский режим', 'Для сестёр') +
@@ -3039,6 +3227,22 @@
         opt('fem', '0', !S.set.fem, 'Выключен', 'Обычный учёт') +
         '<div class="card pad st-rules" style="margin-top:10px"><b>Что даёт «Без намаза»</b><span>Нажимаете один раз в первый день — и пока не нажмёте «Завершить», приложение не ждёт намазов.</span><span>Ваш счёт дней подряд в эти дни не сгорает: было 12 — останется 12, а потом пойдёт дальше.</span><span>Бот не напоминает о намазах и посте. Азкары, зикры и дуа — как обычно.</span></div>' +
         '<p class="small sub pl-foot">Видно только вам. Приложение хранит лишь дни, которые вы сами отметите.</p>';
+    } else if (sh.type === 'task') {
+      // v3.10: задание дня
+      const k = todayKey(), T = dailyTask(k), pr = taskProg(T, k, getDay(k)), done = pr[0] >= pr[1];
+      body = head('Задание дня', 'Одно маленькое дело. Завтра будет другое') +
+        '<div class="card pad tk-card"><span class="tk-t">' + esc(T.t) + '</span><p class="tk-hd">' + esc(T.hd) + ' <span class="sub">' + esc(T.src) + '</span></p>' + (T.z ? '<span class="small sub num">Сегодня: ' + pr[0] + ' из ' + pr[1] + '</span>' : '') + '</div>' +
+        '<div style="margin-top:12px">' + (T.z && !done ? '<button class="btn gold block" data-a="tkGo">Открыть тасбих</button>' : T.learn && !done ? '<button class="btn gold block" data-a="tkGo">Открыть «Учить»</button>' : !T.z && !T.learn ? '<button class="btn ' + (done ? 'ghost' : 'gold') + ' block" data-a="tkDone" data-v="sheet">' + (done ? 'Снять отметку' : 'Сделано') + '</button>' : '<button class="btn gold block" data-a="closeSheet">Готово</button>') + '</div>' +
+        '<p class="small sub" style="text-align:center;margin:10px 8px 0;line-height:1.5">Задание не входит в цели и не влияет на постоянство — это просто подсказка на сегодня.</p>';
+    } else if (sh.type === 'season') {
+      const se = seasonOf(todayKey());
+      if (!se) { S.sheet = null; return ''; }
+      const X = D.SEASONS[se.id];
+      body = head(X.t, X.eb + ' · ' + se.info) +
+        '<div class="card pad ss-hd"><p>' + esc(X.hd) + '</p><span class="sub small">' + esc(X.src) + '</span></div>' +
+        '<div class="eyebrow" style="margin-top:12px">Что делать</div><div class="card list">' + X.dd.map((x) => '<div class="li"><span class="ss-n" aria-hidden="true">' + I.spark + '</span><span class="li-c"><span class="li-t">' + esc(x[0]) + '</span><span class="li-m">' + esc(x[1]) + '</span></span></div>').join('') + '</div>' +
+        '<p class="small sub" style="margin:10px 8px 0;line-height:1.5">Даты — по календарю Умм аль-Кура. Начало месяца объявляют по луне — у вас может отличаться на день («Ещё → Дата хиджры»).</p>' +
+        '<div class="pl-presets" style="margin-top:12px"><button class="btn gold block" data-a="closeSheet">Готово</button></div>';
     } else if (sh.type === 'streak') {
       // v3.5: постоянство — две серии и правила
       const R = runs();
@@ -3068,8 +3272,8 @@
       // v3.4: план зикров на день — сам человек выбирает зикры и количество
       const L = zikrList(), tot = L.reduce((x, y) => x + y.n, 0), hOn = planNow().indexOf('zikr') >= 0;
       body = head('План зикров на день', L.length ? L.length + ' ' + plural(L.length, 'зикр', 'зикра', 'зикров') + ' · ' + tot + ' ' + plural(tot, 'раз', 'раза', 'раз') + ' в день' : 'Плана нет — у каждого зикра счёт до 100') +
-        '<p class="small sub" style="margin:0 4px 10px">Выберите зикры и сколько раз — числом или кнопкой. «—» убирает зикр из плана. План повторяется каждый день, пока вы его не поменяете.</p>' +
-        '<div class="card pad col" style="gap:14px">' + zgEditor() + '</div>' +
+        '<p class="small sub" style="margin:0 4px 10px">Нажмите на зикр и выберите, сколько раз. План повторяется каждый день, пока вы его не поменяете.</p>' +
+        '<div class="card list zg-list">' + zgEditor() + '</div>' +
         '<div class="card list" style="margin-top:10px"><button class="li pl-row" role="switch" aria-checked="' + hOn + '" data-a="habitTog" data-v="zikr"><span class="li-c"><span class="li-t">Показывать в целях дня</span><span class="li-m">На главной — в «Моих целях на день»</span></span><span class="switch" aria-checked="' + hOn + '"><i></i></span></button></div>' +
         '<div class="pl-presets two" style="margin-top:12px"><button class="btn ghost" data-a="zgClear"' + (L.length ? '' : ' disabled') + '>Очистить план</button><button class="btn gold" data-a="closeSheet">Готово</button></div>';
     } else if (sh.type === 'plan') {
@@ -3080,20 +3284,24 @@
       // количество — прямо у цели: тахаджуд, дуа после омовения, зикры; Коран — норма в плане чтения
       const AMT = { qiyam: ['qiyam', 'ракаатов за ночь, по два'], quran: ['quran', 'аятов в день'] };
       // зикры: какие и сколько раз; новичку — короткий набор
-      const zikrAmt = () => '<div class="gl-row"><span class="small sub">Какие зикры и сколько раз в день. Без плана — 100 любых зикров</span>' + zgEditor() + '</div>';
+      const zikrAmt = () => '<div class="gl-row"><span class="small sub">Нажмите на зикр, чтобы выбрать количество. Без плана — 100 любых зикров</span><div class="zg-list in">' + zgEditor() + '</div></div>';
+      // v3.10: у включённой цели — одна строка-итог; выбор намазов и количества раскрывается по нажатию
+      const sumOf = (h) => { if (h.id === 'zikr') { const L = zikrList(); return L.length ? L.length + ' ' + plural(L.length, 'зикр', 'зикра', 'зикров') + ' · ' + L.reduce((x, y) => x + y.n, 0) + ' раз в день' : '100 любых зикров в день'; }
+        const a = AMT[h.id]; if (a) return goalOf(a[0]) + ' ' + a[1];
+        if (h.parts.length < 2) return '';
+        const on = h.parts.filter((p) => cur.indexOf(p) >= 0); return on.length === h.parts.length ? 'Все: ' + h.parts.map((p) => PIX[p].pr ? NM(k, PIX[p].pr) : PIX[p].t).filter((x, i, A) => A.indexOf(x) === i).join(' · ') : on.map((p) => PIX[p].pr ? NM(k, PIX[p].pr) + (p === 'dhuhrBefore' ? ' до' : p === 'dhuhrAfter' ? ' после' : '') : PIX[p].t).join(' · '); };
       const amount = (h) => { if (h.id === 'zikr') return zikrAmt(); const a = AMT[h.id]; if (a) return '<div class="gl-row"><span class="small sub">' + a[1] + '</span><div class="hb-chips gl-chips">' + DGOAL[a[0]].opts.map((o) => '<button class="chip' + (o === goalOf(a[0]) ? ' on' : '') + '" data-a="goalSet" data-v="' + a[0] + ':' + o + '" aria-pressed="' + (o === goalOf(a[0])) + '">' + o + '</button>').join('') + '</div></div>';
         return h.id === 'wudu' ? '<div class="gl-row"><span class="small sub">Пять раз в день — после каждого омовения</span></div>' : ''; };
-      const row = (h) => { const on = act.indexOf(h) >= 0, x = PIX[h.parts[0]]; return '<div class="hb-row">' + withHd('<button class="li pl-row" role="switch" aria-checked="' + on + '" data-a="habitTog" data-v="' + h.id + '"><span class="li-c"><span class="li-t">' + h.t + '</span>' + (x.m && h.parts.length === 1 ? '<span class="li-m">' + x.m + '</span>' : '') + '</span><span class="switch" aria-checked="' + on + '"><i></i></span></button>', h.hd || h.parts[0], h.t, DICON[h.id]) + (on ? chips(h) + amount(h) : '') + '</div>'; };
+      const row = (h) => { const on = act.indexOf(h) >= 0, x = PIX[h.parts[0]]; return '<div class="hb-row">' + withHd('<button class="li pl-row" role="switch" aria-checked="' + on + '" data-a="habitTog" data-v="' + h.id + '"><span class="li-c"><span class="li-t">' + h.t + '</span>' + (x.m && h.parts.length === 1 ? '<span class="li-m">' + x.m + '</span>' : '') + '</span><span class="switch" aria-checked="' + on + '"><i></i></span></button>', h.hd || h.parts[0], h.t, DICON[h.id]) + (on ? (h.id === 'wudu' ? amount(h) : sumOf(h) ? '<button class="pl-sum' + (S.plOpen === h.id ? ' open' : '') + '" data-a="plOpen" data-v="' + h.id + '" aria-expanded="' + (S.plOpen === h.id) + '"><span class="pl-sum-t">' + sumOf(h) + '</span><span class="pl-edit">' + (S.plOpen === h.id ? 'Свернуть' : 'Изменить') + I.chev + '</span></button>' + (S.plOpen === h.id ? chips(h) + amount(h) : '') : '') : '') + '</div>'; };
       const trH = tr ? HBX[PIX[tr.ids[0]].hb] : null;
       const pre = [['none', 'Только фарды'], ['start', 'Начало'], ['effort', 'Усердие'], ['ihsan', 'Ихсан']];
       body = head('Мои цели на день', n ? n + ' ' + plural(n, 'цель', 'цели', 'целей') + ' · пять фардов — всегда' : 'Пока только пять фардов — выберите, что ещё хотите делать каждый день') +
         (sh.intro ? '<div class="pl-intro"><b>Цели на день.</b> Основа — пять фардов. Цели — то, что вы хотите делать каждый день, и сколько. Всё остальное отмечается в «Все нафиль». День сохранён, когда совершены фарды, и по плану, когда выполнены цели.</div>' : '') +
-        '<div class="sh-sec">Быстрый старт</div><div class="hb-chips">' + pre.map((x) => '<button class="chip" data-a="planPreset" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
-        '<div class="sh-sec">Основа</div><div class="card list"><div class="li hx">' + hdBtn('fard', 'Фард', DICON.ratib) + '<div class="hx-main"><span class="li-c"><span class="li-t">Пять фардов</span><span class="li-m">Все пять совершены — день сохранён</span></span><span class="li-tag">всегда</span></div></div></div>' +
-        '<div class="sh-sec">Цели · включите и выберите количество</div><div class="card list">' + HB.map(row).join('') + '</div>' +
+        '<div class="sh-sec">Быстрый старт</div><div class="hb-chips pl-pre">' + pre.map((x) => '<button class="chip" data-a="planPreset" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+        '<div class="sh-sec">Цели на каждый день</div><div class="card list"><div class="hb-row"><div class="li hx">' + hdBtn('fard', 'Фард', DICON.ratib) + '<div class="hx-main"><span class="li-c"><span class="li-t">Пять фардов</span><span class="li-m">Основа: все пять совершены — день сохранён</span></span><span class="li-tag">всегда</span></div></div></div>' + HB.map(row).join('') + '</div>' +
         '<div class="sh-sec">Пробую</div><div class="card list">' + (tr ? '<div class="li"><span class="li-c"><span class="li-t">' + esc(tr.ids.length === 1 ? PIX[tr.ids[0]].t : trH.t) + '</span><span class="li-m">День ' + Math.min(trialDay(tr), TRIAL_DAYS) + ' из ' + TRIAL_DAYS + ' · пропуск не портит день</span></span><span class="row" style="gap:6px"><button class="btn ghost sm" data-a="trialKeep">В цели</button><button class="btn ghost sm" data-a="trialStop">Убрать</button></span></div>'
-          : '<div class="li"><span class="li-c"><span class="li-t">Сейчас ничего не пробуете</span><span class="li-m">Не уверены, что потянете? Попробуйте дело две недели без давления</span></span></div>') + '</div>' +
-        (tr ? '' : '<div class="hb-chips" style="margin-top:8px">' + HB.filter((h) => act.indexOf(h) < 0 && h.id !== 'fri' && h.id !== 'fast').map((h) => '<button class="chip" data-a="trialStart" data-v="' + (h.id === 'ratib' ? 'fajrSunna' : h.parts.join(',')) + '">' + (h.id === 'ratib' ? 'Сунна Фаджра' : h.t) + '</button>').join('') + '</div>') +
+          : '<button class="li" data-a="plTry" aria-expanded="' + !!S.plTry + '"><span class="li-c"><span class="li-t">Попробовать дело две недели</span><span class="li-m">Без давления — пропуск не портит день</span></span><span class="li-chev' + (S.plTry ? ' up' : '') + '">' + I.chev + '</span></button>') + '</div>' +
+        (tr || !S.plTry ? '' : '<div class="hb-chips" style="margin-top:8px">' + HB.filter((h) => act.indexOf(h) < 0 && h.id !== 'fri' && h.id !== 'fast').map((h) => '<button class="chip" data-a="trialStart" data-v="' + (h.id === 'ratib' ? 'fajrSunna' : h.parts.join(',')) + '">' + (h.id === 'ratib' ? 'Сунна Фаджра' : h.t) + '</button>').join('') + '</div>') +
         '<p class="small sub pl-foot">' + STEADY_HADITH[0] + ' (' + STEADY_HADITH[1] + '). Начните с малого и добавляйте по одной цели. Изменения действуют с сегодняшнего дня.</p>' +
         '<button class="btn gold block" data-a="closeSheet">Готово</button>';
     } else if (sh.type === 'habit' && HBX[sh.id]) {
@@ -3457,14 +3665,15 @@
   const A = {
     onbLevel(v) { S.onbLevel = v; haptic('select'); render(); },
     onbPick(v) { const p = S.onbPick = Object.assign({}, S.onbPick); p[v] = !p[v]; if (v === 'ratib' && p.ratib) p.fajrSunna = false; if (v === 'fajrSunna' && p.fajrSunna) p.ratib = false; haptic('select'); render(); },
-    onbStart() { const items = onbItems(); S.set.level = items.length >= 8 ? 'ihsan' : items.length ? 'effort' : 'start'; S.set.plan = { h: [['20000101', packItems(items)]] }; S.set.v3intro = 1; saveSettings(); haptic('notify', 'success'); render(); $('#scroll').scrollTop = 0; },
+    onbWho(v) { S.onbWho = S.onbWho === v ? '' : v; haptic('select'); render(); },
+    onbStart() { if (S.onbWho === '1') S.set.fem = true; const items = onbItems(); S.set.level = items.length >= 8 ? 'ihsan' : items.length ? 'effort' : 'start'; S.set.plan = { h: [['20000101', packItems(items)]] }; S.set.v3intro = 1; saveSettings(); haptic('notify', 'success'); render(); $('#scroll').scrollTop = 0; },
     tab(v) { const sub = v.split(':'); v = sub[0]; if (sub[1]) S.prog.period = sub[1]; if (S.tab === v && v === 'quran') S.quran.reader = null; S.tab = v; S.sheet = null; render(); $('#scroll').scrollTop = 0; },
     zikr(v) { const p = String(v).split(':'); S.zView = p[0]; if (p[1]) S.azTab = p[1]; S.tab = 'zikr'; render(); $('#scroll').scrollTop = 0; },
     // хадис открывается поверх листа, из которого его позвали (план, намаз), и «Назад» возвращает туда же
     hdOpen(id) { S.hdPrev = S.sheet && S.sheet.type !== 'hadith' ? Object.assign({}, S.sheet, { intro: 0 }) : null; S.sheet = { type: 'hadith', id }; haptic('select'); render(); },
     hdBack() { S.sheet = S.hdPrev || null; S.hdPrev = null; render(); },
     hdCopy(id) { const h = HD[id]; if (!h) return; copyText(h.x + ' (' + h.s + (h.g ? ', ' + h.g : '') + ')'); },
-    habitTog(hid) { const h = HBX[hid], cur = planNow(), on = h.parts.some((p) => cur.indexOf(p) >= 0); setPlanItems(on ? cur.filter((p) => h.parts.indexOf(p) < 0) : cur.concat(hid === 'jm' ? ['jm_fajr'] : h.parts)); haptic('select'); render(); },
+    habitTog(hid) { const h = HBX[hid], cur = planNow(), on = h.parts.some((p) => cur.indexOf(p) >= 0); setPlanItems(on ? cur.filter((p) => h.parts.indexOf(p) < 0) : cur.concat(hid === 'jm' ? ['jm_fajr'] : h.parts)); if (S.sheet && S.sheet.type === 'plan') S.plOpen = on ? '' : hid; haptic('select'); render(); },
     partTog(id) { const cur = planNow(), on = cur.indexOf(id) >= 0, h = HBX[PIX[id].hb], left = cur.filter((p) => p !== id); if (on && !h.parts.some((p) => left.indexOf(p) >= 0)) { toast('Чтобы убрать цель, выключите её целиком'); return; } setPlanItems(on ? left : cur.concat(id)); haptic('select'); render(); },
     trialStart(v) { setTrial(v.split(',')); S.set.sugNext = addDays(todayKey(), TRIAL_DAYS); saveSettings(); haptic('notify', 'success'); toast('Пробуем две недели. Пропуск не испортит день'); render(); },
     trialKeep() { const tr = trialSt(); if (!tr) return; const cur = planNow(); setTrial(null); setPlanItems(cur.concat(tr.ids.filter((p) => cur.indexOf(p) < 0))); S.set.sugNext = addDays(todayKey(), 14); saveSettings(); haptic('notify', 'success'); toast('Теперь это ваша постоянная цель. Альхамдулиллях'); render(); },
@@ -3474,6 +3683,46 @@
     dayMode(v) { const k = viewKey(), d = ensureDay(k), wasExc = isExc(k); if (v === 'h') { excSet(k, true); delete d.mn; d.t = 'n'; } else { if (wasExc) excSet(k, false); if (v === 'm') { d.mn = 1; d.t = 'n'; } else { delete d.mn; d.t = v; } } if (k === todayKey()) S.set.retSeen = k; saveDay(k); S.sheet = null; haptic('select'); if (v === 'h' || wasExc) { dataVer++; timesChanged(); toast(v === 'h' ? 'Хорошо. Пока не нажмёте «Завершить», намазы не ждём, а ваш счёт дней сохранится' : 'Дни без намаза завершены'); } else { saveSettings(); render(); } },
     tabProgPath() { S.sheet = null; S.tab = 'progress'; if (gamOn()) S.prog.period = 'path'; render(); const sc = document.getElementById('scroll'); if (sc) sc.scrollTop = 0; },
     fem(v) { const on = v === '1'; S.set.fem = on; if (!on && isExc(todayKey())) excSet(todayKey(), false); S.sheet = null; dataVer++; haptic('select'); timesChanged(); },
+    lrnGo(v) { const p = v.split(':'); lrnStart(p[0], p[1] === 'r'); },
+    lrnPick(v) { const sh = S.sheet; if (!sh || sh.res) return; sh.pick = +v; haptic('select'); render(); },
+    lrnTile(v) { const sh = S.sheet; if (!sh || sh.res || sh.sel.indexOf(+v) >= 0) return; sh.sel.push(+v); haptic('select'); render(); },
+    lrnUntile(v) { const sh = S.sheet; if (!sh || sh.res) return; sh.sel.splice(+v, 1); haptic('select'); render(); },
+    lrnCheck() {
+      const sh = S.sheet; if (!sh || sh.res) return; const u = lrnU(sh.id), ex = sh.q[sh.i]; let ok = false;
+      if (ex.k === 'mean') ok = ex.opts[sh.pick] === u.ph[ex.p].ru;
+      else if (ex.k === 'next' || ex.k === 'say') ok = ex.opts[sh.pick] === u.ph[ex.p].tr;
+      else if (ex.k === 'build') ok = sh.sel.length === ex.ans.length && sh.sel.every((ti, j) => lrnNorm(ex.tiles[ti].w) === lrnNorm(ex.ans[j]));
+      else if (ex.k === 'order') ok = sh.sel.every((ti, j) => u.ph[ex.tiles[ti]].tr === u.ph[ex.ans[j]].tr);
+      sh.res = ok ? 'ok' : 'bad';
+      if (!ok) { sh.errs++; sh.q.push(Object.assign({}, ex)); }
+      haptic('notify', ok ? 'success' : 'warning'); render();
+    },
+    lrnNext() {
+      const sh = S.sheet; if (!sh) return; sh.i++; sh.sel = []; sh.pick = -1; sh.res = '';
+      if (sh.i >= sh.q.length && sh.gain === undefined) {
+        const u = lrnU(sh.id), st = Object.assign({ l: 0, n: 0 }, S.learn.u[sh.id]), t = todayKey(), L = lrnLessons(u);
+        if (sh.review) { st.n = (st.n || 0) + 1; st.rv = addDays(t, LRN_GAP[Math.min(st.n, LRN_GAP.length - 1)]); sh.gain = 5; }
+        else { st.l = Math.max(st.l, sh.n + 1); if (st.l >= L && !st.rv) { st.n = 0; st.rv = addDays(t, LRN_GAP[0]); } sh.gain = st.l >= L ? 20 : 10; }
+        S.learn.u[sh.id] = st; S.learn.xp = (S.learn.xp || 0) + sh.gain; S.learn.d = t; saveLearn(); haptic('notify', 'success');
+      }
+      render(); const ov = document.querySelector('#overlay .sheet'); if (ov) ov.scrollTop = 0;
+    },
+    tkDone(v) {
+      const k = todayKey(), T = dailyTask(k); if (T.z || T.learn) return;
+      S.gam.tk = S.gam.tk || {}; const was = S.gam.tk[k] === T.id;
+      // храним только последние дни
+      Object.keys(S.gam.tk).forEach((x) => { if (x < addDays(k, -7)) delete S.gam.tk[x]; });
+      if (was) delete S.gam.tk[k]; else S.gam.tk[k] = T.id;
+      saveGam(); haptic(was ? 'select' : 'notify', was ? undefined : 'success');
+      if (!was) toast('Альхамдулиллях. Пусть Аллах примет');
+      if (v === 'sheet') S.sheet = null; render();
+    },
+    tkGo() {
+      const T = dailyTask(todayKey());
+      S.tab = 'zikr'; S.sheet = null;
+      if (T.learn) S.zView = 'learn'; else { S.zView = 'tasbih'; S.zSel = D.ZIKRS.findIndex((z) => z.id === T.z[0]); }
+      render(); $('#scroll').scrollTop = 0;
+    },
     azHd(v) { S.azHd = S.azHd === v ? '' : v; haptic('select'); render(); },
     async wipeAll(v) {
       if (v === 'no') { S.wipeAsk = false; render(); return; }
@@ -3655,6 +3904,9 @@
     setTheme(v) { S.set.theme = v; saveSettings(); S.sheet = null; render(); },
     backToday() { S.viewKey = null; render(); $('#scroll').scrollTop = 0; },
     zView(v) { S.zView = v; render(); },
+    zgOpen(v) { S.zgOpen = S.zgOpen === v ? '' : v; haptic('select'); render(); },
+    plOpen(v) { S.plOpen = S.plOpen === v ? '' : v; haptic('select'); render(); },
+    plTry() { S.plTry = !S.plTry; haptic('select'); render(); },
     zSel(v) { S.zSel = +v; haptic('select'); render(); const sc = document.getElementById('scroll'); if (sc && sc.scrollTop > 0) sc.scrollTo({ top: 0, behavior: 'smooth' }); },
     tap() {
       if (!S.loaded) return;
