@@ -1400,3 +1400,30 @@ b, strong { font-weight: 800; }
 .zi-sun { fill: rgba(255,224,160,0.85); } :root.light .zi-sun { fill: rgba(255,236,190,0.95); }
 .zf-stars circle { fill: rgba(255,255,255,0.75); } :root.light .zf-stars { display: none; }
 .zi-free.clean .zr-glow { fill: rgba(246,196,83,0.42); }
+
+/* ===== v3.12: сокровищница — «Ля хауля ва ля куввата илля би-Ллях» ===== */
+.zi-gem { --s1: #140F26; --s2: #2B1E3A; --sun0: rgba(246,196,83,0.42); }
+:root.light .zi-gem { --s1: #F1E9F6; --s2: #FBF1DC; --sun0: rgba(246,196,83,0.6); }
+.zt-rays path { fill: rgba(246,214,140,0.10); }
+.zt-rays { transform-box: view-box; transform-origin: 180px 90px; animation: ztRays 9s ease-in-out infinite alternate; }
+:root.light .zt-rays path { fill: rgba(220,170,60,0.13); }
+@keyframes ztRays { from { transform: rotate(-4deg); opacity: .7; } to { transform: rotate(4deg); opacity: 1; } }
+.zt-floor { fill: #1F1630; } :root.light .zt-floor { fill: #EADFCB; }
+.zt-lid { fill: #5A3A22; } .zt-front { fill: #6E4626; }
+:root.light .zt-lid { fill: #8A5A32; } :root.light .zt-front { fill: #9B6738; }
+.zt-band { stroke: #D9A944; stroke-width: 3; }
+.zt-trim { fill: #D9A944; } .zt-lock { fill: #E8BF5C; } .zt-key { fill: #5A3A22; }
+.zt-glow { fill: rgba(255,214,120,0.75); filter: blur(4px); animation: ztGlow 2.8s ease-in-out infinite alternate; }
+@keyframes ztGlow { from { opacity: .65; } to { opacity: 1; } }
+.zg-0 { fill: #34C38A; } .zg-1 { fill: #4C8DF6; } .zg-2 { fill: #E4506A; } .zg-3 { fill: #F6C453; }
+.zg-p { fill: #F4EFE6; } .zg-h { fill: rgba(255,255,255,0.35); }
+.zt-coins ellipse { fill: #E8BF5C; stroke: #A8771F; stroke-width: .6; }
+.zg-in { transform-box: fill-box; transform-origin: 50% 50%; }
+.zg.drop .zg-in { animation: zgDrop 0.6s cubic-bezier(.3,0,.4,1.4) both; }
+@keyframes zgDrop { from { transform: translateY(-70px) scale(.6); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(0) scale(1); opacity: 1; } }
+.zg.shine .zg-in, .zg.drop .zg-in { filter: drop-shadow(0 0 3px rgba(255,236,170,0.95)); }
+.zg.shine .zg-in { animation: zgShine 0.8s ease-out; }
+@keyframes zgShine { 30% { transform: scale(1.5); } }
+.zi-gem.pulse .zt-glow { animation: ztPulse 0.5s ease-out; }
+@keyframes ztPulse { 30% { opacity: 1; transform: scale(1.08); } }
+.zt-glow { transform-box: fill-box; transform-origin: 50% 50%; }
