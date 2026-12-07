@@ -307,7 +307,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.3.1';
+  const APP_VERSION = '3.4.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -384,10 +384,12 @@
     all: ['Все по 100', { istighfar: 100, salawat: 100, subhanbihamdi: 100, hawqala: 100, subhanallah: 100, alhamdulillah: 100, allahuakbar: 100, tahlil: 100 }]
   };
   const ZG_OPTS = [10, 33, 100, 300];
-  const zgOf = () => (S.set.zg && Object.keys(S.set.zg).length ? S.set.zg : ZG_PRE.start[1]);
+  // v3.4: план зикров задаёт сам человек; без плана у каждого зикра счёт до 100, а цель «Зикры» — 100 любых за день
+  const zgOf = () => S.set.zg || {};
+  const zgMax = 10000;
   const zT = (i) => zgOf()[D.ZIKRS[i].id] || 100;
   const zikrList = () => D.ZIKRS.map((z, i) => ({ z, i, n: zgOf()[z.id] })).filter((x) => x.n > 0);
-  const zikrOk = (d) => zikrList().every((x) => ((d.z || [])[x.i] || 0) >= x.n);
+  const zikrOk = (d) => { const L = zikrList(); return L.length ? L.every((x) => ((d.z || [])[x.i] || 0) >= x.n) : zTotal(d) >= 100; };
   // Коран: глобальный номер аята — чтобы считать прочитанное по ходу чтения
   const AY0 = []; { let acc = 0; D.SURAH_AYAHS.forEach((n) => { AY0.push(acc); acc += n; }); }
   // v3.0.2: в пятницу сунна Зухра — это сунна до и после джумы (те же отметки дня)
@@ -411,6 +413,13 @@
     duha: { t: 'Духа', n: 'Абу Зарра', x: 'Пророк ﷺ сказал: «Каждое утро каждому из вас следует подавать садаку за каждый свой сустав. Каждое „Субхана-Ллах“ — садака, каждое „Аль-хамду ли-Ллях“ — садака, каждое „Ля иляха илля-Ллах“ — садака, каждое „Аллаху акбар“ — садака, побуждение к одобряемому — садака, удержание от порицаемого — садака. А заменить всё это могут два ракаата, совершённые в первой половине дня (духа)».', s: 'Муслим 720' },
     sadaqa: { t: 'Садака', n: 'Абу Хурайры', x: 'Посланник Аллаха ﷺ сказал: «Садака не уменьшает имущества. Аллах непременно возвышает раба, который прощает, и никто не проявит смирения ради Аллаха без того, чтобы Аллах не возвысил его».', s: 'Муслим 2588' },
     quran: { t: 'Чтение Корана', n: 'Абу Умамы', x: 'Я слышал, как Посланник Аллаха ﷺ сказал: «Читайте Коран, ибо, поистине, в День воскресения он явится заступником за своих людей».', s: 'Муслим 804' },
+    zIst: { t: 'Истигфар', n: 'аль-Агарра аль-Музани', x: 'Посланник Аллаха ﷺ сказал: «О люди, обращайтесь к Аллаху с покаянием, ведь я обращаюсь к Нему с покаянием сто раз в день».', s: 'Муслим 2702' },
+    zSal: { t: 'Салават', n: 'Абу Хурайры', x: 'Посланник Аллаха ﷺ сказал: «Кто благословит меня один раз, того Аллах благословит десять раз».', s: 'Муслим 408' },
+    zHaw: { t: 'Сокровище Рая', n: 'Абу Мусы аль-Аш‘ари', x: 'Посланник Аллаха ﷺ сказал мне: «Не указать ли тебе на одно из сокровищ Рая?» Я сказал: «Конечно!» Он сказал: «Ля хауля ва ля куввата илля би-Ллях».', s: 'аль-Бухари 6384, Муслим 2704' },
+    zAfter: { t: 'Тасбих после намаза', n: 'Абу Хурайры', x: 'Посланник Аллаха ﷺ сказал: «Кто после каждого намаза скажет „Субхана-Ллах“ тридцать три раза, „Аль-хамду ли-Ллях“ тридцать три раза и „Аллаху акбар“ тридцать три раза — это девяносто девять, — а сотым скажет: „Ля иляха илля-Ллаху вахдаху ля шарика лях, ляху-ль-мульку ва ляху-ль-хамду ва хува ‘аля кулли шай’ин кадир“, тому простятся его прегрешения, даже если их столько, сколько пены в море».', s: 'Муслим 597', more: ['zFour'] },
+    zFour: { t: 'Самые любимые слова', n: 'Самуры ибн Джундуба', x: 'Посланник Аллаха ﷺ сказал: «Самые любимые Аллахом слова — четыре: „Субхана-Ллах“, „Аль-хамду ли-Ллях“, „Ля иляха илля-Ллах“ и „Аллаху акбар“. Неважно, с какого из них ты начнёшь».', s: 'Муслим 2137' },
+    zHam: { t: 'Наполняет весы', n: 'Абу Малика аль-Аш‘ари', x: 'Посланник Аллаха ﷺ сказал: «Чистота — половина веры. „Аль-хамду ли-Ллях“ наполняет весы, а „Субхана-Ллах“ и „Аль-хамду ли-Ллях“ наполняют то, что между небесами и землёй».', s: 'Муслим 223', more: ['zAfter'] },
+    zTah: { t: 'Лучший зикр', n: 'Джабира ибн Абдуллаха', x: 'Посланник Аллаха ﷺ сказал: «Лучший зикр — „Ля иляха илля-Ллах“, а лучшая мольба — „Аль-хамду ли-Ллях“».', s: 'ат-Тирмизи 3383, Ибн Маджа 3800 · аль-Альбани: хасан', more: ['zFour'] },
     zikr: { t: 'Субханаллахи ва бихамдихи', n: 'Абу Хурайры', x: 'Посланник Аллаха ﷺ сказал: «Тому, кто сто раз за день скажет: „Субхана-Ллахи ва би-хамдихи“ (Пречист Аллах и хвала Ему), простятся его прегрешения, даже если будет их столько, сколько пены в море».', s: 'аль-Бухари 6405, Муслим 2691' },
     wudu: { t: 'Дуа после омовения', n: 'Умара ибн аль-Хаттаба', x: 'Посланник Аллаха ﷺ сказал: «Если кто-нибудь из вас совершит омовение, тщательно его выполнив, а потом скажет: „Ашхаду ал-ля иляха илля-Ллаху вахдаху ля шарика лях, ва ашхаду анна Мухаммадан ‘абдуху ва расулюх“ (Свидетельствую, что нет бога, кроме Аллаха, Единственного, у Которого нет сотоварища, и свидетельствую, что Мухаммад — Его раб и Посланник), то для него непременно откроются восемь врат Рая, и он войдёт через любые из них, какие пожелает».', s: 'Муслим 234' },
     kahf: { t: 'Сура аль-Кахф в пятницу', n: 'Абу Саида аль-Худри', x: 'Пророк ﷺ сказал: «Для того, кто прочтёт суру „Пещера“ в пятницу, свет будет сиять между двумя пятницами».', s: 'аль-Хаким, аль-Байхаки', g: 'достоверным назвал аль-Альбани' },
@@ -1104,7 +1113,8 @@
       const total = zTotal(d);
       // v3.2: у каждого зикра своё количество; в строке — сколько зикров выполнено и какой следующий
       const L = zikrList(), got = L.filter((z) => ((d.z || [])[z.i] || 0) >= z.n), next = L.find((z) => ((d.z || [])[z.i] || 0) < z.n);
-      html = item('zikr', 'tasbih', x.t, next ? next.z.short + ' ' + ((d.z || [])[next.i] || 0) + ' из ' + next.n + (L.length > 1 ? ' · выполнено ' + got.length + ' из ' + L.length : '') : 'Все ' + L.length + ' ' + plural(L.length, 'зикр', 'зикра', 'зикров') + ' выполнены', !next ? ck(true) : meter(got.length + '/' + L.length, got.length / Math.max(1, L.length)));
+      if (!L.length) html = item('zikr', 'tasbih', x.t, total >= 100 ? total + ' ' + plural(total, 'зикр', 'зикра', 'зикров') + ' · цель выполнена' : total + ' из 100 · любые зикры', total >= 100 ? ck(true) : meter(total + '/100', total / 100));
+      else html = item('zikr', 'tasbih', x.t, next ? next.z.short + ' ' + ((d.z || [])[next.i] || 0) + ' из ' + next.n + (L.length > 1 ? ' · выполнено ' + got.length + ' из ' + L.length : '') : 'Все ' + L.length + ' ' + plural(L.length, 'зикр', 'зикра', 'зикров') + ' выполнены', !next ? ck(true) : meter(got.length + '/' + L.length, got.length / Math.max(1, L.length)));
     } else if (id === 'fast') {
       const fi = fastingInfo(k), lab = { fast: 'Постился', qada: 'Каза поста', missed: 'Пост пропущен' }[d.p];
       html = item('sheet', 'fast', 'Пост', lab ? lab + (fi ? ' · ' + fi.text.toLowerCase() : '') : (fi ? fi.text : 'Желательный пост'), d.p === 'missed' ? '<span class="ck2 st-missed">' + I.st.missed + '</span>' : ck(d.p === 'fast' || d.p === 'qada'));
@@ -1306,6 +1316,18 @@
     else if (from != null) slScrollNext(from);
   }
 
+  // план зикров на день: карточка вверху тасбиха и редактор (тот же — в «Моих целях»)
+  function zPlanCard(d) {
+    const L = zikrList(), got = L.filter((x) => ((d.z || [])[x.i] || 0) >= x.n).length;
+    const sub = L.length ? (got === L.length ? 'Выполнен · ' : 'Выполнено ' + got + ' из ' + L.length + ' · ') + L.length + ' ' + plural(L.length, 'зикр', 'зикра', 'зикров') + ', ' + L.reduce((x, y) => x + y.n, 0) + ' раз в день' : 'Не задан · у каждого зикра счёт до 100';
+    return '<button class="card list-row zp-card" data-a="sheet" data-v="zplan"><span class="zp-ico' + (L.length && got === L.length ? ' ok' : '') + '">' + (L.length && got === L.length ? I.check : DICON.zikr || I.book) + '</span><span class="col grow" style="gap:2px;min-width:0"><span style="font-size:15px;font-weight:800">' + (L.length ? 'План на день' : 'Составить план на день') + '</span><span class="small sub zp-sub">' + sub + '</span></span>' + I.chev + '</button>';
+  }
+  function zgEditor() {
+    const zg = zgOf();
+    return D.ZIKRS.map((z) => { const n = zg[z.id] || 0;
+      return '<div class="zg-row"><div class="between" style="gap:10px"><span class="zg-t' + (n ? '' : ' off') + '">' + z.short + '</span><label class="zg-in"><span class="sr">' + z.short + ': сколько раз</span><input type="number" inputmode="numeric" min="0" max="' + zgMax + '" data-in="zg:' + z.id + '" value="' + (n || '') + '" placeholder="—"><span>раз</span></label></div>' +
+        '<div class="hb-chips gl-chips">' + [0].concat(ZG_OPTS).map((o) => '<button class="chip' + (o === n ? ' on' : '') + '" data-a="zgSet" data-v="' + z.id + ':' + o + '" aria-pressed="' + (o === n) + '" aria-label="' + z.short + ': ' + (o ? o + ' раз' : 'не в плане') + '">' + (o || '—') + '</button>').join('') + '</div></div>'; }).join('');
+  }
   function vZikr() {
     const k = viewKey(), d = getDay(k);
     const total = (d.z || []).reduce((a, b) => a + b, 0);
@@ -1313,11 +1335,13 @@
       '<div class="seg" role="group" aria-label="Раздел">' + [['tasbih', 'Тасбих'], ['azkar', 'Азкары'], ['dua', 'Дуа']].map((v) => '<button class="' + (S.zView === v[0] ? 'on' : '') + '" data-a="zView" data-v="' + v[0] + '" aria-pressed="' + (S.zView === v[0]) + '">' + v[1] + '</button>').join('') + '</div>'];
     if (S.zView === 'tasbih') {
       const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0;
-      out.push('<div class="chips" role="group" aria-label="Выбор зикра">' + D.ZIKRS.map((x, i) => '<button class="chip' + (i === S.zSel ? ' on' : '') + '" data-a="zSel" data-v="' + i + '" aria-pressed="' + (i === S.zSel) + '">' + x.short + '</button>').join('') + '</div>');
-      out.push('<div style="display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-height:112px;justify-content:center"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div></div>');
+      out.push(zPlanCard(d));
+      out.push('<div class="z-txt"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div>' + (z.hd && HD[z.hd] ? '<button class="z-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'Хадис о награде</button>' : '') + '</div>');
       out.push('<div class="tasbih" id="tasbih">' + beadsHtml(c) + '<button class="tap" data-a="tap" aria-label="Добавить один зикр"><span class="tap-count num" id="tapCount">' + c + '</span><span class="small" id="tapGoal" style="font-weight:700;color:' + (c >= zT(S.zSel) ? 'var(--gold)' : 'var(--sub)') + '">' + (c >= zT(S.zSel) ? 'цель выполнена' : 'из ' + zT(S.zSel)) + '</span></button></div>');
       out.push('<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="tapUndo">Отменить</button><button class="btn ghost sm" data-a="tapReset">Сбросить</button></div>');
-      out.push('<div class="z-grid">' + D.ZIKRS.map((x, i) => { const n = d.z[i] || 0; return '<button class="z-cell" data-a="zSel" data-v="' + i + '"><span style="font-size:12.5px;font-weight:700;line-height:1.3;min-height:32px">' + x.short + '</span><span class="num" style="font-size:13px"><b id="zc' + i + '" style="color:' + (n >= zT(i) ? 'var(--emerald-text)' : 'var(--text)') + '">' + n + '</b><span class="sub"> / 100</span></span><span class="bar"><span id="zb' + i + '" style="width:' + Math.min(100, n / zT(i) * 100) + '%;background:' + (n >= zT(i) ? 'var(--emerald)' : 'var(--gold)') + '"></span></span></button>'; }).join('') + '</div>');
+      // карточки зикров — выбор и счёт; зикры из плана — первыми
+      const zg = zgOf(), order = D.ZIKRS.map((x, i) => i).sort((a, b) => ((zg[D.ZIKRS[b].id] ? 1 : 0) - (zg[D.ZIKRS[a].id] ? 1 : 0)) || a - b);
+      out.push('<div class="eyebrow" style="margin-top:4px">' + (Object.keys(zg).length ? 'Зикры · сначала из плана' : 'Зикры') + '</div><div class="z-grid">' + order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i), ok = n >= t, inP = !!zg[x.id]; return '<button class="z-cell' + (i === S.zSel ? ' on' : '') + '" data-a="zSel" data-v="' + i + '" aria-pressed="' + (i === S.zSel) + '"><span style="font-size:12.5px;font-weight:700;line-height:1.3">' + x.short + '</span><span class="num" style="font-size:13px"><b id="zc' + i + '" style="color:' + (ok ? 'var(--emerald-text)' : 'var(--text)') + '">' + n + '</b><span class="sub"> / ' + t + '</span>' + (inP ? '<span class="zp-tag">план</span>' : '') + '</span><span class="bar"><span id="zb' + i + '" style="width:' + Math.min(100, n / t * 100) + '%;background:' + (ok ? 'var(--emerald)' : 'var(--gold)') + '"></span></span></button>'; }).join('') + '</div>');
     } else if (S.zView === 'azkar') {
       const which = defaultAzTab();
       out.push('<div class="seg mini az3" role="group" aria-label="Какие азкары">' + [['morning', 'Утренние'], ['evening', 'Вечерние'], ['sleep', 'Перед сном']].map((x) => '<button class="' + (which === x[0] ? 'on' : '') + '" data-a="azTab" data-v="' + x[0] + '" aria-pressed="' + (which === x[0]) + '">' + x[1] + '</button>').join('') + '</div>');
@@ -2940,6 +2964,14 @@
       body = head(h.t, 'Хадис · смысловой перевод') + blk(h) + (h.more || []).map((id) => HD[id] ? '<div class="sh-sec">' + HD[id].t + '</div>' + blk(HD[id]) : '').join('') +
         '<p class="small sub pl-foot">Награду знает только Аллах. Перевод смыслов передаёт значение, но не заменяет арабский оригинал.</p>' +
         '<div class="pl-presets two"><button class="btn ghost" data-a="hdCopy" data-v="' + sh.id + '">Скопировать</button><button class="btn gold" data-a="hdBack">' + (S.hdPrev ? 'Назад' : 'Готово') + '</button></div>';
+    } else if (sh.type === 'zplan') {
+      // v3.4: план зикров на день — сам человек выбирает зикры и количество
+      const L = zikrList(), tot = L.reduce((x, y) => x + y.n, 0), hOn = planNow().indexOf('zikr') >= 0;
+      body = head('План зикров на день', L.length ? L.length + ' ' + plural(L.length, 'зикр', 'зикра', 'зикров') + ' · ' + tot + ' ' + plural(tot, 'раз', 'раза', 'раз') + ' в день' : 'Плана нет — у каждого зикра счёт до 100') +
+        '<p class="small sub" style="margin:0 4px 10px">Выберите зикры и сколько раз — числом или кнопкой. «—» убирает зикр из плана. План повторяется каждый день, пока вы его не поменяете.</p>' +
+        '<div class="card pad col" style="gap:14px">' + zgEditor() + '</div>' +
+        '<div class="card list" style="margin-top:10px"><button class="li pl-row" role="switch" aria-checked="' + hOn + '" data-a="habitTog" data-v="zikr"><span class="li-c"><span class="li-t">Показывать в целях дня</span><span class="li-m">На главной — в «Моих целях на день»</span></span><span class="switch" aria-checked="' + hOn + '"><i></i></span></button></div>' +
+        '<div class="pl-presets two" style="margin-top:12px"><button class="btn ghost" data-a="zgClear"' + (L.length ? '' : ' disabled') + '>Очистить план</button><button class="btn gold" data-a="closeSheet">Готово</button></div>';
     } else if (sh.type === 'plan') {
       // v3.1: «Мои цели на день» — главная настройка: что человек хочет делать каждый день и сколько
       const cur = planNow(), tr = trialSt(), k = todayKey();
@@ -2948,8 +2980,7 @@
       // количество — прямо у цели: тахаджуд, дуа после омовения, зикры; Коран — норма в плане чтения
       const AMT = { qiyam: ['qiyam', 'ракаатов за ночь, по два'], quran: ['quran', 'аятов в день'] };
       // зикры: какие и сколько раз; новичку — короткий набор
-      const zikrAmt = () => { const zg = zgOf(); return '<div class="gl-row"><span class="small sub">Какие зикры и сколько раз в день</span><div class="hb-chips gl-chips">' + Object.keys(ZG_PRE).map((p) => '<button class="chip" data-a="zgPreset" data-v="' + p + '">' + ZG_PRE[p][0] + '</button>').join('') + '</div>' +
-        D.ZIKRS.map((z) => { const n = zg[z.id] || 0; return '<div class="zg-row"><span class="zg-t' + (n ? '' : ' off') + '">' + z.short + '</span><div class="hb-chips gl-chips">' + [0].concat(ZG_OPTS).map((o) => '<button class="chip' + (o === n ? ' on' : '') + '" data-a="zgSet" data-v="' + z.id + ':' + o + '" aria-pressed="' + (o === n) + '" aria-label="' + z.short + ': ' + (o ? o + ' раз' : 'не делать') + '">' + (o || '—') + '</button>').join('') + '</div></div>'; }).join('') + '</div>'; };
+      const zikrAmt = () => '<div class="gl-row"><span class="small sub">Какие зикры и сколько раз в день. Без плана — 100 любых зикров</span>' + zgEditor() + '</div>';
       const amount = (h) => { if (h.id === 'zikr') return zikrAmt(); const a = AMT[h.id]; if (a) return '<div class="gl-row"><span class="small sub">' + a[1] + '</span><div class="hb-chips gl-chips">' + DGOAL[a[0]].opts.map((o) => '<button class="chip' + (o === goalOf(a[0]) ? ' on' : '') + '" data-a="goalSet" data-v="' + a[0] + ':' + o + '" aria-pressed="' + (o === goalOf(a[0])) + '">' + o + '</button>').join('') + '</div></div>';
         return h.id === 'wudu' ? '<div class="gl-row"><span class="small sub">Пять раз в день — после каждого омовения</span></div>' : ''; };
       const row = (h) => { const on = act.indexOf(h) >= 0, x = PIX[h.parts[0]]; return '<div class="hb-row">' + withHd('<button class="li pl-row" role="switch" aria-checked="' + on + '" data-a="habitTog" data-v="' + h.id + '"><span class="li-c"><span class="li-t">' + h.t + '</span>' + (x.m && h.parts.length === 1 ? '<span class="li-m">' + x.m + '</span>' : '') + '</span><span class="switch" aria-checked="' + on + '"><i></i></span></button>', h.hd || h.parts[0], h.t, DICON[h.id]) + (on ? chips(h) + amount(h) : '') + '</div>'; };
@@ -3345,7 +3376,8 @@
     quick(id) { const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; if (d.f[id] && d.f[id] !== 'missed') delete d.f[id]; else d.f[id] = (id === 'dhuhr' && isFriday(k) && S.set.level !== 'start') ? 'juma' : 'done'; saveDay(k); const on = !!d.f[id]; haptic(on ? 'notify' : 'impact', on ? 'success' : 'light'); render(); if (on) celebrate(id); planToast(k, was); },
     sunna(key) { const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; if (d.s[key]) delete d.s[key]; else d.s[key] = 1; saveDay(k); haptic('select'); render(); planToast(k, was); },
     qiblaGo() { S.sheet = { type: 'qibla' }; haptic('select'); if (S.set.lat != null && !S.compassOn) startCompass(); else render(); },
-    zgSet(v) { const p = v.split(':'), id = p[0], n = +p[1]; const zg = Object.assign({}, zgOf()); if (n > 0) zg[id] = n; else delete zg[id]; if (!Object.keys(zg).length) { toast('Оставьте хотя бы один зикр — или выключите цель «Зикры»'); return; } const k = viewKey(), was = dayPlan(k).state; S.set.zg = zg; saveSettings(); haptic('select'); render(); planToast(k, was); },
+    zgSet(v) { const p = v.split(':'), id = p[0], n = +p[1]; const zg = Object.assign({}, zgOf()); if (!D.ZIKRS.some((z) => z.id === id)) return; if (n > 0) zg[id] = Math.min(zgMax, Math.round(n)); else delete zg[id]; const k = viewKey(), was = dayPlan(k).state; S.set.zg = zg; saveSettings(); haptic('select'); render(); planToast(k, was); },
+    zgClear() { const k = viewKey(), was = dayPlan(k).state; S.set.zg = {}; saveSettings(); haptic('select'); toast('План очищен — у каждого зикра счёт до 100'); render(); planToast(k, was); },
     zgPreset(v) { if (!ZG_PRE[v]) return; const k = viewKey(), was = dayPlan(k).state; S.set.zg = Object.assign({}, ZG_PRE[v][1]); saveSettings(); haptic('notify', 'success'); toast('Набор «' + ZG_PRE[v][0] + '» — поправьте под себя'); render(); planToast(k, was); },
     goalSet(v) { const p = v.split(':'), id = p[0], g = +p[1]; if (!DGOAL[id] || !(g > 0)) return; const k = viewKey(), was = dayPlan(k).state; S.set.goals = Object.assign({}, S.set.goals || {}, { [id]: g }); saveSettings(); haptic('select'); render(); planToast(k, was); },
     step(v) { const p = v.split(':'), key = p[0], delta = +p[1], cap = +p[2]; const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; const f = key === 'qiyam' ? 'q' : key === 'quran' ? 'ay' : 'w'; d[f] = clamp((d[f] || 0) + delta, 0, cap); saveDay(k); haptic('select'); render(); planToast(k, was); },
@@ -3506,7 +3538,7 @@
     setTheme(v) { S.set.theme = v; saveSettings(); S.sheet = null; render(); },
     backToday() { S.viewKey = null; render(); $('#scroll').scrollTop = 0; },
     zView(v) { S.zView = v; render(); },
-    zSel(v) { S.zSel = +v; haptic('select'); render(); },
+    zSel(v) { S.zSel = +v; haptic('select'); render(); const sc = document.getElementById('scroll'); if (sc && sc.scrollTop > 0) sc.scrollTo({ top: 0, behavior: 'smooth' }); },
     tap() {
       if (!S.loaded) return;
       const k = viewKey(), d = ensureDay(k);
@@ -3522,8 +3554,8 @@
       const zt = $('#zTotal'); if (zt) zt.textContent = d.z.reduce((a, b) => a + b, 0);
       if (c === zT(S.zSel)) render();
     },
-    tapUndo() { const k = viewKey(), d = ensureDay(k); d.z[S.zSel] = Math.max(0, (d.z[S.zSel] || 0) - 1); saveDay(k); render(); },
-    tapReset() { const k = viewKey(), d = ensureDay(k); d.z[S.zSel] = 0; saveDay(k); render(); },
+    tapUndo() { const k = viewKey(), d = ensureDay(k), u = S.zUndo; if (u && u.k === k && u.i === S.zSel && !(d.z[S.zSel] || 0)) { d.z[S.zSel] = u.c; S.zUndo = null; toast('Счёт возвращён: ' + u.c); } else d.z[S.zSel] = Math.max(0, (d.z[S.zSel] || 0) - 1); saveDay(k); render(); },
+    tapReset() { const k = viewKey(), d = ensureDay(k), c = d.z[S.zSel] || 0; if (!c) return; S.zUndo = { k, i: S.zSel, c }; d.z[S.zSel] = 0; saveDay(k); render(); toast('Сброшено. «Отменить» вернёт ' + c); },
     azTab(v) { S.azTab = v; S.slOpen = null; render(); $('#scroll').scrollTop = 0; },
     sleepAz() { S.tab = 'zikr'; S.zView = 'azkar'; S.azTab = 'sleep'; S.sheet = null; render(); $('#scroll').scrollTop = 0; },
     sl(v) {
@@ -3712,6 +3744,7 @@
     if (m && /^\d{1,2}:\d{2}/.test(t.value)) { (S.set.iq || (S.set.iq = {}))[m[1]] = t.value.slice(0, 5); haptic('select'); timesChanged(); }
     const di = t.dataset.in;
     if ((di === 'qgFrom' || di === 'qgTo') && S.sheet) { S.sheet[di === 'qgFrom' ? 'from' : 'to'] = +t.value || 1; render(); }
+    if (/^zg:/.test(di || '')) A.zgSet(di.slice(3) + ':' + Math.max(0, Math.round(+t.value || 0)));
     if (di === 'qgDate' && S.sheet) { S.sheet.date = String(t.value || '').replace(/-/g, ''); render(); }
     if (di === 'qgUpTo' && t.value) {
       const g = qgById(t.dataset.g); if (!g) return;
