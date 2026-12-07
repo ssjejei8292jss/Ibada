@@ -1311,3 +1311,92 @@ b, strong { font-weight: 800; }
 .zg-list.in .zg-ed { padding-left: 60px; }
 .onb-list .onb-r + .onb-r { border-top: 1px solid var(--line); }
 .tk-row + .li { border-top: 1px solid var(--line); }
+
+/* ===== v3.11: образы награды за зикр (пальмы, морская пена, освобождение) ===== */
+.zi { position: relative; overflow: hidden; border-radius: 22px; background: var(--surface); box-shadow: 0 0 0 0.5px var(--line), 0 10px 30px rgba(0,0,0,0.18); }
+.zi-svg { display: block; width: 100%; height: auto; aspect-ratio: 360 / 150; }
+.zi-stage { position: relative; }
+.zi-tag { position: absolute; bottom: 8px; right: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px 4px 10px; border: 0; border-radius: 999px; font: inherit; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: rgba(255,255,255,0.82); background: rgba(8,12,28,0.32); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; }
+.zi-note { padding: 10px 14px 0; font-size: 13px; line-height: 1.5; color: var(--sub); }
+.zi-cap { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 14px 11px; font-size: 13px; font-weight: 600; color: var(--sub); line-height: 1.35; }
+.zi-cap b { color: var(--text); font-size: 15px; font-weight: 800; }
+.zi-cap .zi-ok { color: var(--gold-hi); font-weight: 700; }
+.zi-cap span:only-child { flex: 1; text-align: center; }
+/* небо и свет — по сцене и теме */
+.zi { --s1: #0F1A36; --s2: #4A3B52; --sun0: rgba(246,196,83,0.55); }
+.zi-foam { --s1: #0A1330; --s2: #1B2D5A; --sun0: rgba(246,231,184,0.32); }
+.zi-free { --s1: #170F2C; --s2: #2D2148; --sun0: rgba(246,196,83,0.22); }
+.zi-free.clean { --s2: #4A3A5E; --sun0: rgba(246,196,83,0.5); }
+:root.light .zi { --s1: #CFE2F4; --s2: #FBEBCF; --sun0: rgba(246,196,83,0.65); }
+:root.light .zi-foam { --s1: #D7E8F6; --s2: #F3F1EA; --sun0: rgba(255,240,200,0.8); }
+:root.light .zi-free { --s1: #ECE5F6; --s2: #FAF3E6; --sun0: rgba(246,196,83,0.35); }
+:root.light .zi-free.clean { --s2: #FFF2D6; --sun0: rgba(246,196,83,0.7); }
+:root.light .zi-tag { color: rgba(27,26,23,0.75); background: rgba(255,255,255,0.55); }
+.zi-s1 { stop-color: var(--s1); transition: stop-color 1.2s; } .zi-s2 { stop-color: var(--s2); transition: stop-color 1.2s; }
+.zi-sun0 { stop-color: var(--sun0); } .zi-sun1 { stop-color: var(--sun0); stop-opacity: 0; }
+
+/* пальмы */
+.zi-h2 { fill: #1D4A3B; } .zi-h1 { fill: #22604A; }
+.zi-river { fill: none; stroke: rgba(150,205,255,0.28); stroke-width: 7; stroke-linecap: round; }
+:root.light .zi-h2 { fill: #9FD0B1; } :root.light .zi-h1 { fill: #7DBE95; } :root.light .zi-river { stroke: rgba(120,180,230,0.55); }
+.zp-tr { fill: none; stroke: #9A7442; stroke-width: 4.2; stroke-linecap: round; }
+.zp-rg { fill: none; stroke: #6B4C28; stroke-width: 4.4; stroke-dasharray: 1.1 3.2; }
+.zp-l1 { fill: #43B57F; } .zp-l2 { fill: #2B8A5E; } .zp-d { fill: #F6C453; }
+:root.light .zp-l1 { fill: #2FA36C; } :root.light .zp-l2 { fill: #1F7A50; }
+.zp-far .zp-tr, .zp-far .zp-rg { stroke: #173E31; } .zp-far .zp-l1, .zp-far .zp-l2, .zp-far .zp-d { fill: #173E31; }
+:root.light .zp-far .zp-tr, :root.light .zp-far .zp-rg { stroke: #5E9C7B; } :root.light .zp-far .zp-l1, :root.light .zp-far .zp-l2, :root.light .zp-far .zp-d { fill: #5E9C7B; }
+.zp-in { transform-box: fill-box; transform-origin: 50% 100%; animation: zpSway 6s ease-in-out infinite alternate; }
+.zp:nth-child(3n) .zp-in { animation-delay: -2s; } .zp:nth-child(3n+1) .zp-in { animation-delay: -4s; animation-duration: 7s; }
+.zp-in.grow { animation: zpGrow 0.9s cubic-bezier(.2,.9,.3,1.25) both, zpSway 6s 0.9s ease-in-out infinite alternate; }
+.zp-in.grow .zp-fr { transform-box: fill-box; transform-origin: 50% 70%; animation: zpFr 0.8s 0.3s cubic-bezier(.2,.9,.3,1.3) both; }
+.zp.shine { animation: zpShine 0.9s ease-out; }
+@keyframes zpGrow { from { transform: scale(0.25, 0); opacity: 0; } 35% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@keyframes zpFr { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes zpSway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+@keyframes zpShine { 30% { filter: drop-shadow(0 0 5px rgba(246,196,83,0.95)) brightness(1.35); } }
+
+/* морская пена */
+.zi-moon { fill: #F6E7B8; } :root.light .zi-moon { fill: #E9C978; }
+.zf-w { transform-box: view-box; animation: zfWave 7s linear infinite; }
+.zf-w1 { fill: #1E3C70; animation-duration: 9s; } .zf-w2 { fill: #1A3466; animation-direction: reverse; animation-duration: 7.5s; }
+.zf-w3 { fill: #162D5A; animation-duration: 6s; } .zf-w4 { fill: #11244A; animation-direction: reverse; animation-duration: 5s; }
+:root.light .zf-w1 { fill: #9CCBEA; } :root.light .zf-w2 { fill: #7DB8E2; } :root.light .zf-w3 { fill: #5EA3D6; } :root.light .zf-w4 { fill: #4A8FC6; }
+@keyframes zfWave { from { transform: translateX(0); } to { transform: translateX(60px); } }
+.zf-foam { animation: zfBob 3.2s ease-in-out infinite alternate; }
+@keyframes zfBob { from { transform: translateY(-1.2px); } to { transform: translateY(1.4px); } }
+.zf-b { fill: rgba(255,255,255,0.92); transform-box: fill-box; transform-origin: 50% 50%; }
+:root.light .zf-b { fill: #FFFFFF; stroke: rgba(60,110,160,0.25); stroke-width: .5; }
+.zf-b.gone { display: none; }
+.zf-b.pop { animation: zfPop 0.45s ease-out forwards; }
+@keyframes zfPop { 40% { transform: scale(1.7); opacity: .85; } to { transform: scale(0); opacity: 0; } }
+.zf-shine rect { fill: rgba(246,214,140,0.9); opacity: 0; transition: opacity 1.4s; }
+.zi-foam.clean .zf-shine rect { opacity: 1; animation: zfShine 2.4s ease-in-out infinite alternate; }
+.zi-foam.clean .zf-shine rect:nth-child(2n) { animation-delay: -1.2s; }
+@keyframes zfShine { from { opacity: .35; } to { opacity: 1; } }
+
+/* освобождение: десять оков, каждые десять зикров одни открываются */
+.zr-beam { fill: #4B4563; } .zr-ground { fill: #21183A; } .zr-bolt { fill: #6E6886; }
+:root.light .zr-beam { fill: #9A93AE; } :root.light .zr-ground { fill: #E4DBEE; } :root.light .zr-bolt { fill: #9A93AE; }
+.zr-chain ellipse { fill: none; stroke: #8D88A2; stroke-width: 2; }
+.zr-cuff path { fill: none; stroke: #ABA6BD; stroke-width: 3.6; stroke-linecap: round; }
+:root.light .zr-chain ellipse { stroke: #7C7693; } :root.light .zr-cuff path { stroke: #6D6785; }
+.zr-chain, .zr-cuff, .zr-b, .zr-star { transform-box: fill-box; }
+.zr-chain { transform-origin: 50% 0%; } .zr-b { transform-origin: 0% 0%; } .zr-cuff { transform-origin: 50% 50%; } .zr-star { transform-origin: 50% 50%; opacity: 0; }
+.zr-glow { fill: rgba(246,196,83,0.28); } .zr-st { fill: #F6C453; }
+.zr.open .zr-chain { animation: zrFall 0.9s ease-in forwards; }
+.zr.open .zr-b { animation: zrOpen 0.45s ease-out forwards; }
+.zr.open .zr-cuff { animation: zrDrop 0.7s 0.4s ease-in forwards; }
+.zr.open .zr-star { animation: zrRise 0.9s 0.55s cubic-bezier(.2,.8,.3,1) forwards; }
+.zr.done .zr-chain, .zr.done .zr-b, .zr.done .zr-cuff, .zr.done .zr-star { animation-duration: 0s; animation-delay: 0s; }
+.zr.done .zr-glow { animation: zrPulse 3s ease-in-out infinite alternate; }
+@keyframes zrFall { to { transform: translateY(60px) rotate(18deg); opacity: 0; } }
+@keyframes zrOpen { to { transform: rotate(-62deg); } }
+@keyframes zrDrop { to { transform: translateY(34px) rotate(-14deg); opacity: 0; } }
+@keyframes zrRise { from { opacity: 0; transform: scale(.2); } 55% { opacity: 1; transform: scale(1.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes zrPulse { from { opacity: .5; } to { opacity: 1; } }
+
+:root.lowfx .zi-tag { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8,12,28,0.6); }
+.z-im { display: inline-flex; vertical-align: -2px; color: var(--gold); }
+.zi-sun { fill: rgba(255,224,160,0.85); } :root.light .zi-sun { fill: rgba(255,236,190,0.95); }
+.zf-stars circle { fill: rgba(255,255,255,0.75); } :root.light .zf-stars { display: none; }
+.zi-free.clean .zr-glow { fill: rgba(246,196,83,0.42); }
