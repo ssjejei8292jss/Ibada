@@ -128,6 +128,18 @@ export function mergeDay(server, app, seen) {
   });
   return { day: out, diff };
 }
+// v3.8: удалить всё, что хранит сервер бота о пользователе (по просьбе — команда /forget или кнопка в приложении)
+async function forgetUser(env, uid) {
+  for (const t of ['days', 'cards', 'sent']) await db(env).prepare('DELETE FROM ' + t + ' WHERE uid = ?').bind(uid).run();
+  await db(env).prepare('DELETE FROM users WHERE id = ?').bind(uid).run();
+}
+async function apiForget(req, env) {
+  let body; try { body = await req.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const user = await verifyInitData(body.initData, env.BOT_TOKEN);
+  if (!user) return json({ ok: false, error: 'auth' }, 401);
+  await forgetUser(env, user.id);
+  return json({ ok: true });
+}
 async function apiSync(req, env) {
   let body; try { body = await req.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
   const user = await verifyInitData(body.initData, env.BOT_TOKEN);
@@ -200,6 +212,8 @@ async function onUpdate(env, up) {
   if (up.message) {
     const m = up.message, from = m.from || {}, text = String(m.text || '');
     if (m.chat.type !== 'private') return;
+    if (text.indexOf('/forget') === 0) { await forgetUser(env, from.id); await tg(env, 'sendMessage', { chat_id: m.chat.id, text: 'Готово: всё, что сервер бота хранил о вас, удалено. Напоминания остановлены. Чтобы включить их снова, откройте приложение.' }); return; }
+    if (text.indexOf('/privacy') === 0) { await tg(env, 'sendMessage', { chat_id: m.chat.id, text: 'Ибада хранит только то, без чего не работают напоминания: Telegram ID, часовой пояс, время намазов и ваши отметки. Ничего не продаём, рекламы нет.\n\nПодробно: ' + appUrl(env) + 'privacy.html\nУдалить данные бота: /forget' }); return; }
     if (!allowed(env, from.id)) { await tg(env, 'sendMessage', { chat_id: m.chat.id, text: 'Ибада пока в закрытом тестировании. Ин ша Аллах, скоро откроется для всех.' }); return; }
     await upsertUser(env, from.id, m.chat.id, from.first_name);
     const u = await getUser(env, from.id);
@@ -212,7 +226,7 @@ async function onUpdate(env, up) {
     } else if (text.indexOf('/today') === 0) {
       await sendToday(env, u);
     } else if (text.indexOf('/help') === 0 || text.indexOf('/') === 0 || text) {
-      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: 'Команды:\n/today — намазы сегодня\n/help — помощь\n\nОтмечайте намазы кнопками в напоминаниях или в приложении.', reply_markup: markup([appBtn(env, 'Открыть Ибаду')].filter((x) => x.length)) });
+      await tg(env, 'sendMessage', { chat_id: m.chat.id, text: 'Команды:\n/today — намазы сегодня\n/privacy — какие данные хранятся\n/forget — удалить мои данные\n/help — помощь\n\nОтмечайте намазы кнопками в напоминаниях или в приложении.', reply_markup: markup([appBtn(env, 'Открыть Ибаду')].filter((x) => x.length)) });
     }
     return;
   }
@@ -335,7 +349,7 @@ export async function tick(env, now) {
 async function setup(req, env) {
   const url = new URL(req.url), origin = url.origin, out = {};
   out.webhook = (await tg(env, 'setWebhook', { url: origin + '/tg', secret_token: await webhookSecret(env), allowed_updates: ['message', 'callback_query'], drop_pending_updates: false })).ok;
-  out.commands = (await tg(env, 'setMyCommands', { commands: [{ command: 'today', description: 'Намазы сегодня' }, { command: 'help', description: 'Помощь' }] })).ok;
+  out.commands = (await tg(env, 'setMyCommands', { commands: [{ command: 'today', description: 'Намазы сегодня' }, { command: 'privacy', description: 'Какие данные хранятся' }, { command: 'help', description: 'Помощь' }] })).ok;
   out.short = (await tg(env, 'setMyShortDescription', { short_description: 'Намазы, азкары и Коран — тихий спутник на каждый день. Напоминания и отметки в одно касание.' })).ok;
   out.description = (await tg(env, 'setMyDescription', { description: 'Ас-саляму алейкум! Ибада помогает держать постоянство в поклонении. Бот напоминает о намазах по времени вашего города и даёт отметить намаз прямо в чате. Напоминает об утренних и вечерних азкарах и азкарах перед сном, вечером подводит итог дня. Коран, азкары, план восполнения и цели — в приложении, кнопка «Ибада» внизу.' })).ok;
   if (env.APP_URL) out.menu = (await tg(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Ибада', web_app: { url: env.APP_URL } } })).ok;
@@ -356,6 +370,7 @@ export default {
       return new Response('ok');
     }
     if (req.method === 'POST' && url.pathname === '/api/sync') return apiSync(req, env);
+    if (req.method === 'POST' && url.pathname === '/api/forget') return apiForget(req, env);
     if (req.method === 'POST' && url.pathname === '/setup') {
       if (req.headers.get('x-setup-key') !== (await setupKey(env))) return new Response('forbidden', { status: 403 });
       return setup(req, env);

@@ -292,7 +292,7 @@
     const val = (x) => (x === 'qiyam' ? d.q : x === 'wudu' ? d.w : (d.s[x] ? 1 : 0));
     const sunna = keys.length ? keys.reduce((a, x) => a + Math.min(val(x) / plan[x], 1), 0) / keys.length : null;
     const azkar = lvl === 'start' ? null : ((azDone(d, 'morning') ? 1 : 0) + (azDone(d, 'evening') ? 1 : 0)) / 2;
-    const zikr = lvl === 'start' ? null : D.ZIKRS.reduce((a, z, i) => a + Math.min((d.z[i] || 0) / 100, 1), 0) / D.ZIKRS.length;
+    const zikr = lvl === 'start' ? null : D.ZIKRS.slice(0, 8).reduce((a, z, i) => a + Math.min((d.z[i] || 0) / 100, 1), 0) / 8;
     const parts = [[fard, 0.5], [sunna, 0.2], [azkar, 0.15], [zikr, 0.15]].filter((x) => x[0] !== null);
     const ws = parts.reduce((a, x) => a + x[1], 0);
     const plan2 = dayPlan(k);
@@ -336,7 +336,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.7.0';
+  const APP_VERSION = '3.8.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -406,12 +406,7 @@
   // «из 2 ракаатов», «из 21 ракаата», «из 5 раз»: после «из» — родительный падеж
   const ofN = (n, one, many) => (n % 10 === 1 && n % 100 !== 11 ? one : many);
   const goalOf = (id) => { if (id === 'wudu') return 5; const g = S.set.goals && S.set.goals[id], o = DGOAL[id].opts; return g > 0 ? Math.min(g, o[o.length - 1]) : DGOAL[id].def; };
-  // v3.2: зикры — каждый со своим количеством; для новичка — короткий набор
-  const ZG_PRE = {
-    start: ['Начало', { istighfar: 33, salawat: 10, tahlil: 33 }],
-    sunna: ['По сунне', { subhanbihamdi: 100, istighfar: 100, tahlil: 100, salawat: 10 }],
-    all: ['Все по 100', { istighfar: 100, salawat: 100, subhanbihamdi: 100, hawqala: 100, subhanallah: 100, alhamdulillah: 100, allahuakbar: 100, tahlil: 100 }]
-  };
+  // v3.2: зикры — каждый со своим количеством (v3.4: план задаёт сам человек, готовых наборов нет)
   const ZG_OPTS = [10, 33, 100, 300];
   // v3.4: план зикров задаёт сам человек; без плана у каждого зикра счёт до 100, а цель «Зикры» — 100 любых за день
   const zgOf = () => S.set.zg || {};
@@ -446,6 +441,7 @@
     zSal: { t: 'Салават', n: 'Абу Хурайры', x: 'Посланник Аллаха ﷺ сказал: «Кто благословит меня один раз, того Аллах благословит десять раз».', s: 'Муслим 408' },
     zHaw: { t: 'Сокровище Рая', n: 'Абу Мусы аль-Аш‘ари', x: 'Посланник Аллаха ﷺ сказал мне: «Не указать ли тебе на одно из сокровищ Рая?» Я сказал: «Конечно!» Он сказал: «Ля хауля ва ля куввата илля би-Ллях».', s: 'аль-Бухари 6384, Муслим 2704' },
     zAfter: { t: 'Тасбих после намаза', n: 'Абу Хурайры', x: 'Посланник Аллаха ﷺ сказал: «Кто после каждого намаза скажет „Субхана-Ллах“ тридцать три раза, „Аль-хамду ли-Ллях“ тридцать три раза и „Аллаху акбар“ тридцать три раза — это девяносто девять, — а сотым скажет: „Ля иляха илля-Ллаху вахдаху ля шарика лях, ляху-ль-мульку ва ляху-ль-хамду ва хува ‘аля кулли шай’ин кадир“, тому простятся его прегрешения, даже если их столько, сколько пены в море».', s: 'Муслим 597', more: ['zFour'] },
+    zTah100: { t: 'Сто раз в день', n: 'Абу Хурайры', x: 'Посланник Аллаха ﷺ сказал: «Кто скажет сто раз в день: „Ля иляха илля-Ллаху вахдаху ля шарика лях, ляху-ль-мульку ва ляху-ль-хамду ва хува ‘аля кулли шай’ин кадир“, — тому будет награда, как за освобождение десяти рабов, ему запишут сто добрых дел и сотрут сто плохих, и это будет ему защитой от шайтана в тот день до вечера. И никто не придёт с чем-то лучшим, кроме того, кто сделал больше».', s: 'аль-Бухари 6403, Муслим 2691' },
     zFour: { t: 'Самые любимые слова', n: 'Самуры ибн Джундуба', x: 'Посланник Аллаха ﷺ сказал: «Самые любимые Аллахом слова — четыре: „Субхана-Ллах“, „Аль-хамду ли-Ллях“, „Ля иляха илля-Ллах“ и „Аллаху акбар“. Неважно, с какого из них ты начнёшь».', s: 'Муслим 2137' },
     zHam: { t: 'Наполняет весы', n: 'Абу Малика аль-Аш‘ари', x: 'Посланник Аллаха ﷺ сказал: «Чистота — половина веры. „Аль-хамду ли-Ллях“ наполняет весы, а „Субхана-Ллах“ и „Аль-хамду ли-Ллях“ наполняют то, что между небесами и землёй».', s: 'Муслим 223', more: ['zAfter'] },
     zTah: { t: 'Лучший зикр', n: 'Джабира ибн Абдуллаха', x: 'Посланник Аллаха ﷺ сказал: «Лучший зикр — „Ля иляха илля-Ллах“, а лучшая мольба — „Аль-хамду ли-Ллях“».', s: 'ат-Тирмизи 3383, Ибн Маджа 3800 · аль-Альбани: хасан', more: ['zFour'] },
@@ -643,6 +639,14 @@
         const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('ibada:') === 0) out.push(k.slice(6)); } } catch (e) {} res(out);
       });
     },
+    // v3.8: удалить ключи (для «Удалить все данные»)
+    del(keys) {
+      return new Promise((res) => {
+        if (!keys.length) { res(true); return; }
+        if (this.cloud) { try { tg.CloudStorage.removeItems(keys, (err) => res(!err)); } catch (e) { res(false); } return; }
+        keys.forEach((k) => { try { localStorage.removeItem('ibada:' + k); } catch (e) {} }); res(true);
+      });
+    },
     set(key, val) {
       return new Promise((res) => {
         if (this.cloud) { try { tg.CloudStorage.setItem(key, val, (err, ok) => res(!err && ok !== false)); } catch (e) { res(false); } return; }
@@ -700,6 +704,7 @@
     return changed;
   }
   async function flush(fast) {
+    if (S.wiping) return;
     clearTimeout(saveTimer); firstDirty = 0;
     if (flushing) { try { await flushing; } catch (e) {} }
     const keys = Object.keys(dirty);
@@ -787,7 +792,7 @@
   const canBot = () => !!(BOT && inTelegram && tg.initData && S.set.lat != null);
   function botSoon(ms) { if (!canBot()) return; clearTimeout(bot.timer); bot.timer = setTimeout(botSync, ms == null ? 3000 : ms); }
   async function botSync() {
-    if (!canBot() || bot.busy) return;
+    if (!canBot() || bot.busy || S.wiping) return;
     bot.busy = true;
     const t = todayKey(), days = {}, t0 = Date.now();
     [addDays(t, -1), t].forEach((k) => { days[k] = dayPayload(k); });
@@ -831,7 +836,7 @@
     }
     return { tz: S.set.tz || (Intl.DateTimeFormat().resolvedOptions().timeZone || ''), days };
   }
-  function dayPayload(k) { const d = getDay(k); return { u: d.u || 0, t: d.t, f: d.f, s: d.s, q: d.q || 0, w: d.w || 0, am: azDone(d, 'morning'), ae: azDone(d, 'evening'), sl: slProgress(d).all, pc: planPc(k), z: (d.z || []).slice(0, 8), p: d.p || '' }; }
+  function dayPayload(k) { const d = getDay(k); return { u: d.u || 0, t: d.t, f: d.f, s: d.s, q: d.q || 0, w: d.w || 0, am: azDone(d, 'morning'), ae: azDone(d, 'evening'), sl: slProgress(d).all, pc: planPc(k), z: (d.z || []).slice(0, 16), p: d.p || '' }; }
   // в бота: привычки дня (джамаат сервер проверяет сам по своим отметкам), нафиль без джамаата, «только основа»
   function planPc(k) {
     const dp = dayPlan(k), jmH = dp.habits.find((x) => x.h.id === 'jm');
@@ -1400,7 +1405,7 @@
       out.push('<div class="between"><span class="small sub" style="font-size:13px;padding:0 4px">' + (which === 'morning' ? 'После Фаджра' : 'После Асра, до Магриба') + ' · <b class="num">' + doneN + ' из ' + list.length + '</b></span><button class="btn ghost sm" data-a="azAll">Отметить все</button></div>');
       list.forEach((a, i) => {
         const n = counts[i] || 0, done = n >= a.n;
-        out.push('<div class="card zk' + (done ? ' done' : '') + '"><div class="between" style="align-items:flex-start"><span class="col"><span style="font-size:15px;font-weight:800">' + a.title + '</span>' + (a.source ? '<span class="small sub">' + a.source + '</span>' : '') + '</span><span class="times">' + times(a.n) + '</span></div><p class="zk-ar" lang="ar">' + a.ar + '</p><p class="zk-ru">' + a.ru + '</p><button class="btn block ' + (done ? '' : 'gold') + '" data-a="az" data-v="' + i + '" style="' + (done ? 'background:var(--emerald-soft);color:var(--emerald-text)' : '') + '">' + (done ? I.check + 'Прочитано' : (a.n === 1 ? 'Прочитал' : 'Прочитал · <span class="num">' + n + ' из ' + a.n + '</span>')) + '</button></div>');
+        out.push('<div class="card zk' + (done ? ' done' : '') + '"><div class="between" style="align-items:flex-start"><span class="col"><span style="font-size:15px;font-weight:800">' + a.title + '</span>' + (a.source ? '<span class="small sub">' + a.source + '</span>' : '') + '</span><span class="times">' + times(a.n) + '</span></div><p class="zk-ar" lang="ar">' + a.ar + '</p>' + (a.tr ? '<p class="sl-tr">' + brText(a.tr) + '</p>' : '') + '<p class="zk-ru">' + a.ru + '</p>' + (a.hd ? (S.azHd === which + i ? '<div class="dua-hd"><span class="dua-hd-h">' + (/^Коран/.test(a.hsrc) && !/Дауд|Муслим|Бухари/.test(a.hsrc) ? 'Из Корана' : 'Хадис') + '</span><p>' + brText(a.hd) + '</p><p class="dua-src">' + sawH(a.hsrc) + '</p></div>' : '') + '<button class="z-hd az-hd" data-a="azHd" data-v="' + which + i + '" aria-expanded="' + (S.azHd === which + i) + '">' + I.book + (S.azHd === which + i ? 'Свернуть хадис' : 'Хадис о награде') + '</button>' : '') + '<button class="btn block ' + (done ? '' : 'gold') + '" data-a="az" data-v="' + i + '" style="' + (done ? 'background:var(--emerald-soft);color:var(--emerald-text)' : '') + '">' + (done ? I.check + 'Прочитано' : (a.n === 1 ? 'Прочитал' : 'Прочитал · <span class="num">' + n + ' из ' + a.n + '</span>')) + '</button></div>');
       });
     } else {
       D.DUAS.forEach((g, gi) => {
@@ -2048,7 +2053,7 @@
         if (d.s.duha) G.duha++;
         G.qiyam += d.q || 0;
         const zs = (d.z || []).reduce((a, b) => a + (b || 0), 0); G.zikr += zs;
-        if (D.ZIKRS.every((z, i2) => (d.z[i2] || 0) >= 100)) G.zikrAllDays++;
+        if (D.ZIKRS.slice(0, 8).every((z, i2) => (d.z[i2] || 0) >= 100)) G.zikrAllDays++;
         if (d.p === 'fast') {
           const h = hijri(k), wd = weekday(k);
           if (h.d >= 13 && h.d <= 15) { const hk = h.y + '-' + h.m; whiteMap[hk] = (whiteMap[hk] || 0) + 1; }
@@ -2964,6 +2969,7 @@
     }
     out.push(tb + '</div></section>');
     out.push('<div class="card pad more-sj"><span class="more-sj-t">Садака джария</span><span class="li-m" style="color:var(--text)">Приложение бесплатное и без рекламы. Поделитесь им с близкими — награда за каждого, кто будет пользоваться.</span>' + (SHARE_LINK ? '<button class="btn gold block" data-a="share">Поделиться</button>' : '') + '</div>');
+    out.push('<div class="wipe">' + (S.wipeAsk ? '<span class="small sub" style="text-align:center">Удалятся все отметки, цели, настройки и знаки — в облаке Telegram и на сервере бота. Вернуть их будет нельзя.</span><button class="btn block wipe-yes" data-a="wipeAll" data-v="yes">Удалить всё навсегда</button><button class="btn ghost block" data-a="wipeAll" data-v="no">Отмена</button>' : '<button class="btn ghost block wipe-btn" data-a="wipeAll">Удалить все данные</button>') + '<a class="small sub priv-link" href="privacy.html" target="_blank" rel="noopener">Конфиденциальность</a></div>');
     out.push('<div class="foot-note">Ибада · версия ' + APP_VERSION + ' · данные хранятся в ' + (store.cloud ? 'облаке Telegram' : 'этом браузере') + '</div>');
     return out.join('');
   }
@@ -3468,6 +3474,16 @@
     dayMode(v) { const k = viewKey(), d = ensureDay(k), wasExc = isExc(k); if (v === 'h') { excSet(k, true); delete d.mn; d.t = 'n'; } else { if (wasExc) excSet(k, false); if (v === 'm') { d.mn = 1; d.t = 'n'; } else { delete d.mn; d.t = v; } } if (k === todayKey()) S.set.retSeen = k; saveDay(k); S.sheet = null; haptic('select'); if (v === 'h' || wasExc) { dataVer++; timesChanged(); toast(v === 'h' ? 'Хорошо. Пока не нажмёте «Завершить», намазы не ждём, а ваш счёт дней сохранится' : 'Дни без намаза завершены'); } else { saveSettings(); render(); } },
     tabProgPath() { S.sheet = null; S.tab = 'progress'; if (gamOn()) S.prog.period = 'path'; render(); const sc = document.getElementById('scroll'); if (sc) sc.scrollTop = 0; },
     fem(v) { const on = v === '1'; S.set.fem = on; if (!on && isExc(todayKey())) excSet(todayKey(), false); S.sheet = null; dataVer++; haptic('select'); timesChanged(); },
+    azHd(v) { S.azHd = S.azHd === v ? '' : v; haptic('select'); render(); },
+    async wipeAll(v) {
+      if (v === 'no') { S.wipeAsk = false; render(); return; }
+      if (v !== 'yes') { S.wipeAsk = true; haptic('notify', 'warning'); render(); return; }
+      S.wipeAsk = false; S.wiping = true; toast('Удаляем…');
+      try { if (canBot()) await fetch(BOT + '/api/forget', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) }); } catch (e) {}
+      clearTimeout(saveTimer); Object.keys(dirty).forEach((k) => delete dirty[k]);
+      const ks = await store.keys(); await store.del(ks);
+      haptic('notify', 'success'); location.reload();
+    },
     pathInfo() { S.pathInfo = !S.pathInfo; haptic('select'); render(); },
     excEnd() { const k = todayKey(); excSet(k, false); dataVer++; haptic('select'); timesChanged(); toast('Дни без намаза завершены — с возвращением!'); },
     retKeep() { S.set.retSeen = todayKey(); saveSettings(); haptic('select'); render(); },
@@ -3480,7 +3496,6 @@
     qiblaGo() { S.sheet = { type: 'qibla' }; haptic('select'); if (S.set.lat != null && !S.compassOn) startCompass(); else render(); },
     zgSet(v) { const p = v.split(':'), id = p[0], n = +p[1]; const zg = Object.assign({}, zgOf()); if (!D.ZIKRS.some((z) => z.id === id)) return; if (n > 0) zg[id] = Math.min(zgMax, Math.round(n)); else delete zg[id]; const k = viewKey(), was = dayPlan(k).state; S.set.zg = zg; saveSettings(); haptic('select'); render(); planToast(k, was); },
     zgClear() { const k = viewKey(), was = dayPlan(k).state; S.set.zg = {}; saveSettings(); haptic('select'); toast('План очищен — у каждого зикра счёт до 100'); render(); planToast(k, was); },
-    zgPreset(v) { if (!ZG_PRE[v]) return; const k = viewKey(), was = dayPlan(k).state; S.set.zg = Object.assign({}, ZG_PRE[v][1]); saveSettings(); haptic('notify', 'success'); toast('Набор «' + ZG_PRE[v][0] + '» — поправьте под себя'); render(); planToast(k, was); },
     goalSet(v) { const p = v.split(':'), id = p[0], g = +p[1]; if (!DGOAL[id] || !(g > 0)) return; const k = viewKey(), was = dayPlan(k).state; S.set.goals = Object.assign({}, S.set.goals || {}, { [id]: g }); saveSettings(); haptic('select'); render(); planToast(k, was); },
     step(v) { const p = v.split(':'), key = p[0], delta = +p[1], cap = +p[2]; const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; const f = key === 'qiyam' ? 'q' : key === 'quran' ? 'ay' : 'w'; d[f] = clamp((d[f] || 0) + delta, 0, cap); saveDay(k); haptic('select'); render(); planToast(k, was); },
     sheet(v) { const ci = v.indexOf(':'); if (ci > 0) S.sheet = { type: v.slice(0, ci), id: v.slice(ci + 1) }; else S.sheet = { type: v }; if (v === 'city') { S.city = { q: '', results: [], loading: false, error: '' }; } render(); if (v === 'city') { const n = document.querySelector('[data-in="city"]'); if (n && !('ontouchstart' in window)) n.focus(); } },
