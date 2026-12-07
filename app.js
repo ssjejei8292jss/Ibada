@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.10.0';
+  const APP_VERSION = '3.11.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -446,6 +446,7 @@
     zFour: { t: 'Самые любимые слова', n: 'Самуры ибн Джундуба', x: 'Посланник Аллаха ﷺ сказал: «Самые любимые Аллахом слова — четыре: „Субхана-Ллах“, „Аль-хамду ли-Ллях“, „Ля иляха илля-Ллах“ и „Аллаху акбар“. Неважно, с какого из них ты начнёшь».', s: 'Муслим 2137' },
     zHam: { t: 'Наполняет весы', n: 'Абу Малика аль-Аш‘ари', x: 'Посланник Аллаха ﷺ сказал: «Чистота — половина веры. „Аль-хамду ли-Ллях“ наполняет весы, а „Субхана-Ллах“ и „Аль-хамду ли-Ллях“ наполняют то, что между небесами и землёй».', s: 'Муслим 223', more: ['zAfter'] },
     zTah: { t: 'Лучший зикр', n: 'Джабира ибн Абдуллаха', x: 'Посланник Аллаха ﷺ сказал: «Лучший зикр — „Ля иляха илля-Ллах“, а лучшая мольба — „Аль-хамду ли-Ллях“».', s: 'ат-Тирмизи 3383, Ибн Маджа 3800 · аль-Альбани: хасан', more: ['zFour'] },
+    zAzim: { t: 'Пальма в раю', n: 'Джабира ибн Абдуллаха', x: 'Пророк ﷺ сказал: «Кто скажет: „Субхана-Ллахи-ль-‘Азыми ва би-хамдихи“ (Пречист Аллах Великий, и хвала Ему), тому посадят пальму в раю».', s: 'ат-Тирмизи 3464 · аль-Альбани: достоверный' },
     zikr: { t: 'Субханаллахи ва бихамдихи', n: 'Абу Хурайры', x: 'Посланник Аллаха ﷺ сказал: «Тому, кто сто раз за день скажет: „Субхана-Ллахи ва би-хамдихи“ (Пречист Аллах и хвала Ему), простятся его прегрешения, даже если будет их столько, сколько пены в море».', s: 'аль-Бухари 6405, Муслим 2691' },
     wudu: { t: 'Дуа после омовения', n: 'Умара ибн аль-Хаттаба', x: 'Посланник Аллаха ﷺ сказал: «Если кто-нибудь из вас совершит омовение, тщательно его выполнив, а потом скажет: „Ашхаду ал-ля иляха илля-Ллаху вахдаху ля шарика лях, ва ашхаду анна Мухаммадан ‘абдуху ва расулюх“ (Свидетельствую, что нет бога, кроме Аллаха, Единственного, у Которого нет сотоварища, и свидетельствую, что Мухаммад — Его раб и Посланник), то для него непременно откроются восемь врат Рая, и он войдёт через любые из них, какие пожелает».', s: 'Муслим 234' },
     kahf: { t: 'Сура аль-Кахф в пятницу', n: 'Абу Саида аль-Худри', x: 'Пророк ﷺ сказал: «Для того, кто прочтёт суру „Пещера“ в пятницу, свет будет сиять между двумя пятницами».', s: 'аль-Хаким, аль-Байхаки', g: 'достоверным назвал аль-Альбани' },
@@ -866,7 +867,7 @@
       PRAYERS.forEach((p) => { if (sd.f[p.id]) d.f[p.id] = sd.f[p.id]; else delete d.f[p.id]; });
       SUNNA_KEYS.forEach((x) => { if ((sd.s || {})[x]) d.s[x] = 1; else delete d.s[x]; });
       d.q = sd.q || 0; d.w = sd.w || 0;
-      d.z = (sd.z || []).slice(0, 8);
+      d.z = (sd.z || []).slice(0, 16); // все зикры (раньше обрезалось до 8 — терялся полный тахлиль)
       d.p = sd.p || '';
     }
     if (sd.am && !azDone(d, 'morning')) d.am = D.AZKAR.morning.map((a) => a.n);
@@ -1549,11 +1550,12 @@
       const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0;
       out.push(zPlanCard(d));
       out.push('<div class="z-txt"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div>' + (z.hd && HD[z.hd] ? '<button class="z-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'Хадис о награде</button>' : '') + '</div>');
+      out.push(vZImg(z, c));
       out.push('<div class="tasbih" id="tasbih">' + beadsHtml(c) + '<button class="tap" data-a="tap" aria-label="Добавить один зикр"><span class="tap-count num" id="tapCount">' + c + '</span><span class="small" id="tapGoal" style="font-weight:700;color:' + (c >= zT(S.zSel) ? 'var(--gold)' : 'var(--sub)') + '">' + (c >= zT(S.zSel) ? 'цель выполнена' : 'из ' + zT(S.zSel)) + '</span></button></div>');
       out.push('<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="tapUndo">Отменить</button><button class="btn ghost sm" data-a="tapReset">Сбросить</button></div>');
       // карточки зикров — выбор и счёт; зикры из плана — первыми
       const zg = zgOf(), order = D.ZIKRS.map((x, i) => i).sort((a, b) => ((zg[D.ZIKRS[b].id] ? 1 : 0) - (zg[D.ZIKRS[a].id] ? 1 : 0)) || a - b);
-      out.push('<div class="eyebrow" style="margin-top:4px">' + (Object.keys(zg).length ? 'Зикры · сначала из плана' : 'Зикры') + '</div><div class="z-grid">' + order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i), ok = n >= t, inP = !!zg[x.id]; return '<button class="z-cell' + (i === S.zSel ? ' on' : '') + '" data-a="zSel" data-v="' + i + '" aria-pressed="' + (i === S.zSel) + '"><span style="font-size:13px;font-weight:700;line-height:1.3">' + x.short + '</span><span class="num" style="font-size:13px"><b id="zc' + i + '" style="color:' + (ok ? 'var(--emerald-text)' : 'var(--text)') + '">' + n + '</b><span class="sub"> / ' + t + '</span>' + (inP ? '<span class="zp-tag">план</span>' : '') + '</span><span class="bar"><span id="zb' + i + '" style="width:' + Math.min(100, n / t * 100) + '%;background:' + (ok ? 'var(--emerald)' : 'var(--gold)') + '"></span></span></button>'; }).join('') + '</div>');
+      out.push('<div class="eyebrow" style="margin-top:4px">' + (Object.keys(zg).length ? 'Зикры · сначала из плана' : 'Зикры') + '</div><div class="z-grid">' + order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i), ok = n >= t, inP = !!zg[x.id]; return '<button class="z-cell' + (i === S.zSel ? ' on' : '') + '" data-a="zSel" data-v="' + i + '" aria-pressed="' + (i === S.zSel) + '"><span style="font-size:13px;font-weight:700;line-height:1.3">' + x.short + (ZI[x.id] ? ' <span class="z-im" title="Есть образ награды">' + ZI_GLYPH[ZI[x.id]] + '</span>' : '') + '</span><span class="num" style="font-size:13px"><b id="zc' + i + '" style="color:' + (ok ? 'var(--emerald-text)' : 'var(--text)') + '">' + n + '</b><span class="sub"> / ' + t + '</span>' + (inP ? '<span class="zp-tag">план</span>' : '') + '</span><span class="bar"><span id="zb' + i + '" style="width:' + Math.min(100, n / t * 100) + '%;background:' + (ok ? 'var(--emerald)' : 'var(--gold)') + '"></span></span></button>'; }).join('') + '</div>');
     } else if (S.zView === 'learn') {
       out.push(vLearn());
     } else if (S.zView === 'azkar') {
@@ -1578,6 +1580,108 @@
       });
     }
     return out.join('');
+  }
+  /* ===== v3.11: образы награды за зикр =====
+     Пальмы — «Субхана-Ллахи-ль-‘Азыми ва би-хамдихи»: за каждое — пальма в раю (ат-Тирмизи 3464).
+     Пена — «Субхана-Ллахи ва би-хамдихи» сто раз за день: грехи прощаются, даже если их как пены морской (аль-Бухари 6405).
+     Оковы — полный тахлиль сто раз за день: как освобождение десяти рабов (аль-Бухари 6403, Муслим 2691).
+     Это образы, а не картина рая: какой будет награда, знает только Аллах. */
+  const ZI = { azim: 'palm', subhanbihamdi: 'foam', tahlilFull: 'free' };
+  const ZI_GLYPH = { // значки в сетке зикров
+    palm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-2-3-6-4-9-2 3 0 6 1 8 3-3-1-6 0-8 3 3-2 6-2 8-2v11h2V11c2 0 5 0 8 2-2-3-5-4-8-3 2-2 5-3 8-3-3-2-7-1-9 2z"/></svg>',
+    foam: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 15c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0"/><circle cx="7" cy="8" r="1.6"/><circle cx="12.5" cy="6" r="2"/><circle cx="17" cy="9" r="1.3"/></svg>',
+    free: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 7a4 4 0 0 1 6 0M15 7l2 3M9 7 7 10"/><circle cx="12" cy="15" r="5"/><path d="M12 3v1"/></svg>'
+  };
+  // места для сегодняшних пальм: четыре ряда (ближние крупнее), порядок посадки — вразброс; дальше — у горизонта
+  const ZI_SLOTS = (() => {
+    const rows = [[99, 0.34, 12], [111, 0.46, 11], [126, 0.62, 9], [147, 0.86, 7]], out = [], r = lrnRng(31);
+    rows.forEach((w, ri) => { for (let i = 0; i < w[2]; i++) { const step = 344 / w[2]; out.push({ x: 8 + step * (i + 0.5) + (r() - 0.5) * step * 0.5, y: w[0] + (r() - 0.5) * 3, s: w[1] * (0.92 + r() * 0.16), r: ri }); } });
+    return out;
+  })();
+  const ZI_ORDER = (() => { const r = lrnRng(3464), a = ZI_SLOTS.map((x, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; })();
+  const ZI_FAR = (() => { const r = lrnRng(3465), out = []; for (let i = 0; i < 64; i++) out.push({ x: 4 + r() * 352, y: 92 + r() * 6, s: 0.17 + r() * 0.08 }); return out; })();
+  // пена — шапками по гребням волн: 20 шапок по 5 пузырьков
+  const ZI_FOAM = (() => { const r = lrnRng(6405), out = [], crests = [[71, 4, 0.8], [89, 5, 1], [108, 5, 1.2], [128, 6, 1.45]];
+    crests.forEach((c) => { for (let k = 0; k < c[1]; k++) { const cx = 14 + (k + 0.5) * (332 / c[1]) + (r() - 0.5) * 30, cy = c[0] + (r() - 0.5) * 4;
+      for (let j = 0; j < 5; j++) out.push({ x: cx + (j - 2) * 4.2 * c[2] + (r() - 0.5) * 2, y: cy - Math.abs(j - 2) * -0.8 * c[2] + (r() - 0.5) * 2.4 - (j === 2 ? 1.5 * c[2] : 0), r: (1.7 + r() * 1.5) * c[2] }); } });
+    return out.slice(0, 100); })();
+  const ziPalm = (cls) => '<g class="zp-in' + (cls ? ' ' + cls : '') + '"><path class="zp-tr" d="M0 0C2-18 4-36 1-54"/><path class="zp-rg" d="M0 0C2-18 4-36 1-54"/>' +
+    '<g class="zp-fr"><path class="zp-l2" d="M1-54C-8-62-22-60-30-47-20-54-10-55 1-54z"/><path class="zp-l2" d="M1-54C10-62 24-60 31-46 21-54 11-55 1-54z"/>' +
+    '<path class="zp-l1" d="M1-54C-6-66-18-70-27-66-16-63-8-60 1-54z"/><path class="zp-l1" d="M1-54C8-66 20-70 29-65 18-63 10-60 1-54z"/><path class="zp-l1" d="M1-54C-1-64 3-72 9-75 6-68 4-61 1-54z"/>' +
+    '<path class="zp-l2" d="M1-54C-4-60-12-57-16-48-10-52-5-54 1-54z"/><path class="zp-l2" d="M1-54C6-60 14-57 18-48 12-52 7-54 1-54z"/>' +
+    '<circle class="zp-d" cx="-1.5" cy="-50" r="2.2"/><circle class="zp-d" cx="3" cy="-49.5" r="2.2"/><circle class="zp-d" cx="0.8" cy="-46.5" r="2.2"/><circle class="zp-d" cx="4.6" cy="-46" r="1.8"/></g></g>';
+  const ZI_N = () => ZI_SLOTS.length;
+  // пальма №i за сегодня: сначала — передние ряды вразброс, потом — у горизонта
+  function ziSlot(i, grow) {
+    if (i < ZI_N()) { const p = ZI_SLOTS[ZI_ORDER[i]]; return '<g class="zp" data-y="' + p.y.toFixed(1) + '" transform="translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ') scale(' + p.s.toFixed(3) + ')">' + ziPalm(grow ? 'grow' : '') + '</g>'; }
+    const p = ZI_FAR[(i - ZI_N()) % ZI_FAR.length]; return '<g class="zp zp-new" data-y="' + p.y.toFixed(1) + '" transform="translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ') scale(' + p.s.toFixed(3) + ')">' + ziPalm(grow ? 'grow' : '') + '</g>';
+  }
+  const ZI_MAX = () => ZI_N() + ZI_FAR.length; // сколько пальм за день видно на картинке; дальше — пальмы вспыхивают
+  function ziTotal(id) { const zi = D.ZIKRS.findIndex((z) => z.id === id); let n = 0; Object.keys(S.days).forEach((k) => { n += ((S.days[k].z || [])[zi] || 0); }); return n; }
+  function ziCap(kind, c) {
+    const nf = (n) => n.toLocaleString('ru-RU');
+    if (kind === 'palm') { const t = ziTotal('azim'); return c ? '<span>Сегодня: <b class="num">' + nf(c) + '</b> ' + plural(c, 'пальма', 'пальмы', 'пальм') + '</span><span>Всего: <b class="num">' + nf(t) + '</b></span>' : '<span>Каждое — пальма в раю' + (t ? ' · всего: <b class="num">' + nf(t) + '</b>' : '') + '</span>'; }
+    if (kind === 'foam') return c >= 100 ? '<span class="zi-ok">Прощены грехи, даже если их как пены морской</span>' : '<span>Пены осталось: <b class="num">' + (100 - c) + '</b> из 100</span><span>за день</span>';
+    const fr = Math.min(10, Math.floor(c / 10));
+    return c >= 100 ? '<span class="zi-ok">Как освобождение десяти рабов · +100 добрых дел, −100 плохих · защита от шайтана до вечера</span>' : '<span>Освобождено: <b class="num">' + fr + '</b> из 10</span><span>следующий — через <b class="num">' + (10 - (c % 10)) + '</b></span>';
+  }
+  function vZImg(z, c) {
+    const kind = ZI[z.id]; if (!kind) return '';
+    let svg = '<svg class="zi-svg" viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+      '<linearGradient id="ziSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="zi-s1"/><stop offset="1" class="zi-s2"/></linearGradient>' +
+      '<radialGradient id="ziSun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" class="zi-sun0"/><stop offset="1" class="zi-sun1"/></radialGradient></defs>' +
+      '<rect width="360" height="150" fill="url(#ziSky)"/>';
+    if (kind === 'palm') {
+      const before = Math.max(0, ziTotal('azim') - c), far = Math.min(40, before), r = lrnRng(777);
+      svg += '<circle cx="262" cy="92" r="78" fill="url(#ziSun)"/><circle class="zi-sun" cx="262" cy="90" r="13"/><path class="zi-h2" d="M0 96C60 86 120 89 190 93S310 86 360 91V150H0z"/>';
+      for (let i = 0; i < far; i++) svg += '<g class="zp-far" transform="translate(' + (4 + r() * 352).toFixed(1) + ' ' + (91 + r() * 5).toFixed(1) + ') scale(' + (0.15 + r() * 0.07).toFixed(3) + ')">' + ziPalm('') + '</g>';
+      svg += '<path class="zi-h1" d="M0 108C80 100 160 103 240 107S330 101 360 103V150H0z"/><path class="zi-river" d="M-10 152C60 140 120 134 200 130S300 123 370 121"/>';
+      const n = Math.min(c, ZI_MAX()), list = Array.from({ length: n }, (_, i) => i).map((i) => ({ i, y: i < ZI_N() ? ZI_SLOTS[ZI_ORDER[i]].y : ZI_FAR[(i - ZI_N()) % ZI_FAR.length].y }));
+      list.sort((a, b) => a.y - b.y);
+      svg += '<g class="zp-today">' + list.map((x) => ziSlot(x.i, false)).join('') + '</g>';
+    } else if (kind === 'foam') {
+      svg += '<circle cx="292" cy="32" r="46" fill="url(#ziSun)"/><path class="zi-moon" d="M300 18a14 14 0 1 0 6 26 11 11 0 1 1-6-26z"/>' +
+        '<g class="zf-stars"><circle cx="40" cy="22" r=".9"/><circle cx="96" cy="40" r=".7"/><circle cx="150" cy="16" r="1"/><circle cx="208" cy="34" r=".7"/><circle cx="250" cy="12" r=".8"/><circle cx="340" cy="54" r=".7"/></g>' +
+        '<g class="zf-shine"><rect x="272" y="76" width="40" height="1.6" rx=".8"/><rect x="262" y="88" width="58" height="1.6" rx=".8"/><rect x="278" y="100" width="30" height="1.6" rx=".8"/><rect x="258" y="114" width="64" height="1.6" rx=".8"/><rect x="274" y="128" width="36" height="1.6" rx=".8"/><rect x="266" y="140" width="50" height="1.6" rx=".8"/></g>' +
+        ['zf-w1', 'zf-w2', 'zf-w3', 'zf-w4'].map((cl, i) => { const y = 70 + i * 19.5; return '<path class="zf-w ' + cl + '" d="M-60 ' + y + 'q15 -6 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0V150H-60z"/>'; }).join('') +
+        '<g class="zf-foam">' + ZI_FOAM.map((b, i) => '<circle class="zf-b' + (i < c ? ' gone' : '') + '" cx="' + b.x.toFixed(1) + '" cy="' + b.y.toFixed(1) + '" r="' + b.r.toFixed(1) + '"/>').join('') + '</g>';
+    } else {
+      const fr = Math.min(10, Math.floor(c / 10));
+      svg += '<circle cx="180" cy="150" r="120" fill="url(#ziSun)"/><rect class="zr-beam" x="10" y="16" width="340" height="5" rx="2.5"/><path class="zr-ground" d="M0 136C90 132 270 132 360 136V150H0z"/>';
+      for (let i = 0; i < 10; i++) { const x = 27 + i * 34;
+        svg += '<g class="zr' + (i < fr ? ' open done' : '') + '" data-i="' + i + '" transform="translate(' + x + ' 0)"><circle class="zr-bolt" cx="0" cy="21" r="2.6"/>' +
+          '<g class="zr-chain"><ellipse cx="0" cy="31" rx="3.2" ry="6"/><ellipse cx="0" cy="43" rx="3.2" ry="6"/><ellipse cx="0" cy="55" rx="3.2" ry="6"/><ellipse cx="0" cy="67" rx="3.2" ry="6"/></g>' +
+          '<g class="zr-cuff"><path class="zr-a" d="M0 74a10 10 0 0 0 0 20"/><path class="zr-b" d="M0 74a10 10 0 0 1 0 20"/></g>' +
+          '<g class="zr-star"><circle cx="0" cy="84" r="13" class="zr-glow"/><path class="zr-st" d="M0 75l2.4 6.6 6.6 2.4-6.6 2.4L0 93l-2.4-6.6L-9 84l6.6-2.4z"/></g></g>'; }
+    }
+    svg += '</svg>';
+    return '<div class="zi zi-' + kind + ((kind === 'foam' || kind === 'free') && c >= 100 ? ' clean' : '') + '" id="zImg" data-k="' + kind + '"><div class="zi-stage">' + svg +
+      '<button class="zi-tag" data-a="ziInfo" aria-expanded="' + !!S.ziInfo + '" aria-label="Что это за картинка">образ <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></div>' +
+      (S.ziInfo ? '<div class="zi-note">Это лишь образ, а не картина рая: какой будет награда, знает только Аллах. Само обещание — в хадисе («Хадис о награде»).</div>' : '') +
+      '<div class="zi-cap" id="zImgCap">' + ziCap(kind, c) + '</div></div>';
+  }
+  // один зикр — один шаг образа, без полной перерисовки (чтобы анимация не сбивалась)
+  function zImgStep(c) {
+    const box = $('#zImg'); if (!box) return;
+    const kind = box.getAttribute('data-k'), svg = box.querySelector('svg');
+    if (kind === 'palm') {
+      const g = svg.querySelector('.zp-today');
+      if (c <= ZI_MAX()) {
+        const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = ziSlot(c - 1, true);
+        const node = tmp.firstChild, y = +node.getAttribute('data-y');
+        g.insertBefore(node, [...g.children].find((x) => +x.getAttribute('data-y') > y) || null);
+      } else { // на картинке больше не помещается — пальмы вспыхивают по очереди
+        const all = g.querySelectorAll('.zp'), p = all[(c * 7) % all.length];
+        if (p) { p.classList.remove('shine'); void p.getBBox(); p.classList.add('shine'); }
+      }
+    } else if (kind === 'foam') {
+      const b = svg.querySelectorAll('.zf-b')[c - 1]; if (b) b.classList.add('pop');
+      if (c === 100) box.classList.add('clean');
+    } else if (kind === 'free') {
+      if (c % 10 === 0 && c <= 100) { const r = svg.querySelector('.zr[data-i="' + (c / 10 - 1) + '"]'); if (r) r.classList.add('open'); }
+      if (c === 100) box.classList.add('clean');
+    }
+    const cap = $('#zImgCap'); if (cap) cap.innerHTML = ziCap(kind, c);
   }
   function beadsHtml(c) {
     const lit = Math.round((Math.min(c, zT(S.zSel)) / zT(S.zSel)) * 33);
@@ -3878,6 +3982,7 @@
     setTheme(v) { S.set.theme = v; saveSettings(); S.sheet = null; render(); },
     backToday() { S.viewKey = null; render(); $('#scroll').scrollTop = 0; },
     zView(v) { S.zView = v; render(); },
+    ziInfo() { S.ziInfo = !S.ziInfo; render(); },
     zgOpen(v) { S.zgOpen = S.zgOpen === v ? '' : v; haptic('select'); render(); },
     plOpen(v) { S.plOpen = S.plOpen === v ? '' : v; haptic('select'); render(); },
     plTry() { S.plTry = !S.plTry; haptic('select'); render(); },
@@ -3895,7 +4000,9 @@
       const zc = $('#zc' + S.zSel); if (zc) { zc.textContent = c; zc.style.color = c >= zT(S.zSel) ? 'var(--emerald-text)' : 'var(--text)'; }
       const zb = $('#zb' + S.zSel); if (zb) zb.style.width = Math.min(100, c / zT(S.zSel) * 100) + '%';
       const zt = $('#zTotal'); if (zt) zt.textContent = d.z.reduce((a, b) => a + b, 0);
-      if (c === zT(S.zSel)) render();
+      zImgStep(c);
+      // у образа на цели — дать анимации доиграть, потом перерисовать
+      if (c === zT(S.zSel)) { if ($('#zImg')) { clearTimeout(S.ziT); S.ziT = setTimeout(() => { if (S.tab === 'zikr' && S.zView === 'tasbih') render(); }, 1400); } else render(); }
     },
     tapUndo() { const k = viewKey(), d = ensureDay(k), u = S.zUndo; if (u && u.k === k && u.i === S.zSel && !(d.z[S.zSel] || 0)) { d.z[S.zSel] = u.c; S.zUndo = null; toast('Счёт возвращён: ' + u.c); } else d.z[S.zSel] = Math.max(0, (d.z[S.zSel] || 0) - 1); saveDay(k); render(); },
     tapReset() { const k = viewKey(), d = ensureDay(k), c = d.z[S.zSel] || 0; if (!c) return; S.zUndo = { k, i: S.zSel, c }; d.z[S.zSel] = 0; saveDay(k); render(); toast('Сброшено. «Отменить» вернёт ' + c); },
