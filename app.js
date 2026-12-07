@@ -1004,8 +1004,8 @@
       '<path d="M176 64a26 26 0 1 0 20 42 21 21 0 1 1-20-42z" fill="#F2D38E"/>' +
       '<g fill="#070B16"><path d="M0 248V214h44v34z"/><path d="M58 248v-58h6v-10l4-8 4 8v10h6v58z"/><path d="M86 248v-30c0-26 24-40 54-48 30 8 54 22 54 48v30z"/><path d="M136 170v-14l4-6 4 6v14z"/><path d="M202 248v-58h6v-10l4-8 4 8v10h6v58z"/><path d="M236 248V220h44v28z"/></g></svg></div>' +
       '<div style="text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center"><h1 class="h1" style="font-size:48px">Ибада</h1><p class="sub" style="margin:0;font-size:15px;line-height:1.5;max-width:320px">Время намазов, Коран, азкары и тасбих — и честный учёт вашего поклонения</p></div>' +
-      // v3.10: вопрос «брат или сестра» — сестре сразу включается женский режим («Без намаза» в дни хайда и нифаса)
-      '<div class="col" style="gap:8px;margin-top:4px"><div class="eyebrow" style="padding:0">Кто вы?</div><div class="seg onb-who" role="group" aria-label="Кто вы">' + [['0', 'Брат'], ['1', 'Сестра']].map((x) => '<button class="' + (S.onbWho === x[0] ? 'on' : '') + '" data-a="onbWho" data-v="' + x[0] + '" aria-pressed="' + (S.onbWho === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
+      // v3.10: вопрос о поле — женщине сразу включается женский режим («Без намаза» в дни хайда и нифаса)
+      '<div class="col" style="gap:8px;margin-top:4px"><div class="eyebrow" style="padding:0">Пол</div><div class="seg onb-who" role="group" aria-label="Пол">' + [['0', 'Мужчина'], ['1', 'Женщина']].map((x) => '<button class="' + (S.onbWho === x[0] ? 'on' : '') + '" data-a="onbWho" data-v="' + x[0] + '" aria-pressed="' + (S.onbWho === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
       (S.onbWho === '1' ? '<div class="small sub onb-fem">' + I.check + '<span>Включим женский режим: в дни месячных и после родов отметьте «Без намаза» — счёт дней не прервётся.</span></div>' : '') + '</div>' +
       '<div class="col" style="gap:4px;margin-top:6px"><div class="eyebrow" style="padding:0">Ваши цели на день</div><div class="small sub" style="line-height:1.5">Что вы хотите делать каждый день? Начните с малого — постоянное лучше большого.</div></div>' +
       '<div class="card list onb-list"><div class="li onb-r on" aria-disabled="true"><span class="li-c"><span class="li-t">Пять фардов</span><span class="li-m">Основа — всегда</span></span><span class="radio">' + I.checkSm + '</span></div>' +
@@ -1498,10 +1498,10 @@
       : sh.res === 'bad' ? '<div class="ln-fb bad"><span><b>Правильно так:</b> ' + esc(ex.k === 'mean' ? p.ru : ex.k === 'order' ? u.ph.map((x) => x.tr).join(' ') : p.tr) + '<br><span class="small">Задание вернётся в конце урока.</span></span></div>' : '';
     return '<div class="ln">' + bar + body + fb + (sh.res ? '<button class="btn gold block ln-cta" data-a="lrnNext">Дальше</button>' : '<button class="btn gold block ln-cta" data-a="lrnCheck"' + (can ? '' : ' disabled') + '>Проверить</button>') + '</div>';
   }
-  /* ===== v3.10: задание дня, особые дни года, сад =====
+  /* ===== v3.10: задание дня, особые дни года =====
      Задание дня — одно маленькое дело с хадисом; зикры и урок отмечаются сами, остальное — галочкой.
      Особые дни — по дате хиджры: десять дней зуль-хиджжа, Рамадан, последние десять ночей, Ашура.
-     Сад — образ дней по плану: каждые пять дней вырастает дерево. Награду знает только Аллах. */
+     (Сад за дни по плану убран: пальмы — образ награды за зикр, это отдельная функция.) */
   function dailyTask(k) {
     if (isFriday(k)) return D.DAILY_FRI;
     const p = parseKey(k), n = Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 864e5), L = D.DAILY.length;
@@ -1532,31 +1532,6 @@
     const se = seasonOf(k); if (!se) return '';
     const X = D.SEASONS[se.id], dots = se.of === 10 ? '<span class="ss-dots" aria-hidden="true">' + Array.from({ length: 10 }, (_, i) => '<i class="' + (i < se.n - (se.id === 'last' ? 0 : 1) ? 'on' : i === se.n - (se.id === 'last' ? 0 : 1) ? 'now' : '') + '"></i>').join('') + '</span>' : '<span class="bar ss-bar"><span style="width:' + Math.round(se.n / 30 * 100) + '%"></span></span>';
     return '<button class="card ss-card ss-' + se.id + '" data-a="sheet" data-v="season"><span class="ss-glow" aria-hidden="true"></span><span class="ss-eb">' + X.eb + '</span><span class="ss-t">' + X.t + '</span><span class="ss-info">' + se.info + '</span>' + dots + '<span class="ss-more">Что делать в эти дни' + I.chev + '</span></button>';
-  }
-  // сад: 12 мест, каждое дерево растёт пять дней (росток → саженец → куст → дерево → пальма с финиками)
-  const GD_PER = 5, GD_N = 12;
-  function plantSvg(lv, x, y, sc) {
-    const g = '<g transform="translate(' + x + ' ' + y + ') scale(' + sc + ')">', e = '</g>';
-    if (lv <= 0) return g + '<ellipse cx="0" cy="0" rx="7" ry="2.4" class="gd-soil"/>' + e;
-    if (lv === 1) return g + '<ellipse cx="0" cy="0" rx="7" ry="2.4" class="gd-soil"/><path d="M0 0v-7" class="gd-stem"/><path d="M0-6c-4-1-6-4-6-6 3 0 6 2 6 6zM0-7c3-2 6-2 7-1-1 3-4 3-7 1z" class="gd-leaf"/>' + e;
-    if (lv === 2) return g + '<ellipse cx="0" cy="0" rx="8" ry="2.6" class="gd-soil"/><path d="M0 0v-15" class="gd-stem"/><path d="M0-8c-5 0-8-3-8-6 4 0 8 2 8 6zM0-11c4-2 8-2 9 0-2 3-6 3-9 0zM0-15c-3-2-4-5-3-7 3 1 4 4 3 7z" class="gd-leaf"/>' + e;
-    if (lv === 3) return g + '<ellipse cx="0" cy="0" rx="10" ry="3" class="gd-soil"/><path d="M0 0v-10" class="gd-trunk"/><circle cx="-5" cy="-14" r="7" class="gd-can2"/><circle cx="5" cy="-15" r="7" class="gd-can2"/><circle cx="0" cy="-20" r="8" class="gd-can"/>' + e;
-    if (lv === 4) return g + '<ellipse cx="0" cy="0" rx="11" ry="3" class="gd-soil"/><path d="M0 0v-18" class="gd-trunk"/><circle cx="-7" cy="-22" r="9" class="gd-can2"/><circle cx="7" cy="-23" r="9" class="gd-can2"/><circle cx="0" cy="-30" r="11" class="gd-can"/>' + e;
-    return g + '<ellipse cx="0" cy="0" rx="11" ry="3" class="gd-soil"/><path d="M0 0c1-12 2-24 0-36" class="gd-trunk palm"/>' +
-      '<path d="M0-36c-6-3-14-2-19 4 6-1 13-2 19-4zM0-36c6-3 14-2 19 4-6-1-13-2-19-4zM0-36c-3-6-10-9-16-8 5 2 11 5 16 8zM0-36c3-6 10-9 16-8-5 2-11 5-16 8zM0-36c0-5 2-9 6-11-2 4-4 7-6 11z" class="gd-frond"/>' +
-      '<circle cx="-3" cy="-32" r="2" class="gd-date"/><circle cx="2" cy="-31" r="2" class="gd-date"/><circle cx="-0.5" cy="-29" r="2" class="gd-date"/>' + e;
-  }
-  function vGarden(G) {
-    const D0 = G.fullDays, gi = Math.floor(D0 / (GD_PER * GD_N)), m = D0 - gi * GD_PER * GD_N, grown = Math.floor(D0 / GD_PER), left = GD_PER - (D0 % GD_PER);
-    const lv = (i) => clamp(m - i * GD_PER, 0, GD_PER);
-    // задний ряд — места 6…11 (меньше и выше), передний — 0…5
-    const back = [], front = [];
-    for (let i = 0; i < 6; i++) front.push(plantSvg(lv(i), 30 + i * 56, 112, 1.3));
-    for (let i = 0; i < 6; i++) back.push(plantSvg(lv(6 + i), 56 + i * 52, 76, 0.9));
-    const svg = '<svg class="gd-svg" viewBox="0 0 340 124" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' +
-      '<path d="M0 70C60 56 120 60 180 64S300 58 340 62V124H0z" class="gd-hill2"/><path d="M0 96C70 84 150 88 220 92S310 88 340 90V124H0z" class="gd-hill"/>' + back.join('') + front.join('') + '</svg>';
-    return '<div class="card gd-card"><div class="col" style="gap:2px;padding:14px 16px 0"><span class="eyebrow" style="padding:0">Сад' + (gi ? ' · ' + (gi + 1) + '-й' : '') + '</span><span class="gd-t">' + (grown ? 'Выросло ' + grown + ' ' + plural(grown, 'пальма', 'пальмы', 'пальм') : 'Первая пальма растёт') + '</span><span class="small sub">' + (grown ? 'Следующая — через ' : 'Вырастет через ') + '<b class="num">' + left + ' ' + plural(left, 'день', 'дня', 'дней') + '</b> по плану</span></div>' + svg +
-      '<p class="gd-cap">Сад — лишь образ ваших дней по плану: каждые пять дней вырастает пальма. А настоящий сад сажают зикром: «Кто скажет „Субхана-Ллахи-ль-‘Азым ва би-хамдихи“, тому посадят пальму в раю». <span class="sub">ат-Тирмизи 3464, аль-Альбани: достоверный</span></p></div>';
   }
   const CEL_WORDS = [
     ['«Самые любимые Аллаху дела — те, что совершаются постоянно, даже если их немного».', 'аль-Бухари 6464'],
@@ -2372,7 +2347,6 @@
       '<span class="bar" style="height:6px"><span style="width:' + Math.round(frac * 100) + '%"></span></span>' +
       '<span class="small sub" style="line-height:1.5">' + (st.next ? 'До ' + (st.stage + 1) + '-й ступени — ' + toNext + ' ' + plural(toNext, 'день', 'дня', 'дней') + '. ' : 'Все ступени пройдены, машаАллах. ') + '</span>' + (S.pathInfo ? '<span class="gm-rules">Ступени растут от дней по плану: пять фардов и все цели (в тяжёлый день — только основа). Пропуск не отнимает пройденного.</span>' : '') +
       '<span class="gm-hadith">«Самые любимые Аллаху дела — те, что совершаются постоянно, даже если их немного». <span class="sub">Аль-Бухари 6464, Муслим 783</span></span></div>');
-    out.push(vGarden(G));
     out.push(vGoalCard(false));
     const past = (S.gam.goals || []).slice(-4).reverse();
     if (past.length) out.push('<div class="card list">' + past.map((x) => { const def = GOALS.find((g) => g.id === x.id); return '<div class="x-row"><span style="width:28px;flex:none;color:' + (x.done ? 'var(--emerald-text)' : 'var(--muted)') + '">' + (x.done ? I.check : I.minus) + '</span><span class="col grow"><span style="font-size:15px;font-weight:700">' + (def ? def.t : x.id) + '</span><span class="small sub">неделя с ' + fmtDate(x.wk) + '</span></span><span class="small num" style="font-weight:800">' + x.got + ' / ' + x.target + '</span></div>'; }).join('') + '</div>');

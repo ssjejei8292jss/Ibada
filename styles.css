@@ -1234,7 +1234,7 @@ b, strong { font-weight: 800; }
 .ln-bank.col .ln-tile.used { display: none; }
 .ln-u .qring-l svg { width: 22px; height: 22px; color: var(--emerald); }
 
-/* ===== v3.10: задание дня, особые дни года, сад ===== */
+/* ===== v3.10: задание дня, особые дни года ===== */
 .tk-row .tk-i { color: var(--gold); cursor: default; }
 .tk-row .tk-i svg { width: 20px; height: 20px; }
 .tk-row.done .tk-i { color: var(--emerald-text); }
@@ -1271,49 +1271,6 @@ b, strong { font-weight: 800; }
 .ss-n { flex: none; width: 28px; color: var(--gold); display: flex; }
 .ss-n svg { width: 18px; height: 18px; }
 
-.gd-card { overflow: hidden; padding: 0; }
-.gd-t { font-family: var(--round); font-size: 22px; font-weight: 800; line-height: 1.15; }
-.gd-svg { display: block; width: 100%; height: auto; margin-top: 4px; }
-.gd-hill { fill: color-mix(in srgb, var(--emerald) 22%, var(--surface)); }
-.gd-hill2 { fill: color-mix(in srgb, var(--emerald) 11%, var(--surface)); }
-.gd-soil { fill: color-mix(in srgb, #8a6a3c 55%, var(--surface)); }
-.gd-stem { stroke: var(--emerald); stroke-width: 1.8; stroke-linecap: round; fill: none; }
-.gd-leaf { fill: var(--emerald); }
-.gd-trunk { stroke: #8a6a3c; stroke-width: 3; stroke-linecap: round; fill: none; }
-.gd-trunk.palm { stroke-width: 3.4; }
-.gd-can { fill: var(--emerald); }
-.gd-can2 { fill: color-mix(in srgb, var(--emerald) 72%, #0b3d2c); }
-.gd-frond { fill: var(--emerald); }
-.gd-date { fill: var(--gold); }
-.gd-cap { margin: 0; padding: 10px 16px 14px; font-size: 13px; line-height: 1.5; color: var(--text); background: color-mix(in srgb, var(--emerald) 22%, var(--surface)); }
-.gd-cap .sub { font-size: 12px; }
-
-/* ===== v3.10: читалка Корана под iOS 27 — плавающее стекло вместо плотной панели =====
-   Шапка и нижняя капсула — стекло с мягким краем, кнопки — круглые, переключатель — капсула.
-   Цвета берутся из темы чтения (--r-*), так что работает и в «Сепии», и в «Дне». */
-body.reading { --r-glass: color-mix(in srgb, var(--r-bg) 62%, transparent); --r-hi: rgba(255,255,255,0.10); --r-edge: rgba(0,0,0,0.28); }
-body.reading.rbg-sepia, body.reading.rbg-day { --r-hi: rgba(255,255,255,0.85); --r-edge: rgba(40,30,15,0.10); }
-body.reading.rbg-sky { --r-glass: rgba(10,16,34,0.55); }
-.rh { background: var(--r-glass); border-bottom: 0; -webkit-backdrop-filter: blur(28px) saturate(185%); backdrop-filter: blur(28px) saturate(185%); padding-bottom: 8px; }
-.rh::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 18px; pointer-events: none; background: linear-gradient(180deg, var(--r-glass), transparent); }
-.rh-i { border-radius: 50%; background: var(--r-chip); box-shadow: inset 0 0.5px 0 var(--r-hi), 0 0 0 0.5px var(--r-edge); }
-.rh-i:active { transform: scale(.94); }
-.rh-seg { border-radius: 999px; padding: 3px; background: var(--r-chip); box-shadow: inset 0 0.5px 0 var(--r-hi), 0 0 0 0.5px var(--r-edge); border: 0; }
-.rh-seg button { border-radius: 999px; }
-.rh-seg button.on { background: var(--r-segon); box-shadow: inset 0 0.5px 0 var(--r-hi), 0 1px 6px rgba(0,0,0,0.12); }
-.rh-p { position: absolute; left: 22px; right: 22px; bottom: 0; height: 2px; margin: 0; border-radius: 1px; background: transparent; }
-.rh-p i { border-radius: 1px; }
-.qsh { margin: 18px 16px 2px; padding: 6px 14px 4px; border: 0; background: none; gap: 2px; }
-.qsh-orn { display: flex; align-items: center; gap: 10px; width: 72%; color: var(--r-gold); opacity: .85; }
-.qsh-orn i { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--r-gline)); }
-.qsh-orn i:last-child { background: linear-gradient(270deg, transparent, var(--r-gline)); }
-.qsh-ar { font-size: 30px; line-height: 1.6; }
-.qsh-m { font-weight: 600; letter-spacing: .01em; }
-.qpill { background: var(--r-glass); border: 0; box-shadow: inset 0 0.5px 0 var(--r-hi), 0 0 0 0.5px var(--r-edge), 0 14px 34px var(--r-shadow); -webkit-backdrop-filter: blur(28px) saturate(185%); backdrop-filter: blur(28px) saturate(185%); }
-.qp-b { box-shadow: inset 0 0.5px 0 var(--r-hi), 0 0 0 0.5px var(--r-edge); }
-.qp-b:active { transform: scale(.94); }
-:root.lowfx body.reading .rh, :root.lowfx body.reading .qpill { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--r-pill); }
-:root.lowfx body.reading .rh::after { background: linear-gradient(180deg, var(--r-pill), transparent); }
 
 /* v3.10: знакомство — «Брат / Сестра» и компактный список целей */
 .onb-who button { min-height: 44px; font-size: 15px; }
