@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.11.0';
+  const APP_VERSION = '3.12.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1586,10 +1586,17 @@
      Пена — «Субхана-Ллахи ва би-хамдихи» сто раз за день: грехи прощаются, даже если их как пены морской (аль-Бухари 6405).
      Оковы — полный тахлиль сто раз за день: как освобождение десяти рабов (аль-Бухари 6403, Муслим 2691).
      Это образы, а не картина рая: какой будет награда, знает только Аллах. */
-  const ZI = { azim: 'palm', subhanbihamdi: 'foam', tahlilFull: 'free' };
+  const ZI = { azim: 'palm', subhanbihamdi: 'foam', tahlilFull: 'free', hawqala: 'gem' };
+  // v3.12: сокровищница — «Ля хауля ва ля куввата илля би-Ллях» — одно из сокровищ рая (аль-Бухари 6384, Муслим 2704)
+  const ZI_GEMS = (() => { const r = lrnRng(6384), out = []; const L = [[93, 102, 11], [88, 92, 10], [83, 80, 9], [78, 66, 8], [73, 50, 6], [68, 34, 4], [64, 16, 2]];
+    L.forEach((l, li) => { for (let i = 0; i < l[2]; i++) out.push({ x: 180 - l[1] / 2 + (i + 0.5) * (l[1] / l[2]) + (r() - 0.5) * 4, y: l[0] + (r() - 0.5) * 3, t: Math.floor(r() * 5), a: Math.round((r() - 0.5) * 40), l: li }); });
+    return out; })();
+  const ziGem = (g, drop) => '<g class="zg' + (drop ? ' drop' : '') + '" data-y="' + g.y.toFixed(1) + '" transform="translate(' + g.x.toFixed(1) + ' ' + g.y.toFixed(1) + ') rotate(' + g.a + ') scale(1.35)"><g class="zg-in">' +
+    (g.t === 4 ? '<circle class="zg-p" r="3.6"/><circle class="zg-h" cx="-1.1" cy="-1.2" r="1.1"/>' : '<path class="zg-' + g.t + '" d="M0-5L4.2-1.2 0 5-4.2-1.2z"/><path class="zg-h" d="M0-5L4.2-1.2H-4.2z"/>') + '</g></g>';
   const ZI_GLYPH = { // значки в сетке зикров
     palm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-2-3-6-4-9-2 3 0 6 1 8 3-3-1-6 0-8 3 3-2 6-2 8-2v11h2V11c2 0 5 0 8 2-2-3-5-4-8-3 2-2 5-3 8-3-3-2-7-1-9 2z"/></svg>',
     foam: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 15c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0"/><circle cx="7" cy="8" r="1.6"/><circle cx="12.5" cy="6" r="2"/><circle cx="17" cy="9" r="1.3"/></svg>',
+    gem: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4h10l4 5-9 11L3 9z" opacity=".35"/><path d="M7 4h10l4 5H3z"/><path d="M12 20 8 9h8z" opacity=".7"/></svg>',
     free: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 7a4 4 0 0 1 6 0M15 7l2 3M9 7 7 10"/><circle cx="12" cy="15" r="5"/><path d="M12 3v1"/></svg>'
   };
   // места для сегодняшних пальм: четыре ряда (ближние крупнее), порядок посадки — вразброс; дальше — у горизонта
@@ -1621,6 +1628,7 @@
   function ziCap(kind, c) {
     const nf = (n) => n.toLocaleString('ru-RU');
     if (kind === 'palm') { const t = ziTotal('azim'); return c ? '<span>Сегодня: <b class="num">' + nf(c) + '</b> ' + plural(c, 'пальма', 'пальмы', 'пальм') + '</span><span>Всего: <b class="num">' + nf(t) + '</b></span>' : '<span>Каждое — пальма в раю' + (t ? ' · всего: <b class="num">' + nf(t) + '</b>' : '') + '</span>'; }
+    if (kind === 'gem') { const t = ziTotal('hawqala'); return c ? '<span>Сегодня: <b class="num">' + nf(c) + '</b> ' + plural(c, 'сокровище', 'сокровища', 'сокровищ') + '</span><span>Всего: <b class="num">' + nf(t) + '</b></span>' : '<span>Каждое — одно из сокровищ рая' + (t ? ' · всего: <b class="num">' + nf(t) + '</b>' : '') + '</span>'; }
     if (kind === 'foam') return c >= 100 ? '<span class="zi-ok">Прощены грехи, даже если их как пены морской</span>' : '<span>Пены осталось: <b class="num">' + (100 - c) + '</b> из 100</span><span>за день</span>';
     const fr = Math.min(10, Math.floor(c / 10));
     return c >= 100 ? '<span class="zi-ok">Как освобождение десяти рабов · +100 добрых дел, −100 плохих · защита от шайтана до вечера</span>' : '<span>Освобождено: <b class="num">' + fr + '</b> из 10</span><span>следующий — через <b class="num">' + (10 - (c % 10)) + '</b></span>';
@@ -1639,6 +1647,22 @@
       const n = Math.min(c, ZI_MAX()), list = Array.from({ length: n }, (_, i) => i).map((i) => ({ i, y: i < ZI_N() ? ZI_SLOTS[ZI_ORDER[i]].y : ZI_FAR[(i - ZI_N()) % ZI_FAR.length].y }));
       list.sort((a, b) => a.y - b.y);
       svg += '<g class="zp-today">' + list.map((x) => ziSlot(x.i, false)).join('') + '</g>';
+    } else if (kind === 'gem') {
+      const n = Math.min(c, ZI_GEMS.length), list = ZI_GEMS.slice(0, n).slice().sort((a, b) => a.y - b.y);
+      svg += '<circle cx="180" cy="88" r="110" fill="url(#ziSun)"/>' +
+        '<g class="zt-rays">' + [-70, -45, -22, 0, 22, 45, 70].map((a) => '<path transform="rotate(' + a + ' 180 90)" d="M176 90L170 -20H190L184 90z"/>').join('') + '</g>' +
+        '<g class="zf-stars"><circle cx="34" cy="26" r=".9"/><circle cx="78" cy="60" r=".7"/><circle cx="300" cy="22" r="1"/><circle cx="330" cy="70" r=".7"/><circle cx="262" cy="44" r=".8"/><circle cx="100" cy="18" r=".8"/></g>' +
+        '<path class="zt-floor" d="M0 128C90 122 270 122 360 128V150H0z"/>' +
+        '<path class="zt-lid" d="M124 92L132 58Q180 46 228 58L236 92z"/><path class="zt-band" d="M128 76L132 58Q180 46 228 58L232 76" fill="none"/>' +
+        '<ellipse class="zt-glow" cx="180" cy="94" rx="62" ry="11"/>' +
+        '<g class="zt-gems">' + list.map((g) => ziGem(g, false)).join('') + '</g>' +
+        '<rect class="zt-front" x="116" y="96" width="128" height="38" rx="6"/><rect class="zt-trim" x="116" y="96" width="128" height="6" rx="3"/>' +
+        '<rect class="zt-trim" x="140" y="96" width="6" height="38"/><rect class="zt-trim" x="214" y="96" width="6" height="38"/>' +
+        '<rect class="zt-lock" x="172" y="104" width="16" height="18" rx="3"/><path class="zt-key" d="M180 109.5a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 1 0 0-4.8zM179 113.6h2l.6 5h-3.2z"/>' +
+        // прежние дни — россыпь золотых монет у сундука
+        (() => { const before = Math.max(0, ziTotal('hawqala') - c), n2 = Math.min(36, before), r = lrnRng(2704); let h = '<g class="zt-coins">';
+          for (let i = 0; i < n2; i++) { const side = i % 2 ? 1 : -1, x = 180 + side * (70 + r() * 90), y = 132 + r() * 12; h += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="4.2" ry="1.7"/>'; }
+          return h + '</g>'; })();
     } else if (kind === 'foam') {
       svg += '<circle cx="292" cy="32" r="46" fill="url(#ziSun)"/><path class="zi-moon" d="M300 18a14 14 0 1 0 6 26 11 11 0 1 1-6-26z"/>' +
         '<g class="zf-stars"><circle cx="40" cy="22" r=".9"/><circle cx="96" cy="40" r=".7"/><circle cx="150" cy="16" r="1"/><circle cx="208" cy="34" r=".7"/><circle cx="250" cy="12" r=".8"/><circle cx="340" cy="54" r=".7"/></g>' +
@@ -1674,6 +1698,17 @@
         const all = g.querySelectorAll('.zp'), p = all[(c * 7) % all.length];
         if (p) { p.classList.remove('shine'); void p.getBBox(); p.classList.add('shine'); }
       }
+    } else if (kind === 'gem') {
+      const g = svg.querySelector('.zt-gems');
+      if (c <= ZI_GEMS.length) {
+        const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = ziGem(ZI_GEMS[c - 1], true);
+        const node = tmp.firstChild, y = +node.getAttribute('data-y');
+        g.insertBefore(node, [...g.children].find((x) => +x.getAttribute('data-y') > y) || null);
+      } else { // сундук полон — камни вспыхивают, лучи светят ярче
+        const all = g.querySelectorAll('.zg'), q = all[(c * 7) % all.length];
+        if (q) { q.classList.remove('shine'); void q.getBBox(); q.classList.add('shine'); }
+      }
+      box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse');
     } else if (kind === 'foam') {
       const b = svg.querySelectorAll('.zf-b')[c - 1]; if (b) b.classList.add('pop');
       if (c === 100) box.classList.add('clean');
