@@ -108,6 +108,12 @@ calls = []; await (NOW = T(19, 0), tick(env, NOW)); ok(calls.some((c) => /Азк
 // 11. выключенные напоминания
 await sync({ remind: { off: true } }); sq.prepare('DELETE FROM sent').run();
 calls = []; await (NOW = T(15, 41), tick(env, NOW)); ok(!calls.length, 'напоминания выключены — ничего не приходит');
+// 11б. дни без намаза (v3.5): нет напоминаний о намазах и итога дня, азкары — остаются
+await sync({ remind: { offset: 15 }, schedule: { tz: 'Europe/Moscow', days: [Object.assign({}, day, { ex: 1 })] } }); sq.prepare('DELETE FROM sent').run();
+calls = []; await (NOW = T(5, 36), tick(env, NOW)); ok(!calls.length, 'дни без намаза: «Фаджр через 14 мин» не приходит');
+calls = []; await (NOW = T(6, 10), tick(env, NOW)); ok(calls.some((c) => /утренних азкаров/.test(c.p.text || '')), 'дни без намаза: утренние азкары приходят');
+calls = []; await (NOW = T(21, 30), tick(env, NOW)); ok(!calls.some((c) => /Намазы:|пост/.test(c.p.text || '')), 'дни без намаза: без итога дня и напоминания о посте');
+await sync({ schedule: { tz: 'Europe/Moscow', days: [day] } });
 // 12. /today
 calls = []; await hook({ message: { chat: { id: OWNER, type: 'private' }, from: { id: OWNER, first_name: 'Али' }, text: '/today' } });
 ok(calls[0] && /Понедельник, 16 ноября/.test(calls[0].p.text) && /Зухр · 11:50 — Совершил/.test(calls[0].p.text), '/today: день и статусы');

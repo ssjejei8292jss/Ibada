@@ -300,6 +300,35 @@
     return { fard, sunna, azkar, zikr, overall: { none: 0, started: 1 / 3, saved: 2 / 3, plan: 1 }[plan2.state], plan: plan2 };
   }
   const fardDoneCount = (d) => PRAYERS.filter((p) => d.f[p.id] && d.f[p.id] !== 'missed').length;
+  // v3.5: «Постоянство» — дни подряд со всеми пятью фардами (дни без намаза пропускаются, не прерывая);
+  // «по плану» — дни подряд по плану, до двух передышек в неделю (только для целей, не для фардов)
+  let runMemo = null;
+  function runs() {
+    const t = todayKey(), key = dataVer + '|' + t + '|' + JSON.stringify(excR()) + '|' + JSON.stringify(S.set.plan || '') + '|' + JSON.stringify(S.set.zg || '');
+    if (runMemo && runMemo.key === key) return runMemo.v;
+    const first = firstMark(); const v = { fard: 0, plan: 0, best: 0, frz: 0, frzUsed: [], todayFard: false, todayPlan: false };
+    if (first) {
+      const dpT = dayPlan(t); v.todayFard = dpT.saved; v.todayPlan = dpT.complete;
+      // пять фардов подряд
+      let k = v.todayFard || isExc(t) ? t : addDays(t, -1);
+      while (k >= first) { if (isExc(k)) { k = addDays(k, -1); continue; } if (S.days[k] && dayPlan(k).saved) { v.fard++; k = addDays(k, -1); } else break; }
+      // по плану, с передышками
+      const used = {}; k = v.todayPlan || isExc(t) ? t : addDays(t, -1);
+      while (k >= first) {
+        if (isExc(k)) { k = addDays(k, -1); continue; }
+        const dp = S.days[k] ? dayPlan(k) : null;
+        if (dp && dp.complete) { v.plan++; }
+        else if (dp && dp.saved && (used[weekStart(k)] || 0) < 2) { used[weekStart(k)] = (used[weekStart(k)] || 0) + 1; v.frzUsed.push(k); }
+        else break;
+        k = addDays(k, -1);
+      }
+      v.frz = 2 - (used[weekStart(t)] || 0);
+      // лучшая серия фардов
+      let run = 0; for (let x = first; x <= t; x = addDays(x, 1)) { if (isExc(x)) continue; if (S.days[x] && dayPlan(x).saved) { run++; v.best = Math.max(v.best, run); } else if (x !== t) run = 0; }
+    }
+    runMemo = { key, v }; return v;
+  }
+  const dayWord = (n) => plural(n, 'день', 'дня', 'дней');
   function streak(test) {
     let k = todayKey(), n = 0;
     if (!test(getDay(k), k)) k = addDays(k, -1);
@@ -307,7 +336,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.4.0';
+  const APP_VERSION = '3.5.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -532,11 +561,20 @@
   const myHabits = (ids) => HB.map((h) => ({ h, sel: h.parts.filter((p) => ids.indexOf(p) >= 0) })).filter((x) => x.sel.length);
   const hbName = (x) => (x.sel.length === 1 && x.h.parts.length > 1 ? PIX[x.sel[0]].t : x.h.t);
   // итог дня: состояние, а не процент
+  // v3.5: дни без намаза (хайд, нифас) — период «до отмены»; серия постоянства не прерывается, напоминаний о намазах нет
+  const excR = () => S.set.exc || [];
+  const isExc = (k) => excR().some((r) => k >= r[0] && (!r[1] || k <= r[1]));
+  function excSet(k, on) {
+    let R = excR().map((r) => r.slice());
+    if (on) { if (!isExc(k)) R.push([k, '']); }
+    else R = R.map((r) => (k >= r[0] && (!r[1] || k <= r[1])) ? (r[0] >= k ? null : [r[0], addDays(k, -1)]) : r).filter(Boolean);
+    S.set.exc = R.sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-60);
+  }
   function dayPlan(k) {
-    const d = getDay(k), ids = planItemsAt(k), mode = d.mn ? 'm' : d.t;
+    const d = getDay(k), ids = planItemsAt(k), mode = isExc(k) ? 'h' : d.mn ? 'm' : d.t;
     const fd = PRAYERS.filter((p) => d.f[p.id] && d.f[p.id] !== 'missed').length;
     const missed = PRAYERS.some((p) => d.f[p.id] === 'missed');
-    const restDay = mode === 'm' || mode === 's'; // «только основа» и болезнь: привычки отдыхают
+    const restDay = mode === 'm' || mode === 's' || mode === 'h'; // «только основа», болезнь, дни без намаза: привычки отдыхают
     const habits = restDay ? [] : habitsOf(ids, k, d);
     const tr = trialSt(), trial = tr && k >= tr.from && !restDay ? (habitsOf(tr.ids, k, d)[0] || null) : null;
     const inPlan = {}; habits.forEach((x) => x.parts.forEach((p) => { inPlan[p.id] = 1; }));
@@ -553,6 +591,7 @@
   const STATE_NAME = { none: 'Не начат', started: 'Начат', saved: 'Сохранён', plan: 'По плану' };
   // возвращение: два прошлых дня подряд не совершены два и больше фарда
   function lowDay(k) {
+    if (isExc(k)) return false;
     const d = S.days[k];
     if (!d || isEmptyDay(d)) return true;
     return PRAYERS.filter((p) => !d.f[p.id] || d.f[p.id] === 'missed').length >= 2;
@@ -788,7 +827,7 @@
       const k = addDays(t, i), T = prayerTimes(k); if (!T) continue;
       const nf = fastingInfo(addDays(k, 1));
       const iq = {}; PRAYERS.forEach((p) => { const x = iqamaTime(k, p.id, T); if (x) iq[p.id] = +x; });
-      days.push({ k, fajr: +T.fajr, sunrise: +T.sunrise, dhuhr: +T.dhuhr, asr: +T.asr, maghrib: +T.maghrib, isha: +T.isha, iq, fri: isFriday(k), summary: localTimeMs(k, (S.set.remind || {}).summaryTime), fastTomorrow: nf && nf.kind === 'rec' ? nf.text : '' });
+      days.push({ k, fajr: +T.fajr, sunrise: +T.sunrise, dhuhr: +T.dhuhr, asr: +T.asr, maghrib: +T.maghrib, isha: +T.isha, iq, fri: isFriday(k), ex: isExc(k) ? 1 : 0, summary: localTimeMs(k, (S.set.remind || {}).summaryTime), fastTomorrow: nf && nf.kind === 'rec' ? nf.text : '' });
     }
     return { tz: S.set.tz || (Intl.DateTimeFormat().resolvedOptions().timeZone || ''), days };
   }
@@ -900,6 +939,7 @@
     },
     fin: '<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="8" y="8" width="12" height="12" fill="var(--bg)"/><rect x="8" y="8" width="12" height="12" transform="rotate(45 14 14)" fill="var(--bg)"/><rect x="8" y="8" width="12" height="12"/><circle cx="14" cy="14" r="2.2" fill="currentColor" stroke="none"/></svg>',
     finMoon: '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M17.5 5.5a9 9 0 1 0 5 13.6A7.2 7.2 0 1 1 17.5 5.5z" fill="currentColor"/></svg>',
+    sprout: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 12c0-4 3-7 8-7 0 5-3 8-8 7z"/><path d="M12 14c0-3-2.5-5.5-7-5.5 0 4 2.5 6.5 7 5.5z"/></svg>',
     spark: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0l1.4 4.6L12 6 7.4 7.4 6 12 4.6 7.4 0 6l4.6-1.4z" fill="currentColor"/></svg>',
     star8: '<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="var(--gold)" stroke-width="1.1" aria-hidden="true"><rect x="9" y="9" width="22" height="22"/><rect x="9" y="9" width="22" height="22" transform="rotate(45 20 20)"/></svg>',
     g: {
@@ -1140,7 +1180,7 @@
     let html = hs.map((H) => habitRow(H, k, d, '')).join('');
     if (dp.trial) html += habitRow(dp.trial, k, d, 'пробую · день ' + Math.min(trialDay(trialSt(), k), TRIAL_DAYS) + ' из ' + TRIAL_DAYS);
     if (!hs.length && !dp.trial) html += '<button class="li" data-a="sheet" data-v="plan"><span class="li-c"><span class="li-t">' + (dp.rest ? 'Сегодня — только основа' : 'Поставьте цели на день') + '</span><span class="li-m">' + (dp.rest ? 'Цели отдыхают. Главное — пять намазов' : 'Что вы хотите делать каждый день: сунна, азкары, Коран, тахаджуд…') + '</span></span><span class="li-chev">' + I.chev + '</span></button>';
-    const modeName = { n: 'Обычный день', m: 'Только основа', t: 'В пути', s: 'Болезнь' }[dp.mode] || 'Обычный день';
+    const modeName = { n: 'Обычный день', m: 'Только основа', t: 'В пути', s: 'Болезнь', h: 'Без намаза' }[dp.mode] || 'Обычный день';
     html += '<div class="li hx"><span class="hx-i" aria-hidden="true">' + MODE_ICON + '</span><button class="hx-main" data-a="sheet" data-v="dayMode" aria-label="Режим дня: ' + modeName + '. Сменить"><span class="li-c"><span class="li-t">Режим дня</span><span class="li-m">' + (dp.mode === 'n' ? 'Если день тяжёлый, вы в пути или болеете' : dp.mode === 'm' ? 'Цели отдыхают, главное — пять намазов' : dp.mode === 't' ? 'В пути часть сунны можно оставить' : 'Только фарды, насколько получается') + '</span></span><span class="li-tag">' + modeName + '</span></button></div>';
     const meta = dp.hn ? dp.hd + ' из ' + dp.hn : '';
     out.push('<section class="sec" aria-label="Мои цели на день"><div class="sec-h"><h2 class="h2">Мои цели на день</h2><button class="sec-link" data-a="sheet" data-v="plan">' + (meta ? meta + ' · ' : '') + 'настроить</button></div><div class="card list">' + html + '</div></section>');
@@ -1169,9 +1209,11 @@
     const parts = [], p = parseKey(k), v = sc ? sc.overall : 0, dpH = dayPlan(k);
     const note = dayNote(k);
     const nightOf = isToday && calendarKey() !== k ? ' · ночь на ' + WD_ACC[weekday(calendarKey())] : '';
-    parts.push('<header class="td-top"><div class="col"><span class="td-date">' + WD_FULL[weekday(k)] + ', ' + fmtDate(k) + (isToday ? '' : ' ' + p.y) + nightOf + (S.set.city && !nightOf ? ' · ' + esc(S.set.city) : '') + '</span><span class="td-hijri">' + hijriText(k) + '</span>' + (note ? '<span class="dnote">' + I.spark + esc(note) + '</span>' : '') + '</div>' +
+    const RS = isToday && firstMark() ? runs() : null, stB = RS ? '<button class="td-streak' + (RS.todayFard ? ' lit' : '') + '" data-a="sheet" data-v="streak" aria-label="Постоянство: ' + RS.fard + ' ' + dayWord(RS.fard) + ' подряд все пять фардов">' + I.sprout + '<b class="num">' + RS.fard + '</b></button>' : '';
+    parts.push('<header class="td-top"><div class="col"><span class="td-date">' + WD_FULL[weekday(k)] + ', ' + fmtDate(k) + (isToday ? '' : ' ' + p.y) + nightOf + (S.set.city && !nightOf && !stB ? ' · ' + esc(S.set.city) : '') + stB + '</span><span class="td-hijri">' + hijriText(k) + '</span>' + (note ? '<span class="dnote">' + I.spark + esc(note) + '</span>' : '') + '</div>' +
       '<span class="td-acts">' + (S.set.lat != null ? '<button class="td-qibla" data-a="qiblaGo" aria-label="Кибла: направление на Каабу">' + DI('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5-4.8 2 2.2-5z"/>') + '</button>' : '') + '<button class="td-ring db' + (dpH.complete ? ' done' : '') + '" data-a="tab" data-v="progress" aria-label="' + STATE_NAME[dpH.state] + ': фарды ' + dpH.fd + ' из 5' + (dpH.hn ? ', цели ' + dpH.hd + ' из ' + dpH.hn : '') + (dpH.ex ? ', нафиль ' + dpH.ex : '') + '. Открыть прогресс">' + dayBadge(dpH, 48) + '</button></span></header>');
     if (!isToday) parts.push('<button class="card back-day" data-a="backToday"><span class="li-c"><span class="li-t">Вы отмечаете ' + fmtDate(k) + '</span><span class="li-m">Нажмите, чтобы вернуться к сегодняшнему дню</span></span>' + I.chev + '</button>');
+    if (isToday && isExc(k)) { const r = excR().find((x) => k >= x[0] && !x[1]) || excR()[excR().length - 1]; parts.push('<div class="card pad exc-card"><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Дни без намаза</span><span class="small sub">С ' + fmtDate(r[0]) + '. Намазы не ждём, ваш счёт дней сохранится. Когда снова начнёте молиться — нажмите «Завершить».</span></span><button class="btn ghost sm" data-a="excEnd">Завершить</button></div>'); }
     if (isToday) parts.push(vHero2(k, d));
     if (isToday) parts.push(vPlanCards(k));
     const detailed = S.set.detailed && lvl !== 'start';
@@ -1328,6 +1370,13 @@
       return '<div class="zg-row"><div class="between" style="gap:10px"><span class="zg-t' + (n ? '' : ' off') + '">' + z.short + '</span><label class="zg-in"><span class="sr">' + z.short + ': сколько раз</span><input type="number" inputmode="numeric" min="0" max="' + zgMax + '" data-in="zg:' + z.id + '" value="' + (n || '') + '" placeholder="—"><span>раз</span></label></div>' +
         '<div class="hb-chips gl-chips">' + [0].concat(ZG_OPTS).map((o) => '<button class="chip' + (o === n ? ' on' : '') + '" data-a="zgSet" data-v="' + z.id + ':' + o + '" aria-pressed="' + (o === n) + '" aria-label="' + z.short + ': ' + (o ? o + ' раз' : 'не в плане') + '">' + (o || '—') + '</button>').join('') + '</div></div>'; }).join('');
   }
+  const CEL_WORDS = [
+    ['«Самые любимые Аллаху дела — те, что совершаются постоянно, даже если их немного».', 'аль-Бухари 6464'],
+    ['«Пять намазов подобны полноводной реке у дверей, в которой человек купается пять раз в день».', 'Муслим 668'],
+    ['«Поминайте Меня, и Я буду помнить о вас».', 'Коран 2:152'],
+    ['«Поистине, намаз удерживает от мерзкого и предосудительного».', 'Коран 29:45'],
+    ['«Первое, за что раб будет отчитываться в День воскресения, — намаз».', 'ат-Тирмизи 413']
+  ];
   function vZikr() {
     const k = viewKey(), d = getDay(k);
     const total = (d.z || []).reduce((a, b) => a + b, 0);
@@ -1810,6 +1859,7 @@
       out.push('<div class="card pr-empty"><div class="pr-empty-g">' + vPrGrid(keys, today) + '</div><span class="li-t">Ваша первая неделя</span><span class="li-m">Отмечайте намазы на экране «Сегодня» — здесь появится картина недели: какие намазы в мечети, какие джамаатом, какие вовремя.</span><button class="btn gold sm" data-a="tab" data-v="home">К намазам</button></div>');
       return out.join('');
     }
+    { const R = runs(); out.push('<button class="card st-card" data-a="sheet" data-v="streak"><span class="st-ico' + (R.todayFard ? ' lit' : '') + '">' + I.sprout + '</span><span class="col grow" style="gap:2px"><span style="font-size:15px;font-weight:800">Постоянство · <span class="num">' + R.fard + ' ' + dayWord(R.fard) + '</span></span><span class="small sub">пять фардов подряд · по плану — ' + R.plan + ' ' + dayWord(R.plan) + '</span></span>' + I.chev + '</button>'); }
     // v3.0: у недели нет процента — семь дней и их состояния
     const dps = {}; past.forEach((k) => { if (S.days[k]) dps[k] = dayPlan(k); });
     const nPlan = past.filter((k) => dps[k] && dps[k].complete).length, nSaved = past.filter((k) => dps[k] && dps[k].saved).length;
@@ -2031,7 +2081,7 @@
     { id: 'azE', tier: 2, lvl: 'effort', t: 'Вечерние азкары', u: 'дн.', max: 7, c: (ks) => countDays(ks, (d) => azDone(d, 'evening')) },
     { id: 'witr', tier: 3, lvl: 'ihsan', t: 'Витр-намаз', u: 'дн.', max: 7, c: (ks) => countDays(ks, (d) => d.s.witr) },
     { id: 'duha', tier: 3, lvl: 'ihsan', t: 'Духа-намаз', u: 'дн.', max: 7, c: (ks) => countDays(ks, (d) => d.s.duha) },
-    { id: 'zikr', tier: 3, lvl: 'effort', t: 'Все зикры по 100', u: 'дн.', max: 7, c: (ks) => countDays(ks, (d) => D.ZIKRS.every((z, i) => (d.z[i] || 0) >= 100)) },
+    { id: 'zikr', tier: 3, lvl: 'effort', t: 'Зикры по плану', u: 'дн.', max: 7, c: (ks) => countDays(ks, (d) => zikrOk(d)) },
     { id: 'fastMT', tier: 3, lvl: 'ihsan', t: 'Пост в понедельник или четверг', u: 'дн.', max: 2, step: 1, c: (ks) => countDays(ks, (d, k) => d.p === 'fast' && (weekday(k) === 1 || weekday(k) === 4)) },
     { id: 'qada', tier: 3, lvl: 'effort', t: 'Восполнить намазы (каза)', u: 'нам.', max: 35, step: 5, need: () => qadaDebt() > 0, c: (ks) => ks.reduce((a, k) => a + (S.days[k] ? PRAYERS.filter((p) => S.days[k].f[p.id] === 'qada').length : 0), 0) + ((S.gam.qw || {})[ks[0]] || 0) }
   ];
@@ -2100,6 +2150,7 @@
     if (!fresh.length) return;
     saveGam();
     if (!S.sheet || S.sheet.type === 'read') { S.sheet = { type: 'award', ids: fresh }; haptic('notify', 'success'); render(); }
+    else if (S.sheet.type === 'cel') { S.sheet.badge = fresh[0] === 'goal' ? 'Цель недели выполнена' : 'Новый знак: ' + BADGES.find((b) => b.id === fresh[fresh.length - 1]).t; render(); }
     else toast(fresh[0] === 'goal' ? 'Цель недели выполнена!' : 'Новый знак: ' + BADGES.find((b) => b.id === fresh[fresh.length - 1]).t);
   }
 
@@ -2864,7 +2915,8 @@
         ['mode', 'Отметка намазов', S.set.level === 'start' ? 'Просто' : S.set.detailed !== false ? 'Подробно' : 'Просто'],
         ['read', 'План чтения', S.read ? S.read.title : 'Нет'],
         ['gam', 'Путь и знаки', gamOn() ? 'Включены' : 'Выключены'],
-        ['qada', 'Пропуски прошлых лет', (S.set.qadaBase || 0) + ' нам. · ' + (S.set.fastBase || 0) + ' пост.']]],
+        ['qada', 'Пропуски прошлых лет', (S.set.qadaBase || 0) + ' нам. · ' + (S.set.fastBase || 0) + ' пост.'],
+        ['women', 'Женский режим', S.set.fem ? 'Включён' : 'Выключен']]],
       ['Вид и отклик', [
         ['theme', 'Тема', { auto: 'Как в Telegram', dark: 'Тёмная', light: 'Светлая' }[S.set.theme]],
         ['sky', 'Небо в карточке намаза', { live: 'Живое', night: 'Всегда ночь', day: 'Всегда день' }[S.set.sky || 'live']],
@@ -2964,6 +3016,38 @@
       body = head(h.t, 'Хадис · смысловой перевод') + blk(h) + (h.more || []).map((id) => HD[id] ? '<div class="sh-sec">' + HD[id].t + '</div>' + blk(HD[id]) : '').join('') +
         '<p class="small sub pl-foot">Награду знает только Аллах. Перевод смыслов передаёт значение, но не заменяет арабский оригинал.</p>' +
         '<div class="pl-presets two"><button class="btn ghost" data-a="hdCopy" data-v="' + sh.id + '">Скопировать</button><button class="btn gold" data-a="hdBack">' + (S.hdPrev ? 'Назад' : 'Готово') + '</button></div>';
+    } else if (sh.type === 'women') {
+      // v3.5: женский режим — дни, когда намаз не совершается (хайд, нифас)
+      body = head('Женский режим', 'Для сестёр') +
+        opt('fem', '1', !!S.set.fem, 'Включён', 'В «Режиме дня» появится «Без намаза» — для дней месячных (хайд) и после родов (нифас)') +
+        opt('fem', '0', !S.set.fem, 'Выключен', 'Обычный учёт') +
+        '<div class="card pad st-rules" style="margin-top:10px"><b>Что даёт «Без намаза»</b><span>Нажимаете один раз в первый день — и пока не нажмёте «Завершить», приложение не ждёт намазов.</span><span>Ваш счёт дней подряд в эти дни не сгорает: было 12 — останется 12, а потом пойдёт дальше.</span><span>Бот не напоминает о намазах и посте. Азкары, зикры и дуа — как обычно.</span></div>' +
+        '<p class="small sub pl-foot">Видно только вам. Приложение хранит лишь дни, которые вы сами отметите.</p>';
+    } else if (sh.type === 'streak') {
+      // v3.5: постоянство — две серии и правила
+      const R = runs();
+      body = head('Постоянство', 'Видно только вам') +
+        '<div class="st-big"><span class="st-ico' + (R.todayFard ? ' lit' : '') + '">' + I.sprout + '</span><span class="col" style="gap:2px"><b class="num st-n">' + R.fard + ' ' + dayWord(R.fard) + '</b><span class="small sub">подряд — все пять фардов' + (R.todayFard ? ', сегодня тоже' : ' · сегодня ещё впереди') + '</span></span></div>' +
+        '<div class="card list"><div class="li"><span class="li-c"><span class="li-t">По плану</span><span class="li-m">Дни подряд, когда выполнены и фарды, и цели</span></span><span class="li-tag num">' + R.plan + ' ' + dayWord(R.plan) + '</span></div>' +
+        '<div class="li"><span class="li-c"><span class="li-t">Передышки на этой неделе</span><span class="li-m">Фарды совершены, а цели не успели — серия «по плану» не прерывается. Две в неделю, тратятся сами</span></span><span class="li-tag num">' + R.frz + ' из 2</span></div>' +
+        '<div class="li"><span class="li-c"><span class="li-t">Лучшая серия фардов</span></span><span class="li-tag num">' + R.best + ' ' + dayWord(R.best) + '</span></div></div>' +
+        '<div class="card pad st-rules"><b>Как считается</b><span>Пропущенный фард начинает серию заново — восполните его казой и продолжайте: «Лучшие из ошибающихся — кающиеся» (ат-Тирмизи 2499).</span>' + (S.set.fem ? '<span>Дни «Без намаза» (месячные, после родов) счёт не сбрасывают.</span>' : '') + '<span>Передышки — только для целей, не для фардов.</span></div>' +
+        '<p class="gm-hadith" style="margin:12px 4px 0">«Самые любимые Аллаху дела — те, что совершаются постоянно, даже если их немного». <span class="sub">аль-Бухари 6464, Муслим 783</span></p>' +
+        '<div class="pl-presets" style="margin-top:12px"><button class="btn gold block" data-a="closeSheet">Готово</button></div>';
+    } else if (sh.type === 'cel') {
+      // v3.5: праздник выполненного дня — один раз за день
+      const R = runs(), plan = sh.id === 'plan', dp = dayPlan(todayKey()), left = dp.hn - dp.hd;
+      const W = CEL_WORDS[(+todayKey()) % CEL_WORDS.length];
+      body = '<div class="cel">' +
+        '<div class="cel-burst' + (REDUCE || LOWFX ? ' still' : '') + '" aria-hidden="true">' + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => '<i style="--a:' + (i * 45) + 'deg"></i>').join('') + '<span class="cel-ok">' + I.check + '</span></div>' +
+        '<h2 class="cel-t">Альхамдулиллях!</h2>' +
+        '<p class="cel-s">' + (plan ? 'День по плану: пять фардов и все цели' : 'Все пять намазов совершены — день сохранён') + '</p>' +
+        '<div class="cel-run">' + I.sprout + '<span><b class="num">' + R.fard + ' ' + dayWord(R.fard) + '</b> постоянства' + (R.fard > 1 && R.fard >= R.best ? ' · <span class="cel-rec">лучшая серия</span>' : '') + '</span></div>' +
+        (!plan && left > 0 ? '<p class="small sub" style="margin:0">До дня по плану — ' + left + ' ' + plural(left, 'цель', 'цели', 'целей') + '. Ещё можно успеть, а можно и отдохнуть.</p>' : '') +
+        (sh.badge ? '<button class="cel-badge" data-a="tabProgPath">' + I.spark + esc(sh.badge) + '</button>' : '') +
+        '<p class="cel-q">' + W[0] + ' <span class="sub">' + W[1] + '</span></p>' +
+        '<p class="cel-d"><span lang="ar" class="ar">تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ</span><span>Такаббаля-Ллаху минна ва минкум — да примет Аллах от нас и от вас</span></p>' +
+        '<button class="btn gold block" data-a="closeSheet">Альхамдулиллях</button></div>';
     } else if (sh.type === 'zplan') {
       // v3.4: план зикров на день — сам человек выбирает зикры и количество
       const L = zikrList(), tot = L.reduce((x, y) => x + y.n, 0), hOn = planNow().indexOf('zikr') >= 0;
@@ -3030,12 +3114,13 @@
     } else if (sh.type === 'qibla') {
       body = '<div class="qibla-sh">' + qiblaHtml() + '</div><button class="btn gold block" data-a="closeSheet">Готово</button>';
     } else if (sh.type === 'dayMode') {
-      const k = viewKey(), d = getDay(k), m = d.mn ? 'm' : d.t || 'n', n = dayPlan(k).hn;
-      body = head('Режим дня', fmtDate(k) + ' · действует только на этот день') +
+      const k = viewKey(), d = getDay(k), m = isExc(k) ? 'h' : d.mn ? 'm' : d.t || 'n', n = dayPlan(k).hn;
+      body = head('Режим дня', fmtDate(k) + (S.set.fem ? ' · только на этот день, кроме «Без намаза»' : ' · действует только на этот день')) +
         opt('dayMode', 'n', m === 'n', 'Обычный', 'Основа и мои цели') +
         opt('dayMode', 'm', m === 'm', 'Только основа', 'Тяжёлый день: пять намазов, цели отдыхают. День сохранён — значит, выполнен') +
         opt('dayMode', 't', m === 't', 'В пути', 'Сунна, которую в пути можно оставить, не считается') +
         opt('dayMode', 's', m === 's', 'Болезнь', 'Только фарды, насколько получается') +
+        (S.set.fem || m === 'h' ? opt('dayMode', 'h', m === 'h', 'Без намаза', 'Месячные или после родов. Включается один раз — до «Завершить». Счёт дней подряд сохранится') : '') +
         '<p class="small sub pl-foot">«Аллах не возлагает на душу ничего сверх её возможностей» (Коран, 2:286).</p>';
     } else if (sh.type === 'mode') {
       const det = S.set.detailed !== false;
@@ -3225,7 +3310,10 @@
     if (k !== todayKey()) return false;
     const dp = dayPlan(k);
     if (dp.state === was || (dp.state !== 'saved' && dp.state !== 'plan')) return false;
-    haptic('notify', 'success'); toast(dp.state === 'plan' ? 'Альхамдулиллях, день по плану' : 'Альхамдулиллях, все пять намазов — день сохранён'); return true;
+    haptic('notify', 'success');
+    const seen = S.gam.cel || {};
+    if (!S.sheet && S.tab === 'home' && seen[dp.state] !== k) { S.gam.cel = Object.assign({}, seen, { [dp.state]: k }); saveGam(); S.sheet = { type: 'cel', id: dp.state }; render(); return true; }
+    toast(dp.state === 'plan' ? 'Альхамдулиллях, день по плану' : 'Альхамдулиллях, все пять намазов — день сохранён'); return true;
   }
   function toast(msg) { S.toast = msg; render(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = ''; render(); }, 2200); }
 
@@ -3367,7 +3455,10 @@
     trialMore() { const tr = trialSt(); if (!tr) return; setTrial(tr.ids); haptic('select'); toast('Ещё две недели'); render(); },
     trialStop() { setTrial(null); S.set.sugNext = addDays(todayKey(), 14); saveSettings(); haptic('select'); render(); },
     planPreset(v) { setPlanItems(v === 'none' ? [] : (PRESET[v] || []).slice()); haptic('notify', 'success'); toast(v === 'none' ? 'Только пять фардов — добавляйте цели по одной' : 'Набор «' + { start: 'Начало', effort: 'Усердие', ihsan: 'Ихсан' }[v] + '» — поправьте под себя'); render(); },
-    dayMode(v) { const k = viewKey(), d = ensureDay(k); if (v === 'm') { d.mn = 1; d.t = 'n'; } else { delete d.mn; d.t = v; } if (k === todayKey()) S.set.retSeen = k; saveDay(k); saveSettings(); S.sheet = null; haptic('select'); render(); },
+    dayMode(v) { const k = viewKey(), d = ensureDay(k), wasExc = isExc(k); if (v === 'h') { excSet(k, true); delete d.mn; d.t = 'n'; } else { if (wasExc) excSet(k, false); if (v === 'm') { d.mn = 1; d.t = 'n'; } else { delete d.mn; d.t = v; } } if (k === todayKey()) S.set.retSeen = k; saveDay(k); S.sheet = null; haptic('select'); if (v === 'h' || wasExc) { dataVer++; timesChanged(); toast(v === 'h' ? 'Хорошо. Пока не нажмёте «Завершить», намазы не ждём, а ваш счёт дней сохранится' : 'Дни без намаза завершены'); } else { saveSettings(); render(); } },
+    tabProgPath() { S.sheet = null; S.tab = 'progress'; if (gamOn()) S.prog.period = 'path'; render(); const sc = document.getElementById('scroll'); if (sc) sc.scrollTop = 0; },
+    fem(v) { const on = v === '1'; S.set.fem = on; if (!on && isExc(todayKey())) excSet(todayKey(), false); S.sheet = null; dataVer++; haptic('select'); timesChanged(); },
+    excEnd() { const k = todayKey(); excSet(k, false); dataVer++; haptic('select'); timesChanged(); toast('Дни без намаза завершены — с возвращением!'); },
     retKeep() { S.set.retSeen = todayKey(); saveSettings(); haptic('select'); render(); },
     sugLater() { S.set.sugNext = addDays(todayKey(), 14); saveSettings(); haptic('select'); render(); },
     cycleDay() { const k = viewKey(), d = ensureDay(k); d.t = { n: 't', t: 's', s: 'n' }[d.t]; saveDay(k); haptic('select'); render(); },

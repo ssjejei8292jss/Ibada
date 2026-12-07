@@ -1002,3 +1002,42 @@ html:not(.light) .hero2 .btn.white { background: #F4EFE6; color: #101830; box-sh
 .zg-in { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); }
 .zg-in input { width: 76px; min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .zg-in input:focus { outline: none; border-color: var(--gold); }
+
+/* ===== v3.5 — постоянство, праздник дня, дни без намаза ===== */
+.td-streak { flex: none; position: relative; height: 26px; margin: -4px 0 -4px 8px; padding: 0 9px 0 7px; border-radius: 13px; vertical-align: middle; border: 1px solid var(--line); background: var(--surface2); color: var(--sub); display: inline-flex; align-items: center; gap: 5px; font: inherit; cursor: pointer; }
+.td-streak::before { content: ''; position: absolute; inset: -9px -6px; }
+.td-streak svg { width: 15px; height: 15px; }
+.td-streak b { font-size: 13.5px; font-weight: 800; color: var(--text); }
+.td-streak.lit { color: var(--emerald-text); border-color: transparent; background: var(--emerald-soft); }
+.td-streak.lit b { color: var(--emerald-text); }
+.td-streak:active { transform: scale(.96); }
+.st-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; text-align: left; color: var(--text); font: inherit; width: 100%; cursor: pointer; }
+.st-ico { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--surface2); color: var(--sub); }
+.st-ico svg { width: 24px; height: 24px; }
+.st-ico.lit { background: var(--emerald-soft); color: var(--emerald-text); }
+.st-big { display: flex; align-items: center; gap: 14px; padding: 6px 4px 14px; }
+.st-big .st-ico { width: 56px; height: 56px; border-radius: 18px; }
+.st-big .st-ico svg { width: 30px; height: 30px; }
+.st-n { font-family: var(--serif, Georgia, serif); font-size: 30px; line-height: 1.05; }
+.st-rules { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; line-height: 1.5; color: var(--sub); }
+.st-rules b { color: var(--text); font-size: 14px; }
+.exc-card { display: flex; align-items: center; gap: 12px; }
+.cel { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 6px 2px 2px; }
+.cel-burst { position: relative; width: 132px; height: 132px; display: grid; place-items: center; margin: 4px 0 2px; }
+.cel-burst i { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--gold); transform: rotate(var(--a)) translateY(-58px) scale(.9); opacity: .9; animation: celRay 1.1s cubic-bezier(.2,.8,.2,1) both; }
+.cel-burst i:nth-child(even) { background: var(--emerald); width: 6px; height: 6px; margin: -3px; }
+.cel-ok { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--on-gold); box-shadow: 0 0 0 10px var(--gold-soft); animation: celPop .55s cubic-bezier(.2,1.4,.4,1) both; }
+.cel-ok svg { width: 40px; height: 40px; }
+.cel-burst.still i, .cel-burst.still .cel-ok { animation: none; }
+@keyframes celPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes celRay { from { transform: rotate(var(--a)) translateY(-20px) scale(.2); opacity: 0; } 60% { opacity: 1; } to { transform: rotate(var(--a)) translateY(-58px) scale(.9); opacity: .9; } }
+.cel-t { margin: 0; font-family: var(--serif, Georgia, serif); font-size: 30px; font-weight: 700; }
+.cel-s { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); }
+.cel-run { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--emerald-soft); color: var(--emerald-text); font-size: 14px; }
+.cel-run svg { width: 18px; height: 18px; }
+.cel-rec { font-weight: 800; }
+.cel-q { margin: 4px 6px 0; font-size: 14px; line-height: 1.55; color: var(--text); }
+.cel-q .sub { display: block; font-size: 12.5px; margin-top: 2px; }
+.cel-d { margin: 0 0 6px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--sub); }
+.cel-d .ar { font-size: 22px; color: var(--gold-hi); }
+.cel-badge { display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--gold-soft); color: var(--gold-hi); font: inherit; font-size: 13px; font-weight: 800; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
