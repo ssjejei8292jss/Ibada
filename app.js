@@ -336,7 +336,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.6.2';
+  const APP_VERSION = '3.7.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1469,8 +1469,13 @@
   function vQuran() {
     const Q = S.quran;
     if (Q.reader) return vReader();
-    const out = ['<h1 class="h1">Коран</h1>'];
     const tp = tfPlan();
+    // v3.7: «План тафсира» и «Цели по Корану», пока их нет, — две компактные кнопки, а не две большие карточки
+    const offers = [];
+    if (!(tp && !tp.st.done) && !S.read && S.set.readOffer !== 'no' && sai()) offers.push(['read', READ_ICON, 'План тафсира']);
+    if (!qgShown().length && !qgOld().length && !hzDue().length) offers.push(['qgNew', QG_ICON, 'Цель по Корану']);
+    const offBtns = (cls) => offers.map((o) => '<button class="' + cls + '" data-a="sheet" data-v="' + o[0] + '">' + o[1] + '<span>' + o[2] + '</span></button>').join('');
+    const out = ['<h1 class="h1">Коран</h1>'];
     if (tp && !tp.st.done) {
       const st = tp.st, ok = !st.before && st.left === 0;
       const next = Math.min(tp.cur + 1, sai().n - 1), nx = gAyah(next);
@@ -1480,11 +1485,10 @@
       const ring = st.before ? ringSvg(76, 0, false, '<b>' + st.base + '</b><small>стр. в день</small>') : ok ? ringSvg(76, 1, true, I.check) : ringSvg(76, st.readToday / Math.max(1, st.norm), false, '<b>' + st.readToday + '</b><small>из ' + st.norm + ' стр.</small>');
       out.push('<div class="card pad qhero"><div class="row" style="gap:14px;align-items:center">' + ring + '<span class="col grow" style="gap:5px;min-width:0"><span class="eyebrow" style="padding:0">Тафсир · день ' + clamp(st.di, 1, tp.P.days) + ' из ' + tp.P.days + '</span><span class="qhero-t">' + title + '</span>' + (sub ? '<span class="small sub">' + sub + '</span>' : '') + '</span></div>' +
         (st.before ? '' : '<button class="btn gold block" data-a="readOpen">' + READ_ICON + (ok ? 'Читать дальше' : 'Читать тафсир') + '</button>') + '</div>');
-    } else if (!S.read && S.set.readOffer !== 'no' && sai()) {
-      out.push('<button class="card pad tf-cont" data-a="sheet" data-v="read"><span class="rd-ico">' + READ_ICON + '</span><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Тафсир ас-Саади по плану</span><span class="small sub">Поведёт по аятам и посчитает страницы</span></span>' + I.chev + '</button>');
     }
     const ql = S.set.qlast || { s: 1, a: 1 };
     out.push('<button class="card pad tf-cont qcont2" data-a="readQ">' + STAR(ql.s) + '<span class="col grow" style="gap:3px;min-width:0"><span style="font-size:15px;font-weight:800">' + (S.set.qlast ? 'Продолжить чтение' : 'Начать чтение Корана') + '</span><span class="small sub">' + D.SURAH_RU[ql.s - 1] + ' · аят ' + ql.a + ' из ' + D.SURAH_AYAHS[ql.s - 1] + '</span></span>' + I.chev + '</button>');
+    if (offers.length) out.push('<div class="q-offers">' + offBtns('q-off') + '</div>');
     out.push(vQGoals());
     out.push(vQSearch() + vQSeg('qView', Q.view) + vQList(Q.view, Q.filter, tp));
     return out.join('');
@@ -2310,20 +2314,25 @@
     saveRead(); if (soft) qPillRefresh(); else render();
   }
   const READ_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg>';
+  // срок плана чтения: 40/60/90 дней или своя дата окончания (от недели до 10 лет)
+  const kIso = (k) => k.slice(0, 4) + '-' + k.slice(4, 6) + '-' + k.slice(6, 8);
+  const rDays = (sh, start) => sh.dl ? clamp(diffDays(start, sh.dl) + 1, 7, 3651) : (sh.days || 90);
   function vReadSheet(sh, head) {
     const st = rState();
     if (!st) {
-      const days = sh.days || 90, when = sh.when || (new Date().getHours() >= 18 ? 'tomorrow' : 'today');
+      const when = sh.when || (new Date().getHours() >= 18 ? 'tomorrow' : 'today');
       const bk = sh.book || 'saadi';
       const start = when === 'tomorrow' ? addDays(todayKey(), 1) : todayKey();
+      const days = rDays(sh, start);
       const total = bk === 'saadi' ? rTotal(BOOKS.saadi) : (sh.pages || 300);
       return head('План чтения', 'Чтение по силам каждый день — постоянство важнее скорости') +
         '<div class="seg mini" role="group" aria-label="Книга"><button class="' + (bk === 'saadi' ? 'on' : '') + '" data-a="readBook" data-v="saadi">Тафсир ас-Саади</button><button class="' + (bk === 'custom' ? 'on' : '') + '" data-a="readBook" data-v="custom">Другая книга</button></div>' +
         (bk === 'saadi' ? '<div class="small sub" style="padding:0 6px;line-height:1.5">«Тайсир аль-Карим ар-Рахман», издание «Эксмо» в 3 томах: 784 + 784 + 736 = 2 304 страницы. Если у вас другое издание — выберите «Другая книга» и укажите число страниц.</div>'
           : '<label class="search" style="gap:8px"><span class="sr">Название</span><input data-in="rdTitle" placeholder="Название книги" value="' + esc(sh.title || '') + '"></label><label class="search" style="gap:8px"><span class="sr">Страниц</span><input data-in="rdPages" type="number" inputmode="numeric" min="10" max="20000" placeholder="Сколько страниц" value="' + (sh.pages || '') + '"></label>') +
-        '<div class="col" style="gap:8px;padding:4px 6px"><span style="font-size:15px;font-weight:700">Срок</span><div class="seg mini" role="group" aria-label="Срок">' + [40, 60, 90].map((n) => '<button class="' + (days === n ? 'on' : '') + '" data-a="readDays" data-v="' + n + '">' + n + ' дней</button>').join('') + '</div></div>' +
+        '<div class="col" style="gap:8px;padding:4px 6px"><span style="font-size:15px;font-weight:700">Срок</span><div class="seg mini" role="group" aria-label="Срок">' + [40, 60, 90].map((n) => '<button class="' + (!sh.dl && days === n ? 'on' : '') + '" data-a="readDays" data-v="' + n + '">' + n + ' дней</button>').join('') + '<button class="' + (sh.dl ? 'on' : '') + '" data-a="readDays" data-v="date">Дата</button></div>' +
+          (sh.dl ? '<label class="search rd-date"><span class="sr">Дата окончания</span><span class="small sub">Закончить к</span><input type="date" data-in="rdDate" min="' + kIso(addDays(start, 6)) + '" max="' + kIso(addDays(start, 3650)) + '" value="' + kIso(sh.dl) + '"></label>' : '') + '</div>' +
         '<div class="col" style="gap:8px;padding:4px 6px"><span style="font-size:15px;font-weight:700">Начало</span><div class="seg mini" role="group" aria-label="Начало"><button class="' + (when === 'today' ? 'on' : '') + '" data-a="readWhen" data-v="today">Сегодня</button><button class="' + (when === 'tomorrow' ? 'on' : '') + '" data-a="readWhen" data-v="tomorrow">Завтра</button></div></div>' +
-        '<div class="card pad" style="display:flex;flex-direction:column;gap:4px"><span class="num" style="font-family:var(--serif);font-size:34px;font-weight:700;color:var(--gold-hi);line-height:1">' + Math.ceil(total / days) + ' стр. в день</span><span class="small sub">с ' + fmtDate(start) + ' по ' + fmtDate(addDays(start, days - 1)) + (addDays(start, days - 1).slice(0, 4) !== start.slice(0, 4) ? ' ' + addDays(start, days - 1).slice(0, 4) : '') + ' · удобно разделить на 5 частей — после каждого намаза</span></div>' +
+        '<div class="card pad" style="display:flex;flex-direction:column;gap:4px"><span class="num" style="font-family:var(--round);font-size:34px;font-weight:800;letter-spacing:-0.02em;color:var(--gold-hi);line-height:1">' + Math.ceil(total / days) + ' стр. в день</span><span class="small sub">с ' + fmtDate(start) + ' по ' + fmtDate(addDays(start, days - 1)) + (addDays(start, days - 1).slice(0, 4) !== start.slice(0, 4) ? ' ' + addDays(start, days - 1).slice(0, 4) : '') + ' · удобно разделить на 5 частей — после каждого намаза</span></div>' +
         '<button class="btn gold block" data-a="readStart">Начать с намерением</button><button class="btn ghost block" data-a="closeSheet">Не сейчас</button>';
     }
     const R = st.R, t = todayKey();
@@ -2338,7 +2347,7 @@
     return head(esc(R.title), (R.ed ? esc(R.ed) + ' · ' : '') + R.days + ' дней · ' + fmtDate(R.start) + ' — ' + fmtDate(st.end)) +
       (st.done || st.before ? '' :
         '<div class="card pad" style="display:flex;flex-direction:column;gap:6px"><span class="small sub" style="font-weight:700">Сегодня · день ' + Math.min(st.di, R.days) + ' из ' + R.days + '</span>' +
-        '<span class="num" style="font-family:var(--serif);font-size:' + (st.left ? 40 : 30) + 'px;font-weight:700;line-height:1;color:' + (st.left ? 'var(--gold-hi)' : 'var(--emerald-text)') + '">' + (st.left ? st.left + ' стр.' : 'Норма выполнена') + '</span>' +
+        '<span class="num" style="font-family:var(--round);font-size:' + (st.left ? 40 : 28) + 'px;font-weight:800;letter-spacing:-0.02em;line-height:1;color:' + (st.left ? 'var(--gold-hi)' : 'var(--emerald-text)') + '">' + (st.left ? st.left + ' стр.' : 'Норма выполнена') + '</span>' +
         '<span class="small" style="font-weight:700">' + (st.left ? rRange(R, st.pos + 1, st.posStart + st.norm) : 'Прочитано сегодня ' + st.readToday + ' стр.') + '</span>' +
         (st.left && day && day.to >= 0 ? '<span class="small" style="font-weight:700">' + ayRange(day.from, day.to) + '</span>' : '') +
         (st.left ? '<span class="small sub">прочитано сегодня ' + st.readToday + ' из ' + st.norm + '</span>' : '') + '</div>' +
@@ -2668,7 +2677,7 @@
   function vQGoals() {
     const shown = qgShown(), old = qgOld(), due = hzDue();
     if (!shown.length && !old.length && !due.length) {
-      return '<button class="card pad tf-cont" data-a="sheet" data-v="qgNew"><span class="rd-ico">' + QG_ICON + '</span><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Цели по Корану</span><span class="small sub">Прочитать весь Коран, выбранные суры или выучить наизусть</span></span>' + I.chev + '</button>';
+      return '';
     }
     const rows = [];
     if (due.length) rows.push('<button class="li" data-a="sheet" data-v="hzRev"><span class="qg-ic rev">' + HZ_ICON + '</span><span class="li-c"><span class="li-t">Повторить наизусть</span><span class="li-m">' + surahsLabel(due.length) + ': ' + hzNames(due) + '</span></span>' + I.chev + '</button>');
@@ -3562,10 +3571,10 @@
     setSky(v) { S.set.sky = v; saveSettings(); haptic('select'); render(); },
     readOfferNo() { S.set.readOffer = 'no'; saveSettings(); render(); },
     readBook(v) { S.sheet.book = v; render(); },
-    readDays(v) { S.sheet.days = +v; render(); },
+    readDays(v) { if (v === 'date') { const st = (S.sheet.when === 'tomorrow' || (!S.sheet.when && new Date().getHours() >= 18)) ? addDays(todayKey(), 1) : todayKey(); S.sheet.dl = S.sheet.dl || addDays(st, (S.sheet.days || 90) - 1); } else { S.sheet.days = +v; delete S.sheet.dl; } render(); },
     readWhen(v) { S.sheet.when = v; render(); },
     readStart() {
-      const sh = S.sheet || {}, days = sh.days || 90, when = sh.when || (new Date().getHours() >= 18 ? 'tomorrow' : 'today');
+      const sh = S.sheet || {}, when = sh.when || (new Date().getHours() >= 18 ? 'tomorrow' : 'today'), days = rDays(sh, when === 'tomorrow' ? addDays(todayKey(), 1) : todayKey());
       const bk = sh.book || 'saadi';
       let book;
       if (bk === 'saadi') book = { book: 'saadi', title: BOOKS.saadi.title, ed: BOOKS.saadi.ed, vols: BOOKS.saadi.vols.slice() };
@@ -3838,6 +3847,7 @@
     const di = t.dataset.in;
     if ((di === 'qgFrom' || di === 'qgTo') && S.sheet) { S.sheet[di === 'qgFrom' ? 'from' : 'to'] = +t.value || 1; render(); }
     if (/^zg:/.test(di || '')) A.zgSet(di.slice(3) + ':' + Math.max(0, Math.round(+t.value || 0)));
+    if (di === 'rdDate' && S.sheet && t.value) { S.sheet.dl = t.value.replace(/-/g, ''); render(); }
     if (di === 'qgDate' && S.sheet) { S.sheet.date = String(t.value || '').replace(/-/g, ''); render(); }
     if (di === 'qgUpTo' && t.value) {
       const g = qgById(t.dataset.g); if (!g) return;
