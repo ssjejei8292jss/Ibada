@@ -1560,10 +1560,7 @@ b, strong { font-weight: 800; }
 .zx-eb { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-hi); }
 .zx-t { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .zx-s { font-size: 12px; color: var(--sub); font-weight: 600; }
-.z-slot .zi-svg { aspect-ratio: auto; width: 100%; }
-/* в «моменте» подпись лежит на картинке — образ занимает всю высоту текста зикра */
-.z-slot .zi[data-m] .zi-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 14px 10px; border-radius: 0 0 22px 22px; background: linear-gradient(180deg, rgba(8,10,24,0), rgba(8,10,24,0.82) 55%); }
-.z-slot .zi[data-m] .zi-prom { color: #FFE7A3; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
-.z-slot .zi[data-m] .zi-prom .sub { color: rgba(255,255,255,0.72); }
+/* в «моменте» картинка целиком, подпись — под ней; метка «образ» — в верхнем углу */
 .z-slot .zi[data-m] .zi-tag { top: 8px; bottom: auto; }
-.z-slot .zi[data-m] .zi-stage, .z-slot .zi[data-m] .zi-fxl { border-radius: 22px; }
+.z-slot .zi[data-m] .zi-cap { padding: 10px 16px 12px; }
+.z-slot .zi[data-m] .zi-prom { font-size: 14px; }

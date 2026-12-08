@@ -3884,7 +3884,9 @@
     const forced = S.set.zmForce;
     if (!zmEligible()) return { i, none: true };
     if (!forced) { const z = D.ZIKRS[i]; if ((S.gam.zm || {}).id === z.id || Math.random() > 0.35) return { i, none: true }; }
-    return { i, style: forced || S.set.zmStyle || 'session', at: forced ? 4 : 3 + Math.floor(Math.random() * 6), taps: 0 };
+    const style = forced || S.set.zmStyle || 'session';
+    // «подход» раскрывается сразу — на первом-втором нажатии; «вспышка» — чуть позже
+    return { i, style, at: style === 'session' ? (forced ? 2 : 1 + Math.floor(Math.random() * 2)) : (forced ? 4 : 3 + Math.floor(Math.random() * 6)), taps: 0 };
   }
   const zmVisible = () => !!(S.zm && S.zm.on && S.zm.i === S.zSel);
   function zmHtml(z, c) {
@@ -3910,12 +3912,10 @@
       clearTimeout(S.zmT); S.zmT = setTimeout(zmFold, kind === 'text' ? 9000 : 8500);
     }
   }
-  // образ встаёт на место текста зикра и не выше его — круг тасбиха под пальцем не сдвигается
+  // образ встаёт на место текста зикра целиком, подпись — под картинкой; если образ выше текста, место плавно раздвигается
   function zmFit() {
     const st = $('#zStage'), box = $('#zSlot .zi'); if (!st || !box) return;
-    const txt = st.querySelector('.z-txt'), H = txt.offsetHeight, svg = box.querySelector('.zi-svg');
-    if (svg) { svg.style.height = ''; const extra = box.offsetHeight - H; if (extra > 0) { svg.setAttribute('preserveAspectRatio', 'xMidYMax slice'); svg.style.height = Math.max(96, svg.clientHeight - extra) + 'px'; } }
-    st.style.minHeight = Math.max(H, box.offsetHeight) + 'px';
+    st.style.minHeight = Math.max(st.querySelector('.z-txt').offsetHeight, box.offsetHeight) + 'px';
   }
   function zmFold() {
     const m = S.zm, st = $('#zStage'), box = $('#zSlot .zi');
