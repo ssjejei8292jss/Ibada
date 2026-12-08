@@ -1238,8 +1238,6 @@
     if (isToday) parts.push(vPlanCards(k));
     const detailed = S.set.detailed && lvl !== 'start';
     parts.push('<section class="sec" aria-label="Намазы"><div class="sec-h"><h2 class="h2">Намазы</h2><span class="sec-m num">' + fardDoneCount(d) + ' из 5</span></div><div class="card list">' + PRAYERS.map((pr) => prRow(k, pr, d, T, sk, detailed, plan)).join('') + '</div></section>');
-    // v3.15: обещанная защита (полный тахлиль утром/вечером или сто раз) — компактной строкой под намазами
-    if (isToday) { const sh = shieldNow(); if (sh) parts.push('<button class="card sh-chip" data-a="gdGo" data-v="' + tahIdx() + '" aria-label="Защита от шайтана обещана ' + sh.label + '. Открыть полный тахлиль">' + SHIELD_I + '<span class="col grow" style="gap:1px;align-items:flex-start;min-width:0"><span class="sh-t">Защита от шайтана — ' + sh.label + '</span><span class="small sub">Полный тахлиль · ' + sh.src + '</span></span>' + (sh.until ? '<span class="sh-r num">ещё ' + untilText(sh.until - Date.now()) + '</span>' : '') + '</button>'); }
     parts.push(vTodayMore(k, d, plan, lvl, isToday));
     return parts.join('');
   }
@@ -1642,7 +1640,7 @@
     if (kind === 'gem') { const t = ziTotal('hawqala'); return c ? '<span>Сегодня: <b class="num">' + nf(c) + '</b> ' + plural(c, 'сокровище', 'сокровища', 'сокровищ') + '</span><span>Всего: <b class="num">' + nf(t) + '</b></span>' : '<span>Каждое — одно из сокровищ рая' + (t ? ' · всего: <b class="num">' + nf(t) + '</b>' : '') + '</span>'; }
     if (kind === 'foam') return c >= 100 ? '<span class="zi-ok">Прощены грехи, даже если их как пены морской</span>' : '<span>Пены осталось: <b class="num">' + (100 - c) + '</b> из 100</span><span>за день</span>';
     const fr = Math.min(10, Math.floor(c / 10));
-    return c >= 100 ? '<span class="zi-ok">Как освобождение десяти рабов · +100 добрых дел, −100 плохих · защита от шайтана до вечера</span>' : '<span>Освобождено: <b class="num">' + fr + '</b> из 10</span><span>следующий — через <b class="num">' + (10 - (c % 10)) + '</b></span>';
+    return c >= 100 ? '<span class="zi-ok">Как освобождение десяти рабов · +100 добрых дел · −100 плохих</span>' : '<span>Освобождено: <b class="num">' + fr + '</b> из 10</span><span>следующий — через <b class="num">' + (10 - (c % 10)) + '</b></span>';
   }
   // opt.life — картинка для «Моего сада» (за всё время): без подписи и метки, своя пара градиентов, before — сколько было раньше
   function vZImg(z, c, opt) {
@@ -1698,9 +1696,8 @@
       // каждые десять — одни оковы открываются; между ними золотое кольцо вокруг оков заполняется по десятой
       const fr = Math.min(10, Math.floor(c / 10));
       svg += '<g class="zi-far"><circle cx="180" cy="150" r="120" fill="' + SUN + '"/></g>' +
-        // десять ступеней света (утром или вечером) и купол защиты
+        // десять ступеней света — полный тахлиль сказан утром или вечером
         (() => { let d0 = 'M0 136', i; for (i = 0; i < 10; i++) d0 += 'h36v-4.6'; return '<g class="zr-steps"><path class="zr-stf" d="' + d0 + 'V150H0z"/><path class="zr-stl" d="' + d0 + '" pathLength="100"/></g>'; })() +
-        '<path class="zr-dome" d="M-14 150C-14 52 70 8 180 8S374 52 374 150"/><path class="zr-dome2" d="M2 150C2 62 80 22 180 22S358 62 358 150"/>' +
         '<rect class="zr-beam" x="10" y="16" width="340" height="5" rx="2.5"/><path class="zr-ground" d="M0 136C90 132 270 132 360 136V150H0z"/>';
       for (let i = 0; i < 10; i++) { const x = 27 + i * 34;
         svg += '<g class="zr' + (i < fr ? ' open done' : '') + '" data-i="' + i + '" transform="translate(' + x + ' 0)"><circle class="zr-bolt" cx="0" cy="21" r="2.6"/>' +
@@ -1710,14 +1707,14 @@
           '<g class="zr-star"><circle cx="0" cy="84" r="13" class="zr-glow"/><path class="zr-st" d="M0 75l2.4 6.6 6.6 2.4-6.6 2.4L0 93l-2.4-6.6L-9 84l6.6-2.4z"/></g></g>'; }
     }
     svg += '</svg>';
-    const shN = kind === 'free' && !opt.life ? shieldNow() : null;
-    const cls = 'zi zi-' + kind + ((kind === 'foam' || kind === 'free') && c >= 100 ? ' clean' : '') + (kind === 'mizan' && c ? ' full' : '') + (tod ? ' tod-' + tod : '') + (opt.stage ? ' stg-' + opt.stage : '') + (shN ? ' shield' + (shN.deg ? ' deg' : '') : '');
+    const shN = kind === 'free' && !opt.life ? tahAmPm() : null;
+    const cls = 'zi zi-' + kind + ((kind === 'foam' || kind === 'free') && c >= 100 ? ' clean' : '') + (kind === 'mizan' && c ? ' full' : '') + (tod ? ' tod-' + tod : '') + (opt.stage ? ' stg-' + opt.stage : '') + (shN ? ' deg' : '');
     if (opt.life) return '<div class="' + cls + ' still"><div class="zi-stage">' + svg + '</div></div>';
     return '<div class="' + cls + '" id="zImg" data-k="' + kind + '"><div class="zi-stage">' + svg +
       '<div class="zi-fxl" aria-hidden="true"></div>' +
       '<button class="zi-tag" data-a="ziInfo" aria-expanded="' + !!S.ziInfo + '" aria-label="Что это за картинка">образ <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></div>' +
       (S.ziInfo ? '<div class="zi-note">Это лишь образ, а не картина рая: какой будет награда, знает только Аллах. Само обещание — в хадисе («Хадис о награде»).</div>' : '') +
-      '<div class="zi-cap" id="zImgCap">' + ziCap(kind, c) + '</div>' + (kind === 'free' ? '<div class="zi-cap2" id="zImgCap2">' + shieldLine(shN) + '</div>' : '') + '</div>';
+      '<div class="zi-cap" id="zImgCap">' + ziCap(kind, c) + '</div>' + (kind === 'free' ? '<div class="zi-cap2" id="zImgCap2">' + amPmLine(shN) + '</div>' : '') + '</div>';
   }
   const ZI_NSTARS = '<g class="zi-nstars"><circle cx="24" cy="14" r=".8"/><circle cx="60" cy="58" r=".6"/><circle cx="118" cy="20" r=".9"/><circle cx="160" cy="46" r=".6"/><circle cx="204" cy="12" r=".8"/><circle cx="238" cy="36" r=".6"/><circle cx="300" cy="18" r=".9"/><circle cx="338" cy="50" r=".7"/><circle cx="140" cy="70" r=".5"/><circle cx="270" cy="64" r=".5"/></g>';
   // v3.14: небо в образах живёт по времени суток — по времени намазов, а без места — по часам
@@ -1734,23 +1731,18 @@
     const d = new Date(now), h = d.getHours() + d.getMinutes() / 60;
     return h < 5 ? 'night' : h < 7.5 ? 'dawn' : h < 15.5 ? 'day' : h < 18 ? 'gold' : h < 19.5 ? 'dusk' : 'night';
   }
-  /* v3.15: полный тахлиль утром и вечером (Абу Дауд 5077) и сто раз за день (аль-Бухари 6403).
+  /* v3.15: полный тахлиль утром и вечером (Абу Дауд 5077): десять ступеней, десять добрых дел, стёрто десять плохих.
      Утро и вечер — как у азкаров в приложении: от Фаджра до Асра — утро, от Асра до Фаджра — вечер.
-     Утром — защита до вечера (до Магриба), вечером — до утра (до Фаджра); сто раз за день — тоже до вечера. */
+     (Купол «защиты от шайтана» владелец пока убрал — код — в коммите 493c0da ветки v3.15-tahlil.) */
   const tahIdx = () => D.ZIKRS.findIndex((z) => z.id === 'tahlilFull');
   const tahAzIdx = () => D.AZKAR.morning.findIndex((a) => /вахдаху/.test(a.title));
-  function shieldNow() {
-    const now = Date.now(), k = todayKey(), T = prayerTimes(k), d = getDay(k), y = getDay(addDays(k, -1)), h = new Date(now).getHours();
-    const beforeFajr = T ? now < +T.fajr : h < 5, afterAsr = T ? now >= +T.asr : h >= 15, beforeMag = T ? now < +T.maghrib : h < 18;
-    const ai = tahAzIdx(), morning = ((d.tm || 0) & 1) || (ai >= 0 && ((d.am || [])[ai] || 0) >= 1), hundred = ((d.z || [])[tahIdx()] || 0) >= 100;
-    const eve = (d.tm || 0) & 2, eveY = (y.tm || 0) & 2;
-    if (beforeFajr && (eve || eveY)) return { until: T ? +T.fajr : 0, label: 'до утра', deg: true, src: 'Абу Дауд 5077' };
-    if (!beforeFajr && afterAsr && eve) { const T2 = prayerTimes(addDays(k, 1)); return { until: T2 ? +T2.fajr : 0, label: 'до утра', deg: true, src: 'Абу Дауд 5077' }; }
-    if (!beforeFajr && beforeMag && (morning || hundred)) return { until: T ? +T.maghrib : 0, label: 'до вечера', deg: !!morning, src: morning ? 'Абу Дауд 5077' : 'аль-Бухари 6403' };
-    return null;
+  function tahAmPm() {
+    const d = getDay(todayKey()), ai = tahAzIdx();
+    const m = !!(((d.tm || 0) & 1) || (ai >= 0 && ((d.am || [])[ai] || 0) >= 1)), e = !!((d.tm || 0) & 2);
+    return m || e ? { m, e } : null;
   }
-  const SHIELD_I = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4" stroke-linecap="round"/></svg>';
-  function shieldLine(sh) { return sh ? '<span class="zi-sh">' + SHIELD_I + '<span class="grow">Защита от шайтана ' + sh.label + '</span>' + (sh.until ? '<span class="num zi-sh-t">ещё ' + untilText(sh.until - Date.now()) + '</span>' : '') + '</span>' : ''; }
+  const STAIRS_I = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 20h5v-4h4v-4h4V8h5"/></svg>';
+  function amPmLine(t) { return t ? '<span class="zi-sh">' + STAIRS_I + '<span class="grow">' + (t.m && t.e ? 'Утром и вечером' : t.m ? 'Утром' : 'Вечером') + ': +10 ступеней · +10 добрых дел · −10 плохих</span></span>' : ''; }
   // искра: от бусин тасбиха — в то место картинки, где сейчас появится награда
   const ziCalm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   function ziSpark(target) {
@@ -1808,9 +1800,9 @@
       const b = svg.querySelectorAll('.zf-b')[c - 1]; if (b) { b.classList.add('pop'); target = b; }
       if (c === 100) setTimeout(() => box.classList.add('clean'), 400);
     } else if (kind === 'free') {
-      const sh = shieldNow(), had = box.classList.contains('shield');
-      if (sh && !had) setTimeout(() => { box.classList.add('shield', 'shield-in'); if (sh.deg) box.classList.add('deg'); }, 380);
-      const c2 = $('#zImgCap2'); if (c2) c2.innerHTML = shieldLine(sh);
+      const t = tahAmPm();
+      if (t && !box.classList.contains('deg')) setTimeout(() => box.classList.add('deg'), 380);
+      const c2 = $('#zImgCap2'); if (c2) c2.innerHTML = amPmLine(t);
       const i = Math.floor((c - 1) / 10);
       if (c <= 100) {
         const z = svg.querySelector('.zr[data-i="' + i + '"]'), ring = z && z.querySelector('.zr-ring');
