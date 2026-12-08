@@ -1560,7 +1560,7 @@
       out.push('<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="tapUndo">Отменить</button><button class="btn ghost sm" data-a="tapReset">Сбросить</button></div>');
       // карточки зикров — выбор и счёт; зикры из плана — первыми
       const zg = zgOf(), order = D.ZIKRS.map((x, i) => i).sort((a, b) => ((zg[D.ZIKRS[b].id] ? 1 : 0) - (zg[D.ZIKRS[a].id] ? 1 : 0)) || a - b);
-      out.push('<div class="eyebrow" style="margin-top:4px">' + (Object.keys(zg).length ? 'Зикры · сначала из плана' : 'Зикры') + '</div><div class="z-grid">' + order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i), ok = n >= t, inP = !!zg[x.id]; return '<button class="z-cell' + (i === S.zSel ? ' on' : '') + '" data-a="zSel" data-v="' + i + '" aria-pressed="' + (i === S.zSel) + '"><span style="font-size:13px;font-weight:700;line-height:1.3">' + x.short + (ZI[x.id] ? ' <span class="z-im" title="Есть образ награды">' + ZI_GLYPH[ZI[x.id]] + '</span>' : '') + '</span><span class="num" style="font-size:13px"><b id="zc' + i + '" style="color:' + (ok ? 'var(--emerald-text)' : 'var(--text)') + '">' + n + '</b><span class="sub"> / ' + t + '</span>' + (inP ? '<span class="zp-tag">план</span>' : '') + '</span><span class="bar"><span id="zb' + i + '" style="width:' + Math.min(100, n / t * 100) + '%;background:' + (ok ? 'var(--emerald)' : 'var(--gold)') + '"></span></span></button>'; }).join('') + '</div>');
+      out.push('<div class="eyebrow" style="margin-top:4px">' + (Object.keys(zg).length ? 'Зикры · сначала из плана' : 'Зикры') + '</div><div class="z-grid">' + order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i), ok = n >= t, inP = !!zg[x.id]; return '<button class="z-cell' + (i === S.zSel ? ' on' : '') + '" data-a="zSel" data-v="' + i + '" aria-pressed="' + (i === S.zSel) + '"><span style="font-size:13px;font-weight:700;line-height:1.3">' + x.short + '</span><span class="num" style="font-size:13px"><b id="zc' + i + '" style="color:' + (ok ? 'var(--emerald-text)' : 'var(--text)') + '">' + n + '</b><span class="sub"> / ' + t + '</span>' + (inP ? '<span class="zp-tag">план</span>' : '') + '</span><span class="bar"><span id="zb' + i + '" style="width:' + Math.min(100, n / t * 100) + '%;background:' + (ok ? 'var(--emerald)' : 'var(--gold)') + '"></span></span></button>'; }).join('') + '</div>');
     } else if (S.zView === 'learn') {
       out.push(vLearn());
     } else if (S.zView === 'azkar') {
@@ -1606,13 +1606,6 @@
     return out; })();
   const ziGem = (g, drop) => '<g class="zg' + (drop ? ' drop' : '') + '" data-y="' + g.y.toFixed(1) + '" transform="translate(' + g.x.toFixed(1) + ' ' + g.y.toFixed(1) + ') rotate(' + g.a + ') scale(1.12)"><g class="zg-in">' +
     (g.t === 4 ? '<circle class="zg-p" r="3.6"/><circle class="zg-h" cx="-1.1" cy="-1.2" r="1.1"/>' : '<path class="zg-' + g.t + '" d="M0-5L4.2-1.2 0 5-4.2-1.2z"/><path class="zg-h" d="M0-5L4.2-1.2H-4.2z"/>') + '</g></g>';
-  const ZI_GLYPH = { // значки в сетке зикров
-    palm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-2-3-6-4-9-2 3 0 6 1 8 3-3-1-6 0-8 3 3-2 6-2 8-2v11h2V11c2 0 5 0 8 2-2-3-5-4-8-3 2-2 5-3 8-3-3-2-7-1-9 2z"/></svg>',
-    foam: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 15c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0"/><circle cx="7" cy="8" r="1.6"/><circle cx="12.5" cy="6" r="2"/><circle cx="17" cy="9" r="1.3"/></svg>',
-    mizan: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v17M7 20h10M4 7l16-3M4 7l-2.5 6h5zM20 4l-2.5 6h5z"/><path d="M1.5 13a2.5 2.5 0 0 0 5 0M17.5 10a2.5 2.5 0 0 0 5 0" fill="currentColor"/></svg>',
-    gem: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4h10l4 5-9 11L3 9z" opacity=".35"/><path d="M7 4h10l4 5H3z"/><path d="M12 20 8 9h8z" opacity=".7"/></svg>',
-    free: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 7a4 4 0 0 1 6 0M15 7l2 3M9 7 7 10"/><circle cx="12" cy="15" r="5"/><path d="M12 3v1"/></svg>'
-  };
   // сто мест для сегодняшних пальм: шесть рядов в перспективе; сажаются вразброс, крупные — чуть раньше
   const ZI_SLOTS = (() => {
     const rows = [[97, 0.2, 24], [102, 0.26, 21], [108, 0.33, 18], [116, 0.43, 15], [127, 0.56, 12], [144, 0.76, 10]], out = [], r = lrnRng(31);
@@ -1753,7 +1746,8 @@
   }
   // один зикр — один шаг образа, без полной перерисовки (чтобы анимация не сбивалась)
   function zImgStep(c, demo) {
-    const box = $('#zImg'); if (!box || box.getAttribute('data-k') === 'text') return;
+    const box = $('#zImg'); if (!box) return;
+    if (box.getAttribute('data-k') === 'text') { if (S.zm && S.zm.on) zxStep(box, c); return; }
     const kind = box.getAttribute('data-k'), svg = box.querySelector('svg');
     let target = null;
     const shine = (all) => { const q = all[(c * 7) % all.length]; if (q) { q.classList.remove('shine'); void q.getBBox(); q.classList.add('shine'); target = q; } };
@@ -1792,7 +1786,7 @@
       }
       if (c === 100) setTimeout(() => box.classList.add('clean'), 400);
     }
-    if (demo) { if (S.set.snd && kind !== 'foam') sfx(kind); return; }
+    if (demo) { if (S.set.snd && kind !== 'foam' && c % 10 === 0) sfx(kind); return; }
     ziSpark(target);
     if (S.set.snd) setTimeout(() => sfx(c > 100 ? 'shine' : kind), 340);
     if (c === 33 || c === 66 || c === 100) setTimeout(() => { ziMilestone(box, c); sfx(c === 100 ? 'fin' : 'mile'); }, 380);
@@ -3860,11 +3854,16 @@
   }
 
   /* ===== v3.16: «моменты» — образ награды изредка, а не постоянно =====
-     Тасбих по умолчанию чистый и одинаковый для всех зикров. Изредка (не чаще раза в три дня, и не в первые три дня)
-     после нескольких первых нажатий раскрывается «момент» — образ того зикра, который человек сейчас говорит:
-     · «подход» (style 'session') — полная анимация до конца этого подхода: каждое нажатие растит пальму, роняет камень…
-     · «вспышка» (style 'flash') — несколько секунд: образ сам показывает обещанное и сворачивается.
-     У зикров без картинки момент тоже бывает: мягкий свет и хадис о награде текстом — чтобы ни один зикр не казался второстепенным.
+     Тасбих по умолчанию чистый и одинаковый для всех зикров. Изредка раскрывается «момент» — для того зикра, который человек сейчас говорит.
+     Когда: «редеющий» график, как в прикладном анализе поведения (schedule thinning) и в интервальном повторении (Лейтнер):
+       первые три момента — раз в 3–4 дня, следующие три — раз в 5–6 дней, дальше — раз в 7–9 дней. Точный день немного плавает,
+       чтобы момент оставался неожиданным (ожидаемая награда вытесняет внутреннюю мотивацию, неожиданная — нет).
+       Зависит только от дней, а не от количества нажатий: больше нажать, чтобы «выбить» момент, нельзя.
+     Что: «мешок» как в тетрисе — пока не было момента у каждого зикра, который человек говорит, один и тот же не повторится.
+       У зикров с картинкой форматы чередуются: «подход» (образ на весь подход с первого нажатия) и «итог» (по достижении цели
+       образ разом проигрывает весь сегодняшний счёт — пик и конец запоминаются сильнее всего). У зикров без картинки —
+       «слово за словом»: хадис о зикре светлеет по слову с каждым нажатием — ни один зикр не второстепенный.
+     Не бывает: в первые два дня зикров и в день возвращения после перерыва в неделю и больше — тогда отсчёт начинается заново.
      Подпись — об обещании, а не о счёте: никаких «у вас N пальм». */
   const ZI_PROMISE = {
     palm: ['За каждое «Субхана-Ллахи-ль-‘Азыми ва би-хамдихи» — пальма в раю', 'ат-Тирмизи 3464'],
@@ -3873,35 +3872,75 @@
     free: ['Сто раз за день — как освобождение десяти рабов', 'аль-Бухари 6403'],
     foam: ['Сто раз за день — прощены грехи, даже если их как пены морской', 'аль-Бухари 6405']
   };
-  const ZM_GAP = 3; // дней между моментами
-  function zmEligible() {
-    if (S.set.zmForce) return true;
-    const t = todayKey(), first = firstMark(), last = (S.gam.zm || {}).last;
-    if (!first || diffDays(first, t) < 3) return false;
-    return !last || diffDays(last, t) >= ZM_GAP;
+  // [с какого по счёту момента, интервал в днях, разброс в днях]
+  const ZM_STEP = [[0, 3, 1], [3, 5, 1], [6, 7, 2]], ZM_LAPSE = 7;
+  const zmStep = (n) => ZM_STEP.filter((x) => n >= x[0]).pop();
+  const zmGapOf = (n) => { const s = zmStep(n); return s[1] + Math.floor(Math.random() * (s[2] + 1)); };
+  const zSum = (d) => (d && d.z ? d.z.reduce((a, b) => a + (b || 0), 0) : 0);
+  function zmState() {
+    const M = S.gam.zm || (S.gam.zm = {});
+    if (M.n == null) { M.n = M.last ? 1 : 0; M.bag = M.id ? [M.id] : []; if (M.last && !M.next) M.next = addDays(M.last, 3); }
+    return M;
   }
-  // план момента на этот подход: решается при первом нажатии после выбора зикра
-  function zmPlan(i) {
-    const forced = S.set.zmForce;
-    if (!zmEligible()) return { i, none: true };
-    if (!forced) { const z = D.ZIKRS[i]; if ((S.gam.zm || {}).id === z.id || Math.random() > 0.35) return { i, none: true }; }
-    const style = forced || S.set.zmStyle || 'session';
-    // «подход» раскрывается с первым же нажатием — и это нажатие видно на образе; «вспышка» — чуть позже
-    return { i, style, at: style === 'session' ? 1 : (forced ? 4 : 3 + Math.floor(Math.random() * 6)), taps: 0 };
+  // последний день с зикрами до t и первый день с зикрами вообще
+  function zDays(t) { let prev = '', first = ''; Object.keys(S.days).forEach((k) => { if (!zSum(S.days[k])) return; if (k < t && k > prev) prev = k; if (!first || k < first) first = k; }); return { prev, first }; }
+  // план момента на этот подход: решается при первом нажатии после выбора зикра; ничего не записывает, пока момент не показан
+  function zmPlan(i, c) {
+    const z = D.ZIKRS[i], kind = ZI[z.id] || 'text', forced = S.set.zmForce, none = { i, none: true };
+    const mk = (style) => ({ i, style, at: style === 'end' ? zT(i) : 1, taps: 0, base: c - 1 });
+    if (forced) return mk(kind === 'text' ? 'word' : forced === 'end' && c > zT(i) ? 'session' : forced === 'word' ? 'session' : forced);
+    const t = todayKey(), M = zmState(), D2 = zDays(t);
+    if (!M.next) { M.next = addDays(D2.first || t, 2 + Math.floor(Math.random() * 2)); saveGam(); } // третий-четвёртый день зикров
+    if (D2.prev && diffDays(D2.prev, t) >= ZM_LAPSE) { // вернулся после перерыва — сегодня без момента, отсчёт заново
+      const nx = addDays(t, zmStep(M.n)[1]); if (M.next < nx) { M.next = nx; saveGam(); }
+      return none;
+    }
+    if (t < M.next) return none;
+    // «мешок»: когда у каждого зикра, который человек говорил за последние 30 дней, момент уже был, — новый круг
+    const since = addDays(t, -30), used = {};
+    Object.keys(S.days).forEach((k) => { if (k >= since && k <= t) (S.days[k].z || []).forEach((v, j) => { if (v && D.ZIKRS[j]) used[D.ZIKRS[j].id] = 1; }); });
+    let bag = M.bag || []; if (Object.keys(used).every((id) => bag.indexOf(id) >= 0)) bag = [];
+    if (bag.indexOf(z.id) >= 0) return none;
+    if (kind === 'text') return mk('word');
+    // форматы чередуются; «итог» — только если цель ещё впереди
+    return mk((M.f || {})[kind] === 'session' && c <= zT(i) ? 'end' : 'session');
+  }
+  function zmRecord(m) {
+    const z = D.ZIKRS[m.i], kind = ZI[z.id] || 'text', t = todayKey(), M = zmState();
+    let bag = M.bag || []; const since = addDays(t, -30), used = {};
+    Object.keys(S.days).forEach((k) => { if (k >= since && k <= t) (S.days[k].z || []).forEach((v, j) => { if (v && D.ZIKRS[j]) used[D.ZIKRS[j].id] = 1; }); });
+    if (Object.keys(used).every((id) => bag.indexOf(id) >= 0)) bag = [];
+    M.last = t; M.id = z.id; M.n = (M.n || 0) + 1; M.next = addDays(t, zmGapOf(M.n)); M.bag = bag.concat(z.id);
+    if (kind !== 'text') { M.f = M.f || {}; M.f[kind] = m.style; }
+    saveGam();
   }
   const zmVisible = () => !!(S.zm && S.zm.on && S.zm.i === S.zSel);
+  // «слово за словом»: весь хадис светлеет к 33-му нажатию (или к цели, если она ближе)
+  const zxWords = (z) => { const h = z.hd && HD[z.hd]; return (h ? h.x : z.tr).split(/\s+/); };
+  const zxLit = (W, k) => { const R = Math.max(7, Math.min(33, zT(S.zm.i) - S.zm.base)); return Math.min(W, Math.ceil(W * Math.max(0, k) / R)); };
   function zmHtml(z, c) {
-    if (ZI[z.id]) return vZImg(z, S.zm.style === 'session' ? c : 0, { moment: S.zm.style });
-    const h = z.hd && HD[z.hd];
-    return '<div class="zi zi-text" id="zImg" data-k="text"><span class="zx-light" aria-hidden="true"></span><div class="zx-b"><span class="zx-eb">Награда</span><p class="zx-t">' + esc(h ? h.x : z.tr) + '</p><span class="zx-s">' + (h ? esc(h.s) : '') + '</span></div></div>';
+    const m = S.zm;
+    if (ZI[z.id]) {
+      if (m.style === 'end' && !m.played) return vZImg(z, 0, { moment: 'end', before: ziTotal(z.id) - c });
+      return vZImg(z, c, { moment: m.style });
+    }
+    const h = z.hd && HD[z.hd], w = zxWords(z), lit = zxLit(w.length, c - m.base), full = lit >= w.length;
+    return '<div class="zi zi-text' + (full ? ' done' : '') + '" id="zImg" data-k="text" data-m="word"><span class="zx-light" aria-hidden="true"></span><div class="zx-b">' +
+      '<span class="zx-eb">' + esc(z.short) + ' · хадис</span>' +
+      '<p class="zx-t" aria-label="' + esc(w.join(' ')) + '">' + w.map((x, j) => '<span class="zx-w' + (j < lit ? ' on' : '') + '" aria-hidden="true">' + esc(x) + '</span>').join(' ') + '</p>' +
+      '<span class="zx-s">' + (h ? esc(h.s) : '') + '</span></div></div>';
+  }
+  function zxStep(box, c) {
+    const ws = box.querySelectorAll('.zx-w'), lit = zxLit(ws.length, c - S.zm.base);
+    ws.forEach((x, j) => { if (j < lit && !x.classList.contains('on')) { x.classList.add('on', 'new'); setTimeout(() => x.classList.remove('new'), 900); } });
+    if (lit >= ws.length && !box.classList.contains('done')) { box.classList.add('done'); if (S.set.snd) sfx('shine'); }
   }
   function zmTap(c) {
-    if (!S.zm || S.zm.i !== S.zSel) S.zm = zmPlan(S.zSel);
+    if (!S.zm || S.zm.i !== S.zSel) S.zm = zmPlan(S.zSel, c);
     const m = S.zm; if (m.none || m.on || m.done) return false;
-    if (++m.taps < m.at) return false;
-    m.on = true;
-    S.gam.zm = { last: todayKey(), id: D.ZIKRS[S.zSel].id }; saveGam();
+    if (m.style === 'end') { if (c !== m.at) return false; } else if (++m.taps < m.at) return false;
     const st = $('#zStage'), slot = $('#zSlot'); if (!st || !slot) return false;
+    m.on = true; zmRecord(m);
     const txt = st.querySelector('.z-txt'), pw = $('#zPlanW'), GAP = 16;
     m.h = txt.offsetHeight + (pw ? pw.offsetHeight + GAP : 0); // место: карточка плана + текст зикра
     st.style.minHeight = txt.offsetHeight + 'px';
@@ -3909,24 +3948,37 @@
     void st.offsetHeight;
     if (pw) pw.classList.add('gone');
     st.style.minHeight = m.h + 'px';
-    slot.innerHTML = zmHtml(D.ZIKRS[S.zSel], m.style === 'session' ? c - 1 : 0); st.classList.add('mom');
+    slot.innerHTML = zmHtml(D.ZIKRS[S.zSel], m.style === 'end' ? c : c - 1); st.classList.add('mom');
     const box = slot.firstChild; box.classList.add('unfold');
-    zmFit();
+    zmFit(); tiltSync();
     if (S.set.snd) sfx('mile');
-    const kind = box.getAttribute('data-k');
-    if (m.style === 'flash' || kind === 'text') {
-      if (kind !== 'text') ziDemo(kind);
-      clearTimeout(S.zmT); S.zmT = setTimeout(zmFold, kind === 'text' ? 9000 : 8500);
-      return false;
-    }
-    return true; // «подход»: это нажатие покажем, когда образ раскроется
+    if (m.style === 'end') { zmReplay(box, c); return 'replay'; } // «итог» сам проиграет и это нажатие
+    m.q = [c]; // «подход» и «слово»: нажатия, пока образ раскрывается, покажем по порядку, когда он раскроется
+    return true;
+  }
+  function zmFlush() {
+    const m = S.zm; if (!m || !m.q) return;
+    const q = m.q; m.q = null;
+    if (S.zm === m && m.on) q.forEach((v, k) => zImgStep(v, k < q.length - 1 ? 'replay' : undefined)); // по порядку, звук и искра — у последнего
+  }
+  // «итог»: весь сегодняшний счёт разом — сначала быстро, к концу медленнее; потом свет и обещание; сам сворачивается
+  function zmReplay(box, c) {
+    const n = Math.min(c, 100), dur = Math.min(2600, 500 + n * 22), T0 = 650, m = S.zm;
+    for (let v = 1; v <= n; v++) setTimeout(() => { if ($('#zImg') === box) zImgStep(v, 'replay'); }, T0 + Math.round(dur * Math.pow(v / n, 1.6)));
+    setTimeout(() => { if ($('#zImg') !== box) return; m.played = true; ziMilestone(box, n); if (S.set.snd) sfx(n === 100 ? 'fin' : 'mile'); }, T0 + dur + 300);
+    clearTimeout(S.zmT); S.zmT = setTimeout(() => { if (S.zm === m && m.on) zmFold(); }, T0 + dur + 300 + 6500);
   }
   // образ встаёт на место текста зикра целиком, подпись — под картинкой; если образ выше текста, место плавно раздвигается
   function zmFit() {
     const st = $('#zStage'), box = $('#zSlot .zi'); if (!st || !box || !S.zm || !S.zm.h) return;
     const H = S.zm.h, svg = box.querySelector('.zi-svg'), cap = box.querySelector('.zi-cap');
     st.style.minHeight = H + 'px';
-    if (svg) { svg.setAttribute('preserveAspectRatio', 'xMidYMax slice'); svg.style.height = Math.max(110, H - (cap ? cap.offsetHeight : 0)) + 'px'; }
+    if (svg) { // картинка целиком по ширине (все десять оков, все пальмы), а лишняя высота — небом сверху
+      const h = Math.max(110, H - (cap ? cap.offsetHeight : 0)), w = box.clientWidth || 1, vh = Math.round(360 * h / w), sky = svg.querySelector('rect');
+      svg.style.height = h + 'px';
+      if (vh >= 150) { svg.setAttribute('viewBox', '0 ' + (150 - vh) + ' 360 ' + vh); svg.setAttribute('preserveAspectRatio', 'xMidYMax meet'); if (sky) { sky.setAttribute('y', 150 - vh); sky.setAttribute('height', vh); } }
+      else svg.setAttribute('preserveAspectRatio', 'xMidYMax slice');
+    }
     else box.style.minHeight = H + 'px';
   }
   function zmFold() {
@@ -3937,12 +3989,7 @@
     const pw = $('#zPlanW'), txt = st.querySelector('.z-txt');
     st.classList.remove('mom'); st.style.minHeight = txt.offsetHeight + 'px';
     if (pw) { pw.style.height = pw.scrollHeight + 'px'; pw.classList.remove('gone'); }
-    setTimeout(() => { const s2 = $('#zStage'); if (s2) s2.style.minHeight = ''; const sl = $('#zSlot'); if (sl) sl.innerHTML = ''; const p2 = $('#zPlanW'); if (p2) p2.style.height = ''; }, 650);
-  }
-  // «вспышка»: образ сам показывает обещанное — без счёта и без изменения данных
-  function ziDemo(kind) {
-    const n = { palm: 14, gem: 16, mizan: 12, free: 30, foam: 40 }[kind] || 10, gap = kind === 'foam' ? 90 : kind === 'free' ? 110 : 260;
-    for (let v = 1; v <= n; v++) setTimeout(() => { if ($('#zImg') && $('#zImg').getAttribute('data-m') === 'flash') zImgStep(v, true); }, 700 + v * gap);
+    setTimeout(() => { if (S.tab === 'zikr' && S.zView === 'tasbih' && !S.sheet) render(); else { const s2 = $('#zStage'); if (s2) s2.style.minHeight = ''; const sl = $('#zSlot'); if (sl) sl.innerHTML = ''; const p2 = $('#zPlanW'); if (p2) p2.style.height = ''; } }, 650);
   }
   /* ===== v3.14: «Мой сад» — образы за всё время ===== */
   const GD_LIST = [['azim', 'palm', 'Сад'], ['hawqala', 'gem', 'Сокровищница'], ['kalimatan', 'mizan', 'Весы'], ['tahlilFull', 'free', 'Освобождение'], ['subhanbihamdi', 'foam', 'Море']];
@@ -4300,9 +4347,9 @@
       const zb = $('#zb' + S.zSel); if (zb) zb.style.width = Math.min(100, c / zT(S.zSel) * 100) + '%';
       const zt = $('#zTotal'); if (zt) zt.textContent = d.z.reduce((a, b) => a + b, 0);
       if (S.set.snd) sfx('bead');
-      if (zmTap(c)) setTimeout(() => zImgStep(c), 750); else zImgStep(c);
+      const zr = zmTap(c); if (zr === true) setTimeout(zmFlush, 750); else if (!zr) { if (S.zm && S.zm.q) S.zm.q.push(c); else zImgStep(c); }
       // у образа на цели — дать анимации доиграть, потом перерисовать
-      if (c === zT(S.zSel)) { if ($('#zImg')) { clearTimeout(S.ziT); S.ziT = setTimeout(() => { if (S.tab === 'zikr' && S.zView === 'tasbih') render(); }, c === 100 ? 2900 : 1900); } else render(); }
+      if (c === zT(S.zSel) && !(S.zm && S.zm.on && S.zm.style === 'end')) { if ($('#zImg')) { clearTimeout(S.ziT); S.ziT = setTimeout(() => { if (S.tab === 'zikr' && S.zView === 'tasbih') render(); }, c === 100 ? 2900 : 1900); } else render(); }
     },
     tapUndo() { const k = viewKey(), d = ensureDay(k), u = S.zUndo; if (u && u.k === k && u.i === S.zSel && !(d.z[S.zSel] || 0)) { d.z[S.zSel] = u.c; S.zUndo = null; toast('Счёт возвращён: ' + u.c); } else d.z[S.zSel] = Math.max(0, (d.z[S.zSel] || 0) - 1); saveDay(k); render(); },
     tapReset() { const k = viewKey(), d = ensureDay(k), c = d.z[S.zSel] || 0; if (!c) return; S.zUndo = { k, i: S.zSel, c }; d.z[S.zSel] = 0; saveDay(k); render(); toast('Сброшено. «Отменить» вернёт ' + c); },

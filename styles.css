@@ -1396,7 +1396,6 @@ b, strong { font-weight: 800; }
 @keyframes zrPulse { from { opacity: .5; } to { opacity: 1; } }
 
 :root.lowfx .zi-tag { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8,12,28,0.6); }
-.z-im { display: inline-flex; vertical-align: -2px; color: var(--gold); }
 .zi-sun { fill: rgba(255,224,160,0.85); } :root.light .zi-sun { fill: rgba(255,236,190,0.95); }
 .zf-stars circle { fill: rgba(255,255,255,0.75); } :root.light .zf-stars { display: none; }
 .zi-free.clean .zr-glow { fill: rgba(246,196,83,0.42); }
@@ -1558,8 +1557,20 @@ b, strong { font-weight: 800; }
 @keyframes zxGlow { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.1); opacity: 1; } }
 .zx-b { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .zx-eb { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-hi); }
-.zx-t { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.zx-t { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 600; }
 .zx-s { font-size: 12px; color: var(--sub); font-weight: 600; }
+/* «слово за словом»: слова хадиса светлеют с каждым нажатием; когда светло всё — источник и мягкая волна света */
+.zx-w { opacity: .2; transition: opacity .5s ease; }
+.zx-w.on { opacity: 1; }
+.zx-w.new { animation: zxWord 1s ease-out; }
+@keyframes zxWord { 0% { color: var(--gold-hi); text-shadow: 0 0 12px rgba(255,214,120,.85); } 100% { text-shadow: 0 0 0 rgba(255,214,120,0); } }
+.zi-text .zx-s { opacity: 0; transform: translateY(4px); transition: opacity .7s ease .25s, transform .7s ease .25s; }
+.zi-text.done .zx-s { opacity: 1; transform: none; }
+.zi-text::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,226,150,.22) 50%, transparent 70%); transform: translateX(-100%); pointer-events: none; }
+.zi-text.done::after { animation: zxSweep 1.6s ease-out .1s both; }
+@keyframes zxSweep { to { transform: translateX(100%); } }
+.zi-text.done .zx-light { opacity: 1; animation-duration: 2.2s; }
+@media (prefers-reduced-motion: reduce) { .zx-w.new, .zi-text.done::after { animation: none; } }
 /* в «моменте» картинка целиком, подпись — под ней; метка «образ» — в верхнем углу */
 .z-slot .zi[data-m] .zi-tag { top: 8px; bottom: auto; }
 .z-slot .zi[data-m] .zi-cap { padding: 10px 16px 12px; }
