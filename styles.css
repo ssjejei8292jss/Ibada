@@ -1473,3 +1473,66 @@ b, strong { font-weight: 800; }
 .zi.m .zi-svg { animation: ziMSvg 1.1s ease-out; }
 @keyframes ziMSvg { 30% { filter: brightness(1.18); } 100% { filter: none; } }
 .zi.fin .zi-fxl, .zi.m .zi-fxl { background: radial-gradient(ellipse 55% 60% at 50% 50%, rgba(8,8,24,0.42), rgba(8,8,24,0) 70%); }
+
+/* ===== v3.14: небо в образах — по времени суток ===== */
+.zi-moonG, .zi-nstars { display: none; }
+.zi-nstars circle { fill: rgba(255,255,255,0.8); }
+.zi-sunG { transform-box: view-box; transition: transform 1s; }
+:root .zi.tod-night { --s1: #0A1230; --s2: #1D2650; --sun0: rgba(200,214,255,0.22); }
+:root .zi.tod-dawn  { --s1: #2F3B6C; --s2: #E9A48A; --sun0: rgba(255,186,140,0.7); }
+:root .zi.tod-day   { --s1: #4E9BE0; --s2: #CDE6F6; --sun0: rgba(255,244,210,0.75); }
+:root .zi.tod-gold  { --s1: #4A72B4; --s2: #F1C07A; --sun0: rgba(255,200,110,0.75); }
+:root .zi.tod-dusk  { --s1: #1B2152; --s2: #8C587C; --sun0: rgba(240,150,120,0.5); }
+.zi.tod-night .zi-sunG { display: none; } .zi.tod-night .zi-moonG, .zi.tod-night .zi-nstars, .zi.tod-dusk .zi-nstars { display: inline; }
+.zi.tod-dusk .zi-nstars { opacity: .5; }
+.zi-palm.tod-day .zi-sunG { transform: translate(-30px, -52px); } .zi-palm.tod-gold .zi-sunG { transform: translate(-6px, -24px); }
+.zi-foam.tod-dawn .zi-sunG { transform: translate(0, 20px); } .zi-foam.tod-gold .zi-sunG { transform: translate(-10px, 10px); }
+.zi.tod-dusk .zi-sun { opacity: 0; }
+.zi-foam.tod-night .zi-sunG { display: none; } .zi-foam.tod-night .zi-moonG { display: inline; }
+.zi-foam:not(.tod-night) .zi-moonG { display: none; } .zi-foam:not(.tod-night):not(.tod-dusk) .zf-stars { display: none; }
+.zi-foam.tod-dusk .zi-sunG { display: none; } .zi-foam.tod-dusk .zi-moonG { display: inline; }
+.zi-foam.tod-day .zf-w1 { fill: #3A7FC2; } .zi-foam.tod-day .zf-w2 { fill: #2F70B3; } .zi-foam.tod-day .zf-w3 { fill: #2662A3; } .zi-foam.tod-day .zf-w4 { fill: #1E5492; }
+.zi-foam.tod-gold .zf-w1 { fill: #33669E; } .zi-foam.tod-gold .zf-w2 { fill: #2B5A92; } .zi-foam.tod-gold .zf-w3 { fill: #234E84; } .zi-foam.tod-gold .zf-w4 { fill: #1C4275; }
+.zi-foam.tod-dawn .zf-w1 { fill: #36527F; } .zi-foam.tod-dawn .zf-w2 { fill: #2E4874; } .zi-foam.tod-dawn .zf-w3 { fill: #263E68; } .zi-foam.tod-dawn .zf-w4 { fill: #1F345C; }
+.zi-palm.tod-day .zi-h2 { fill: #3C8A5E; } .zi-palm.tod-day .zi-h1 { fill: #4BA36E; }
+.zi-palm.tod-gold .zi-h2 { fill: #3A7550; } .zi-palm.tod-gold .zi-h1 { fill: #4A8C5C; }
+.zi-palm.tod-dawn .zi-h2 { fill: #2E5B4A; } .zi-palm.tod-dawn .zi-h1 { fill: #3A6E55; }
+.zi-palm.tod-night .zi-h2, .zi-palm.tod-dusk .zi-h2 { fill: #15342B; } .zi-palm.tod-night .zi-h1, .zi-palm.tod-dusk .zi-h1 { fill: #1A4434; }
+.zi-palm.tod-day .zp-far .zp-tr, .zi-palm.tod-day .zp-far .zp-rg, .zi-palm.tod-gold .zp-far .zp-tr, .zi-palm.tod-gold .zp-far .zp-rg { stroke: #2F6A4C; }
+.zi-palm.tod-day .zp-far .zp-l1, .zi-palm.tod-day .zp-far .zp-l2, .zi-palm.tod-day .zp-far .zp-d, .zi-palm.tod-gold .zp-far .zp-l1, .zi-palm.tod-gold .zp-far .zp-l2, .zi-palm.tod-gold .zp-far .zp-d { fill: #2F6A4C; }
+.zi-mizan.tod-day .zm-floor, .zi-mizan.tod-gold .zm-floor { fill: #C9B48A; }
+.zi-mizan.tod-dawn .zm-floor { fill: #5B4A5E; }
+
+/* ===== v3.14: объём при наклоне ===== */
+.zi { --tx: 0; --ty: 0; }
+.zi.tilt { transform: perspective(900px) rotateX(calc(var(--ty) * -3deg)) rotateY(calc(var(--tx) * 4deg)); transition: transform .12s linear; }
+.zi.tilt .zi-far { transform-box: view-box; transform: translate(calc(var(--tx) * -7px), calc(var(--ty) * -4px)); }
+.zi.tilt .zi-near { transform: translate(calc(var(--tx) * 3px), calc(var(--ty) * 1.5px)); }
+.zi.tilt .zi-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.13) 50%, rgba(255,255,255,0) 62%) no-repeat;
+  background-size: 260% 100%; background-position: calc(50% + var(--tx) * 40%) 0; }
+.zi-stage { border-radius: 22px 22px 0 0; }
+
+/* ===== v3.14: «Мой сад» ===== */
+.gd-head { display: flex; flex-direction: column; gap: 4px; margin: 14px 4px 10px; }
+.gd-h { font-family: var(--serif, inherit); font-size: 28px; font-weight: 600; line-height: 1.15; }
+.gd-c { display: block; width: 100%; padding: 0; margin-top: 12px; overflow: hidden; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
+.gd-c .zi { border-radius: 0; box-shadow: none; }
+.gd-c .zi-stage { border-radius: 0; }
+.gd-c.empty .zi-svg { filter: saturate(.55) brightness(.85); }
+.gd-i { display: flex; flex-direction: column; gap: 5px; padding: 12px 16px 14px; }
+.gd-n { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-hi); }
+.gd-big { font-family: var(--round); font-size: 20px; font-weight: 800; text-align: right; }
+.gd-l { font-size: 15px; font-weight: 700; line-height: 1.35; }
+.gd-bar { height: 5px; margin-top: 2px; }
+.gd-z { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.gd-z svg { width: 12px; height: 12px; }
+.zi.still .zp-in, .zi.still .zf-w, .zi.still .zf-foam, .zi.still .zs-l { animation: none; }
+.zi-palm.tod-night .zp-l1, .zi-palm.tod-dusk .zp-l1 { fill: #2E8560; } .zi-palm.tod-night .zp-l2, .zi-palm.tod-dusk .zp-l2 { fill: #1F6648; }
+.zi-palm.tod-night .zp-tr, .zi-palm.tod-dusk .zp-tr { stroke: #7A5C37; }
+/* ступени сада: оазис — блики на реке, «Сады» — больше света; сокровищница — ярче лучи */
+.zi-glint circle { fill: #FFF3C4; opacity: 0; animation: ziGlint 2.2s ease-in-out infinite; }
+@keyframes ziGlint { 0%, 100% { opacity: 0; } 50% { opacity: .95; } }
+.zi.stg-3 .zi-river { stroke: rgba(170,220,255,0.45); } .zi.stg-4 .zi-river { stroke: rgba(190,230,255,0.6); }
+.zi-palm.stg-4 { --sun0: rgba(255,226,150,0.85); }
+.zi-gem.stg-3 .zt-rays path { fill: rgba(246,214,140,0.16); } .zi-gem.stg-4 .zt-rays path { fill: rgba(246,214,140,0.24); }
