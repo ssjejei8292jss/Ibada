@@ -1537,15 +1537,3 @@ b, strong { font-weight: 800; }
 .zi-palm.stg-4 { --sun0: rgba(255,226,150,0.85); }
 .zi-gem.stg-3 .zt-rays path { fill: rgba(246,214,140,0.16); } .zi-gem.stg-4 .zt-rays path { fill: rgba(246,214,140,0.24); }
 
-/* ===== v3.15: полный тахлиль — десять ступеней (утром и вечером) ===== */
-.zr-stf { fill: rgba(255,226,150,0.10); opacity: 0; transition: opacity 1s .4s; }
-.zr-stl { fill: none; stroke: rgba(255,226,150,0.8); stroke-width: 1.6; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 3px rgba(246,196,83,0.8)); transition: stroke-dashoffset 1.6s ease-out .3s; }
-.zi-free.deg .zr-stf { opacity: 1; } .zi-free.deg .zr-stl { stroke-dashoffset: 0; }
-:root.light .zr-stl { stroke: rgba(200,150,40,0.85); } :root.light .zr-stf { fill: rgba(200,150,40,0.10); }
-.zi-free.deg { --sun0: rgba(246,196,83,0.34); }
-.zi-cap2:empty { display: none; }
-.zi-cap2 { padding: 0 14px 11px; margin-top: -4px; }
-.zi-sh { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--gold-hi); line-height: 1.35; }
-.zi-sh svg { flex: none; }
-.zi-sh-s { font-size: 12px; font-weight: 600; color: var(--sub); }
-.zi-sh > svg { align-self: flex-start; margin-top: 1px; }

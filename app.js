@@ -244,11 +244,10 @@
     const f = PRAYERS.map((p) => F_CODE[d.f[p.id]] || '-').join('');
     const s = SUNNA_KEYS.map((k) => (d.s[k] ? '1' : '0')).join('');
     const out = [d.t + f + s, d.q || 0, d.w || 0, (d.am || []).join('.'), (d.ae || []).join('.'), (d.z || []).join('.'), P_CODE[d.p] || '', d.u ? Math.round(d.u / 1000).toString(36) : '', (d.sl || []).some(Boolean) ? d.sl.join('.') : ''].join('|').replace(/\|$/, '');
-    if (!d.mn && !d.ay && !d.tm) return out;
+    if (!d.mn && !d.ay) return out;
     const parts = out.split('|'); while (parts.length < 9) parts.push('');
     parts.push(d.mn ? 'm' : ''); // минимальный день (v2.4)
-    if (d.ay || d.tm) parts.push(d.ay ? String(d.ay) : ''); // прочитано аятов за день (v3.2)
-    if (d.tm) parts.push(String(d.tm)); // v3.15: полный тахлиль сказан утром (1) и/или вечером (2)
+    if (d.ay) parts.push(String(d.ay)); // прочитано аятов за день (v3.2)
     return parts.join('|');
   }
   function decodeDay(str) {
@@ -267,7 +266,6 @@
       d.sl = nums(parts[8]); // азкары перед сном (v14)
       if (parts[9] === 'm') d.mn = 1; // минимальный день (v2.4)
       d.ay = +parts[10] || 0; // прочитано аятов (v3.2)
-      d.tm = +parts[11] || 0; // v3.15: полный тахлиль утром (1) / вечером (2)
     } catch (e) {}
     return d;
   }
@@ -445,8 +443,7 @@
     zHaw: { t: 'Сокровище Рая', n: 'Абу Мусы аль-Аш‘ари', x: 'Посланник Аллаха ﷺ сказал мне: «Не указать ли тебе на одно из сокровищ Рая?» Я сказал: «Конечно!» Он сказал: «Ля хауля ва ля куввата илля би-Ллях».', s: 'аль-Бухари 6384, Муслим 2704' },
     zAfter: { t: 'Тасбих после намаза', n: 'Абу Хурайры', x: 'Посланник Аллаха ﷺ сказал: «Кто после каждого намаза скажет „Субхана-Ллах“ тридцать три раза, „Аль-хамду ли-Ллях“ тридцать три раза и „Аллаху акбар“ тридцать три раза — это девяносто девять, — а сотым скажет: „Ля иляха илля-Ллаху вахдаху ля шарика лях, ляху-ль-мульку ва ляху-ль-хамду ва хува ‘аля кулли шай’ин кадир“, тому простятся его прегрешения, даже если их столько, сколько пены в море».', s: 'Муслим 597', more: ['zFour'] },
     zTah10: { t: 'Десять раз', n: 'Абу Айюба', x: 'Пророк ﷺ сказал: «Кто скажет это десять раз, будет подобен тому, кто освободил одного из потомков Исмаила».', s: 'аль-Бухари 6404' },
-    zTahAM: { t: 'Утром и вечером', n: 'Абу Айяша', x: 'Посланник Аллаха ﷺ сказал: «Кто скажет утром: „Ля иляха илля-Ллаху вахдаху ля шарика лях, ляху-ль-мульку ва ляху-ль-хамд, ва хува ‘аля кулли шай’ин кадир“, — тому будет награда, как за освобождение раба из потомков Исмаила, ему запишут десять добрых дел, сотрут десять плохих, возвысят на десять ступеней, и он будет защищён от шайтана до вечера. А если скажет вечером — то же самое до утра».', s: 'Абу Дауд 5077 · аль-Альбани: достоверный' },
-    zTah100: { t: 'Сто раз в день', n: 'Абу Хурайры', x: 'Посланник Аллаха ﷺ сказал: «Кто скажет сто раз в день: „Ля иляха илля-Ллаху вахдаху ля шарика лях, ляху-ль-мульку ва ляху-ль-хамду ва хува ‘аля кулли шай’ин кадир“, — тому будет награда, как за освобождение десяти рабов, ему запишут сто добрых дел и сотрут сто плохих, и это будет ему защитой от шайтана в тот день до вечера. И никто не придёт с чем-то лучшим, кроме того, кто сделал больше».', s: 'аль-Бухари 6403, Муслим 2691', more: ['zTah10', 'zTahAM'] },
+    zTah100: { t: 'Сто раз в день', n: 'Абу Хурайры', x: 'Посланник Аллаха ﷺ сказал: «Кто скажет сто раз в день: „Ля иляха илля-Ллаху вахдаху ля шарика лях, ляху-ль-мульку ва ляху-ль-хамду ва хува ‘аля кулли шай’ин кадир“, — тому будет награда, как за освобождение десяти рабов, ему запишут сто добрых дел и сотрут сто плохих, и это будет ему защитой от шайтана в тот день до вечера. И никто не придёт с чем-то лучшим, кроме того, кто сделал больше».', s: 'аль-Бухари 6403', more: ['zTah10'] },
     zFour: { t: 'Самые любимые слова', n: 'Самуры ибн Джундуба', x: 'Посланник Аллаха ﷺ сказал: «Самые любимые Аллахом слова — четыре: „Субхана-Ллах“, „Аль-хамду ли-Ллях“, „Ля иляха илля-Ллах“ и „Аллаху акбар“. Неважно, с какого из них ты начнёшь».', s: 'Муслим 2137' },
     zHam: { t: 'Наполняет весы', n: 'Абу Малика аль-Аш‘ари', x: 'Посланник Аллаха ﷺ сказал: «Чистота — половина веры. „Аль-хамду ли-Ллях“ наполняет весы, а „Субхана-Ллах“ и „Аль-хамду ли-Ллях“ наполняют то, что между небесами и землёй».', s: 'Муслим 223', more: ['zAfter'] },
     zTah: { t: 'Лучший зикр', n: 'Джабира ибн Абдуллаха', x: 'Посланник Аллаха ﷺ сказал: «Лучший зикр — „Ля иляха илля-Ллах“, а лучшая мольба — „Аль-хамду ли-Ллях“».', s: 'ат-Тирмизи 3383, Ибн Маджа 3800 · аль-Альбани: хасан', more: ['zFour'] },
@@ -692,7 +689,6 @@
   function unionDay(a, c) {
     const d = { t: a.t !== 'n' ? a.t : c.t, f: Object.assign({}, c.f, a.f), s: Object.assign({}, c.s, a.s), q: Math.max(a.q || 0, c.q || 0), w: Math.max(a.w || 0, c.w || 0), p: a.p || c.p || '' };
     if (a.mn || c.mn) d.mn = 1;
-    if (a.tm || c.tm) d.tm = (a.tm || 0) | (c.tm || 0);
     ['am', 'ae', 'z', 'sl'].forEach((f) => { const x = a[f] || [], y = c[f] || []; d[f] = Array.from({ length: Math.max(x.length, y.length) }, (_, i) => Math.max(x[i] || 0, y[i] || 0)); });
     d.u = Math.max(a.u || 0, c.u || 0); d.b = c.u || 0;
     return d;
@@ -1696,8 +1692,6 @@
       // каждые десять — одни оковы открываются; между ними золотое кольцо вокруг оков заполняется по десятой
       const fr = Math.min(10, Math.floor(c / 10));
       svg += '<g class="zi-far"><circle cx="180" cy="150" r="120" fill="' + SUN + '"/></g>' +
-        // десять ступеней света — полный тахлиль сказан утром или вечером
-        (() => { let d0 = 'M0 136', i; for (i = 0; i < 10; i++) d0 += 'h36v-4.6'; return '<g class="zr-steps"><path class="zr-stf" d="' + d0 + 'V150H0z"/><path class="zr-stl" d="' + d0 + '" pathLength="100"/></g>'; })() +
         '<rect class="zr-beam" x="10" y="16" width="340" height="5" rx="2.5"/><path class="zr-ground" d="M0 136C90 132 270 132 360 136V150H0z"/>';
       for (let i = 0; i < 10; i++) { const x = 27 + i * 34;
         svg += '<g class="zr' + (i < fr ? ' open done' : '') + '" data-i="' + i + '" transform="translate(' + x + ' 0)"><circle class="zr-bolt" cx="0" cy="21" r="2.6"/>' +
@@ -1707,14 +1701,13 @@
           '<g class="zr-star"><circle cx="0" cy="84" r="13" class="zr-glow"/><path class="zr-st" d="M0 75l2.4 6.6 6.6 2.4-6.6 2.4L0 93l-2.4-6.6L-9 84l6.6-2.4z"/></g></g>'; }
     }
     svg += '</svg>';
-    const shN = kind === 'free' && !opt.life ? tahAmPm() : null;
-    const cls = 'zi zi-' + kind + ((kind === 'foam' || kind === 'free') && c >= 100 ? ' clean' : '') + (kind === 'mizan' && c ? ' full' : '') + (tod ? ' tod-' + tod : '') + (opt.stage ? ' stg-' + opt.stage : '') + (shN ? ' deg' : '');
+    const cls = 'zi zi-' + kind + ((kind === 'foam' || kind === 'free') && c >= 100 ? ' clean' : '') + (kind === 'mizan' && c ? ' full' : '') + (tod ? ' tod-' + tod : '') + (opt.stage ? ' stg-' + opt.stage : '');
     if (opt.life) return '<div class="' + cls + ' still"><div class="zi-stage">' + svg + '</div></div>';
     return '<div class="' + cls + '" id="zImg" data-k="' + kind + '"><div class="zi-stage">' + svg +
       '<div class="zi-fxl" aria-hidden="true"></div>' +
       '<button class="zi-tag" data-a="ziInfo" aria-expanded="' + !!S.ziInfo + '" aria-label="Что это за картинка">образ <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></div>' +
       (S.ziInfo ? '<div class="zi-note">Это лишь образ, а не картина рая: какой будет награда, знает только Аллах. Само обещание — в хадисе («Хадис о награде»).</div>' : '') +
-      '<div class="zi-cap" id="zImgCap">' + ziCap(kind, c) + '</div>' + (kind === 'free' ? '<div class="zi-cap2" id="zImgCap2">' + amPmLine(shN) + '</div>' : '') + '</div>';
+      '<div class="zi-cap" id="zImgCap">' + ziCap(kind, c) + '</div></div>';
   }
   const ZI_NSTARS = '<g class="zi-nstars"><circle cx="24" cy="14" r=".8"/><circle cx="60" cy="58" r=".6"/><circle cx="118" cy="20" r=".9"/><circle cx="160" cy="46" r=".6"/><circle cx="204" cy="12" r=".8"/><circle cx="238" cy="36" r=".6"/><circle cx="300" cy="18" r=".9"/><circle cx="338" cy="50" r=".7"/><circle cx="140" cy="70" r=".5"/><circle cx="270" cy="64" r=".5"/></g>';
   // v3.14: небо в образах живёт по времени суток — по времени намазов, а без места — по часам
@@ -1731,18 +1724,6 @@
     const d = new Date(now), h = d.getHours() + d.getMinutes() / 60;
     return h < 5 ? 'night' : h < 7.5 ? 'dawn' : h < 15.5 ? 'day' : h < 18 ? 'gold' : h < 19.5 ? 'dusk' : 'night';
   }
-  /* v3.15: полный тахлиль утром и вечером (Абу Дауд 5077): десять ступеней, десять добрых дел, стёрто десять плохих.
-     Утро и вечер — как у азкаров в приложении: от Фаджра до Асра — утро, от Асра до Фаджра — вечер.
-     (Купол «защиты от шайтана» владелец пока убрал — код — в коммите 493c0da ветки v3.15-tahlil.) */
-  const tahIdx = () => D.ZIKRS.findIndex((z) => z.id === 'tahlilFull');
-  const tahAzIdx = () => D.AZKAR.morning.findIndex((a) => /вахдаху/.test(a.title));
-  function tahAmPm() {
-    const d = getDay(todayKey()), ai = tahAzIdx();
-    const m = !!(((d.tm || 0) & 1) || (ai >= 0 && ((d.am || [])[ai] || 0) >= 1)), e = !!((d.tm || 0) & 2);
-    return m || e ? { m, e } : null;
-  }
-  const STAIRS_I = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 20h5v-4h4v-4h4V8h5"/></svg>';
-  function amPmLine(t) { return t ? '<span class="zi-sh">' + STAIRS_I + '<span class="col grow" style="gap:1px"><span>+10 ступеней · +10 добрых дел · −10 плохих</span><span class="zi-sh-s">' + (t.m && t.e ? 'Сказано утром и вечером' : t.m ? 'Сказано утром' : 'Сказано вечером') + ' · Абу Дауд 5077</span></span></span>' : ''; }
   // искра: от бусин тасбиха — в то место картинки, где сейчас появится награда
   const ziCalm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   function ziSpark(target) {
@@ -1800,9 +1781,6 @@
       const b = svg.querySelectorAll('.zf-b')[c - 1]; if (b) { b.classList.add('pop'); target = b; }
       if (c === 100) setTimeout(() => box.classList.add('clean'), 400);
     } else if (kind === 'free') {
-      const t = tahAmPm();
-      if (t && !box.classList.contains('deg')) setTimeout(() => box.classList.add('deg'), 380);
-      const c2 = $('#zImgCap2'); if (c2) c2.innerHTML = amPmLine(t);
       const i = Math.floor((c - 1) / 10);
       if (c <= 100) {
         const z = svg.querySelector('.zr[data-i="' + i + '"]'), ring = z && z.querySelector('.zr-ring');
@@ -4224,9 +4202,7 @@
       while (d.z.length < D.ZIKRS.length) d.z.push(0);
       const c = (d.z[S.zSel] || 0) + 1;
       if (c === zT(S.zSel) && c % 33 && c % 100) haptic('notify', 'success'); else tasbihHaptic(c);
-      d.z[S.zSel] = c;
-      if (S.zSel === tahIdx() && k === todayKey()) d.tm = (d.tm || 0) | (azByTime() === 'morning' ? 1 : 2); // утром или вечером
-      saveDay(k, true);
+      d.z[S.zSel] = c; saveDay(k, true);
       const tc = $('#tapCount'); if (tc) tc.textContent = c;
       const tgl = $('#tapGoal'); if (tgl) { const zt0 = zT(S.zSel); tgl.textContent = c >= zt0 ? 'цель выполнена' : 'из ' + zt0; tgl.style.color = c >= zt0 ? 'var(--gold)' : 'var(--sub)'; }
       const ts = $('#tasbih'); if (ts) { const lit = Math.round((Math.min(c, zT(S.zSel)) / zT(S.zSel)) * 33); ts.querySelectorAll('.bead').forEach((b, i) => b.classList.toggle('on', i < lit)); }
