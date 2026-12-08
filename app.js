@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.14.0';
+  const APP_VERSION = '3.14.1';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -3877,7 +3877,7 @@
       } else if (x.kind === 'mizan') {
         c = Math.min(x.total, 100); big = nf(x.total) + ' ' + plural(x.total, 'раз', 'раза', 'раз'); line = 'Лёгкие для языка — тяжёлые на весах';
       } else {
-        c = x.d100 ? 100 : 0; big = x.d100 ? nf(x.d100) + ' ' + plural(x.d100, 'день', 'дня', 'дней') + ' по сто' : 'Ещё не было дня по сто';
+        c = x.d100 ? 100 : 0; big = nf(x.d100) + ' ' + plural(x.d100, 'день', 'дня', 'дней') + ' по сто';
         line = x.kind === 'free' ? (x.d100 ? 'Каждый — как освобождение десяти рабов' : 'Сто раз за день — как освобождение десяти рабов') : (x.d100 ? 'Каждый — прощение грехов, даже если их как пены морской' : 'Сто раз за день — прощение грехов, даже как пена морская');
         if (x.total) prog = '<span class="small sub">Всего сказано: ' + nf(x.total) + '</span>';
       }
@@ -4425,6 +4425,24 @@
   });
 
   /* ===== запуск ===== */
+  /* v3.14.1: карточки поменялись местами. С 18 октября по 7 декабря 2026 третья карточка была полной формулой
+     «Субханаллахи ва бихамдихи, субханаллахиль-‘Азым» — она снова на этом месте вместе со всей историей.
+     С 8 декабря (версии 3.13–3.14) на третьем месте была короткая фраза, а «два слова» — на 11-м: для этих дней счёт меняется местами
+     один раз, и план зикров — тоже, чтобы каждое число осталось при своём зикре. */
+  function migrateSwap() {
+    if (S.set.mig && S.set.mig.sw) return;
+    const a = D.ZIKRS.findIndex((z) => z.id === 'kalimatan'), b = D.ZIKRS.findIndex((z) => z.id === 'subhanbihamdi');
+    if (a < 0 || b < 0) return;
+    Object.keys(S.days).forEach((k) => {
+      if (k < '20261208') return;
+      const d = S.days[k], z = (d.z || []).slice(); if (!(z[a] || 0) && !(z[b] || 0)) return;
+      while (z.length < D.ZIKRS.length) z.push(0);
+      const t = z[a]; z[a] = z[b] || 0; z[b] = t || 0; d.z = z; saveDay(k, true);
+    });
+    const zg = S.set.zg;
+    if (zg && (zg.kalimatan || zg.subhanbihamdi)) { const t = zg.kalimatan, u = zg.subhanbihamdi; delete zg.kalimatan; delete zg.subhanbihamdi; if (u) zg.kalimatan = u; if (t) zg.subhanbihamdi = t; }
+    S.set.mig = Object.assign({}, S.set.mig, { sw: 1 }); saveSettings();
+  }
   async function init() {
     if (tg) {
       try { tg.ready(); tg.expand(); } catch (e) {}
@@ -4434,6 +4452,7 @@
     }
     render();
     await loadAll();
+    migrateSwap();
     S.loaded = true;
     render();
     $('#scroll').addEventListener('scroll', onReaderScroll, { passive: true });
