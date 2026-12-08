@@ -1536,3 +1536,30 @@ b, strong { font-weight: 800; }
 .zi.stg-3 .zi-river { stroke: rgba(170,220,255,0.45); } .zi.stg-4 .zi-river { stroke: rgba(190,230,255,0.6); }
 .zi-palm.stg-4 { --sun0: rgba(255,226,150,0.85); }
 .zi-gem.stg-3 .zt-rays path { fill: rgba(246,214,140,0.16); } .zi-gem.stg-4 .zt-rays path { fill: rgba(246,214,140,0.24); }
+
+/* ===== v3.15: полный тахлиль — купол защиты и десять ступеней (утром и вечером) ===== */
+.zr-dome, .zr-dome2 { fill: none; stroke-linecap: round; opacity: 0; transform-box: view-box; transform-origin: 180px 150px; transition: opacity 1s; }
+.zr-dome { stroke: rgba(255,226,150,0.75); stroke-width: 2; filter: drop-shadow(0 0 6px rgba(246,196,83,0.8)); }
+.zr-dome2 { stroke: rgba(255,226,150,0.25); stroke-width: 10; }
+.zi-free.shield .zr-dome { opacity: 1; animation: zrDome 3.2s ease-in-out infinite alternate; }
+.zi-free.shield .zr-dome2 { opacity: 1; }
+.zi-free.shield { --sun0: rgba(246,196,83,0.38); }
+.zi-free.shield-in .zr-dome, .zi-free.shield-in .zr-dome2 { animation: zrDomeIn 1.2s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes zrDomeIn { from { transform: scale(.2, 0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes zrDome { from { opacity: .7; } to { opacity: 1; } }
+.zr-stf { fill: rgba(255,226,150,0.10); opacity: 0; transition: opacity 1s .4s; }
+.zr-stl { fill: none; stroke: rgba(255,226,150,0.8); stroke-width: 1.6; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 3px rgba(246,196,83,0.8)); transition: stroke-dashoffset 1.6s ease-out .3s; }
+.zi-free.deg .zr-stf { opacity: 1; } .zi-free.deg .zr-stl { stroke-dashoffset: 0; }
+:root.light .zr-stl { stroke: rgba(200,150,40,0.85); } :root.light .zr-stf { fill: rgba(200,150,40,0.10); } :root.light .zr-dome { stroke: rgba(210,160,50,0.8); } :root.light .zr-dome2 { stroke: rgba(210,160,50,0.2); }
+.zi-cap2:empty { display: none; }
+.zi-cap2 { padding: 0 14px 11px; margin-top: -4px; }
+.zi-sh { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--gold-hi); line-height: 1.35; }
+.zi-sh svg { flex: none; }
+.sh-chip { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px 14px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  background: radial-gradient(120% 140% at 0% 0%, var(--gold-soft), transparent 60%), var(--surface); }
+.sh-chip > svg:first-child { flex: none; width: 26px; height: 26px; color: var(--gold); }
+.sh-chip .sh-t { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.sh-chip > svg:last-child { flex: none; width: 14px; height: 14px; margin-left: auto; color: var(--muted); }
+.zi-sh-t { flex: none; color: var(--sub); font-weight: 700; }
+.sh-chip .sh-r { flex: none; font-size: 13px; font-weight: 700; color: var(--gold-hi); }
+.sh-chip > svg:last-child { display: none; }
