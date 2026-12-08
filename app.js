@@ -3964,6 +3964,7 @@
   // «итог»: весь сегодняшний счёт разом — сначала быстро, к концу медленнее; потом свет и обещание; сам сворачивается
   function zmReplay(box, c) {
     const n = Math.min(c, 100), dur = Math.min(2600, 500 + n * 22), T0 = 650, m = S.zm;
+    zmCam(box, T0 + 150, dur + 500);
     for (let v = 1; v <= n; v++) setTimeout(() => { if ($('#zImg') === box) zImgStep(v, 'replay'); }, T0 + Math.round(dur * Math.pow(v / n, 1.6)));
     setTimeout(() => { if ($('#zImg') !== box) return; m.played = true; ziMilestone(box, n); if (S.set.snd) sfx(n === 100 ? 'fin' : 'mile'); }, T0 + dur + 300);
     clearTimeout(S.zmT); S.zmT = setTimeout(() => { if (S.zm === m && m.on) zmFold(); }, T0 + dur + 300 + 6500);
@@ -3976,10 +3977,36 @@
     if (svg) { // картинка целиком по ширине (все десять оков, все пальмы), а лишняя высота — небом сверху
       const h = Math.max(110, H - (cap ? cap.offsetHeight : 0)), w = box.clientWidth || 1, vh = Math.round(360 * h / w), sky = svg.querySelector('rect');
       svg.style.height = h + 'px';
-      if (vh >= 150) { svg.setAttribute('viewBox', '0 ' + (150 - vh) + ' 360 ' + vh); svg.setAttribute('preserveAspectRatio', 'xMidYMax meet'); if (sky) { sky.setAttribute('y', 150 - vh); sky.setAttribute('height', vh); } }
+      if (vh >= 150) { svg.setAttribute('viewBox', '0 ' + (150 - vh) + ' 360 ' + vh); svg.setAttribute('preserveAspectRatio', 'xMidYMax meet'); if (sky) { sky.setAttribute('y', 150 - vh); sky.setAttribute('height', vh); }
+        if (box.getAttribute('data-k') === 'free') zmChains(svg, vh - 150); }
       else svg.setAttribute('preserveAspectRatio', 'xMidYMax slice');
     }
     else box.style.minHeight = H + 'px';
+  }
+  // освобождение в высоком образе: балка уходит наверх, цепи тянутся до неё — без пустого неба над оковами
+  function zmChains(svg, E) {
+    const n = Math.floor(E / 12); if (n < 1 || svg.getAttribute('data-ext')) return;
+    svg.setAttribute('data-ext', n);
+    const dy = -12 * n, beam = svg.querySelector('.zr-beam'); if (beam) beam.setAttribute('y', 16 + dy);
+    svg.querySelectorAll('.zr').forEach((g) => {
+      const bolt = g.querySelector('.zr-bolt'), ch = g.querySelector('.zr-chain'); if (bolt) bolt.setAttribute('cy', 21 + dy);
+      let h = ''; for (let k = n; k >= 1; k--) h += '<ellipse cx="0" cy="' + (31 - 12 * k) + '" rx="3.2" ry="6"/>';
+      if (ch) ch.insertAdjacentHTML('afterbegin', h);
+    });
+  }
+  // «итог»: камера начинает вплотную к одной детали и плавно отъезжает, пока проигрывается счёт, — видна вся картина
+  const ZM_FOCUS = { palm: [196, 120], foam: [300, 112], free: [80, 84], gem: [180, 100], mizan: [276, 84] };
+  function zmCam(box, T, dur) {
+    const svg = box.querySelector('.zi-svg'), f = ZM_FOCUS[box.getAttribute('data-k')]; if (!svg || !f || ziCalm()) return;
+    const v = (svg.getAttribute('viewBox') || '0 0 360 150').split(/[\s,]+/).map(Number), X = v[0], Y = v[1], W = v[2], H = v[3], Z = 2.6;
+    const w0 = W / Z, h0 = H / Z, cl = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
+    const x0 = cl(f[0] - w0 / 2, X, X + W - w0), y0 = cl(f[1] - h0 * 0.6, Y, Y + H - h0);
+    const put = (e) => svg.setAttribute('viewBox', [x0 + (X - x0) * e, y0 + (Y - y0) * e, w0 + (W - w0) * e, h0 + (H - h0) * e].map((q) => q.toFixed(2)).join(' '));
+    put(0);
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    setTimeout(() => { const t0 = performance.now();
+      const step = (now) => { if (!svg.isConnected) return; const t = Math.min(1, (now - t0) / dur); put(ease(t)); if (t < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step); }, T);
   }
   function zmFold() {
     const m = S.zm, st = $('#zStage'), box = $('#zSlot .zi');
