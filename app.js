@@ -1550,10 +1550,11 @@
       '<div class="seg" role="group" aria-label="Раздел">' + [['tasbih', 'Тасбих'], ['azkar', 'Азкары'], ['dua', 'Дуа'], ['learn', 'Учить']].map((v) => '<button class="' + (S.zView === v[0] ? 'on' : '') + '" data-a="zView" data-v="' + v[0] + '" aria-pressed="' + (S.zView === v[0]) + '">' + v[1] + '</button>').join('') + '</div>'];
     if (S.zView === 'tasbih') {
       const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0;
-      out.push(zPlanCard(d));
-      // v3.16: образ награды больше не стоит постоянно — он изредка раскрывается «моментом» поверх текста зикра (см. «моменты»)
       const zmOn = zmVisible();
-      out.push('<div class="z-stage' + (zmOn ? ' mom' : '') + '" id="zStage"><div class="z-txt"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div>' + (z.hd && HD[z.hd] ? '<button class="z-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'Хадис о награде</button>' : '') + '</div>' +
+      // v3.16: на время «момента» карточка плана уходит, а образ занимает её место и место текста — круг тасбиха не сдвигается
+      out.push('<div class="zp-w' + (zmOn ? ' gone' : '') + '" id="zPlanW">' + zPlanCard(d) + '</div>');
+      // v3.16: образ награды больше не стоит постоянно — он изредка раскрывается «моментом» поверх текста зикра (см. «моменты»)
+      out.push('<div class="z-stage' + (zmOn ? ' mom' : '') + '" id="zStage"' + (zmOn && S.zm.h ? ' style="min-height:' + S.zm.h + 'px"' : '') + '><div class="z-txt"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div>' + (z.hd && HD[z.hd] ? '<button class="z-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'Хадис о награде</button>' : '') + '</div>' +
         '<div class="z-slot" id="zSlot">' + (zmOn ? zmHtml(z, c) : '') + '</div></div>');
       out.push('<div class="tasbih" id="tasbih">' + beadsHtml(c) + '<button class="tap" data-a="tap" aria-label="Добавить один зикр"><span class="tap-count num" id="tapCount">' + c + '</span><span class="small" id="tapGoal" style="font-weight:700;color:' + (c >= zT(S.zSel) ? 'var(--gold)' : 'var(--sub)') + '">' + (c >= zT(S.zSel) ? 'цель выполнена' : 'из ' + zT(S.zSel)) + '</span></button></div>');
       out.push('<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="tapUndo">Отменить</button><button class="btn ghost sm" data-a="tapReset">Сбросить</button></div>');
@@ -3885,8 +3886,8 @@
     if (!zmEligible()) return { i, none: true };
     if (!forced) { const z = D.ZIKRS[i]; if ((S.gam.zm || {}).id === z.id || Math.random() > 0.35) return { i, none: true }; }
     const style = forced || S.set.zmStyle || 'session';
-    // «подход» раскрывается сразу — на первом-втором нажатии; «вспышка» — чуть позже
-    return { i, style, at: style === 'session' ? (forced ? 2 : 1 + Math.floor(Math.random() * 2)) : (forced ? 4 : 3 + Math.floor(Math.random() * 6)), taps: 0 };
+    // «подход» раскрывается с первым же нажатием — и это нажатие видно на образе; «вспышка» — чуть позже
+    return { i, style, at: style === 'session' ? 1 : (forced ? 4 : 3 + Math.floor(Math.random() * 6)), taps: 0 };
   }
   const zmVisible = () => !!(S.zm && S.zm.on && S.zm.i === S.zSel);
   function zmHtml(z, c) {
@@ -3896,13 +3897,19 @@
   }
   function zmTap(c) {
     if (!S.zm || S.zm.i !== S.zSel) S.zm = zmPlan(S.zSel);
-    const m = S.zm; if (m.none || m.on || m.done) return;
-    if (++m.taps < m.at) return;
+    const m = S.zm; if (m.none || m.on || m.done) return false;
+    if (++m.taps < m.at) return false;
     m.on = true;
     S.gam.zm = { last: todayKey(), id: D.ZIKRS[S.zSel].id }; saveGam();
-    const st = $('#zStage'), slot = $('#zSlot'); if (!st || !slot) return;
-    const txt = st.querySelector('.z-txt'); st.style.minHeight = txt.offsetHeight + 'px';
-    slot.innerHTML = zmHtml(D.ZIKRS[S.zSel], c); st.classList.add('mom');
+    const st = $('#zStage'), slot = $('#zSlot'); if (!st || !slot) return false;
+    const txt = st.querySelector('.z-txt'), pw = $('#zPlanW'), GAP = 16;
+    m.h = txt.offsetHeight + (pw ? pw.offsetHeight + GAP : 0); // место: карточка плана + текст зикра
+    st.style.minHeight = txt.offsetHeight + 'px';
+    if (pw) pw.style.height = pw.offsetHeight + 'px';
+    void st.offsetHeight;
+    if (pw) pw.classList.add('gone');
+    st.style.minHeight = m.h + 'px';
+    slot.innerHTML = zmHtml(D.ZIKRS[S.zSel], m.style === 'session' ? c - 1 : 0); st.classList.add('mom');
     const box = slot.firstChild; box.classList.add('unfold');
     zmFit();
     if (S.set.snd) sfx('mile');
@@ -3910,19 +3917,27 @@
     if (m.style === 'flash' || kind === 'text') {
       if (kind !== 'text') ziDemo(kind);
       clearTimeout(S.zmT); S.zmT = setTimeout(zmFold, kind === 'text' ? 9000 : 8500);
+      return false;
     }
+    return true; // «подход»: это нажатие покажем, когда образ раскроется
   }
   // образ встаёт на место текста зикра целиком, подпись — под картинкой; если образ выше текста, место плавно раздвигается
   function zmFit() {
-    const st = $('#zStage'), box = $('#zSlot .zi'); if (!st || !box) return;
-    st.style.minHeight = Math.max(st.querySelector('.z-txt').offsetHeight, box.offsetHeight) + 'px';
+    const st = $('#zStage'), box = $('#zSlot .zi'); if (!st || !box || !S.zm || !S.zm.h) return;
+    const H = S.zm.h, svg = box.querySelector('.zi-svg'), cap = box.querySelector('.zi-cap');
+    st.style.minHeight = H + 'px';
+    if (svg) { svg.setAttribute('preserveAspectRatio', 'xMidYMax slice'); svg.style.height = Math.max(110, H - (cap ? cap.offsetHeight : 0)) + 'px'; }
+    else box.style.minHeight = H + 'px';
   }
   function zmFold() {
     const m = S.zm, st = $('#zStage'), box = $('#zSlot .zi');
     if (m) { m.on = false; m.done = true; }
     if (!st || !box) return;
     box.classList.add('fold');
-    setTimeout(() => { const s2 = $('#zStage'); if (!s2) return; s2.classList.remove('mom'); const sl = $('#zSlot'); if (sl) sl.innerHTML = ''; s2.style.minHeight = ''; }, 650);
+    const pw = $('#zPlanW'), txt = st.querySelector('.z-txt');
+    st.classList.remove('mom'); st.style.minHeight = txt.offsetHeight + 'px';
+    if (pw) { pw.style.height = pw.scrollHeight + 'px'; pw.classList.remove('gone'); }
+    setTimeout(() => { const s2 = $('#zStage'); if (s2) s2.style.minHeight = ''; const sl = $('#zSlot'); if (sl) sl.innerHTML = ''; const p2 = $('#zPlanW'); if (p2) p2.style.height = ''; }, 650);
   }
   // «вспышка»: образ сам показывает обещанное — без счёта и без изменения данных
   function ziDemo(kind) {
@@ -4285,8 +4300,7 @@
       const zb = $('#zb' + S.zSel); if (zb) zb.style.width = Math.min(100, c / zT(S.zSel) * 100) + '%';
       const zt = $('#zTotal'); if (zt) zt.textContent = d.z.reduce((a, b) => a + b, 0);
       if (S.set.snd) sfx('bead');
-      zmTap(c);
-      zImgStep(c);
+      if (zmTap(c)) setTimeout(() => zImgStep(c), 750); else zImgStep(c);
       // у образа на цели — дать анимации доиграть, потом перерисовать
       if (c === zT(S.zSel)) { if ($('#zImg')) { clearTimeout(S.ziT); S.ziT = setTimeout(() => { if (S.tab === 'zikr' && S.zView === 'tasbih') render(); }, c === 100 ? 2900 : 1900); } else render(); }
     },

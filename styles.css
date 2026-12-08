@@ -1539,10 +1539,10 @@ b, strong { font-weight: 800; }
 
 
 /* ===== v3.16: «моменты» — образ раскрывается поверх текста зикра, круг тасбиха не сдвигается ===== */
-.z-stage { position: relative; transition: min-height .5s ease; }
+.z-stage { position: relative; transition: min-height .55s cubic-bezier(.3,.7,.3,1); }
 .z-stage .z-txt { transition: opacity .45s ease; }
 .z-stage.mom .z-txt { opacity: 0; pointer-events: none; }
-.z-slot { position: absolute; left: 0; right: 0; top: 0; z-index: 2; }
+.z-slot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; }
 .z-slot:empty { display: none; }
 .zi.unfold { animation: zmIn .8s cubic-bezier(.2,.8,.3,1) both; }
 .zi.unfold .zi-svg { animation: zmSky 1.4s ease-out both; }
@@ -1564,3 +1564,7 @@ b, strong { font-weight: 800; }
 .z-slot .zi[data-m] .zi-tag { top: 8px; bottom: auto; }
 .z-slot .zi[data-m] .zi-cap { padding: 10px 16px 12px; }
 .z-slot .zi[data-m] .zi-prom { font-size: 14px; }
+/* карточка плана уступает место образу: высота, отступ и прозрачность уходят вместе с ростом образа */
+.zp-w { overflow: hidden; transition: height .55s cubic-bezier(.3,.7,.3,1), opacity .35s ease, margin-bottom .55s cubic-bezier(.3,.7,.3,1); }
+.zp-w.gone { height: 0 !important; opacity: 0; margin-bottom: -16px; pointer-events: none; }
+.zi-text { display: flex; align-items: center; justify-content: center; }
