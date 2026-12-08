@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.15.0';
+  const APP_VERSION = '3.16.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1551,8 +1551,10 @@
     if (S.zView === 'tasbih') {
       const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0;
       out.push(zPlanCard(d));
-      out.push('<div class="z-txt"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div>' + (z.hd && HD[z.hd] ? '<button class="z-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'Хадис о награде</button>' : '') + '</div>');
-      out.push(vZImg(z, c));
+      // v3.16: образ награды больше не стоит постоянно — он изредка раскрывается «моментом» поверх текста зикра (см. «моменты»)
+      const zmOn = zmVisible();
+      out.push('<div class="z-stage' + (zmOn ? ' mom' : '') + '" id="zStage"><div class="z-txt"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div>' + (z.hd && HD[z.hd] ? '<button class="z-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'Хадис о награде</button>' : '') + '</div>' +
+        '<div class="z-slot" id="zSlot">' + (zmOn ? zmHtml(z, c) : '') + '</div></div>');
       out.push('<div class="tasbih" id="tasbih">' + beadsHtml(c) + '<button class="tap" data-a="tap" aria-label="Добавить один зикр"><span class="tap-count num" id="tapCount">' + c + '</span><span class="small" id="tapGoal" style="font-weight:700;color:' + (c >= zT(S.zSel) ? 'var(--gold)' : 'var(--sub)') + '">' + (c >= zT(S.zSel) ? 'цель выполнена' : 'из ' + zT(S.zSel)) + '</span></button></div>');
       out.push('<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="tapUndo">Отменить</button><button class="btn ghost sm" data-a="tapReset">Сбросить</button></div>');
       // карточки зикров — выбор и счёт; зикры из плана — первыми
@@ -1703,11 +1705,11 @@
     svg += '</svg>';
     const cls = 'zi zi-' + kind + ((kind === 'foam' || kind === 'free') && c >= 100 ? ' clean' : '') + (kind === 'mizan' && c ? ' full' : '') + (tod ? ' tod-' + tod : '') + (opt.stage ? ' stg-' + opt.stage : '');
     if (opt.life) return '<div class="' + cls + ' still"><div class="zi-stage">' + svg + '</div></div>';
-    return '<div class="' + cls + '" id="zImg" data-k="' + kind + '"><div class="zi-stage">' + svg +
+    return '<div class="' + cls + '" id="zImg" data-k="' + kind + '"' + (opt.moment ? ' data-m="' + opt.moment + '"' : '') + '><div class="zi-stage">' + svg +
       '<div class="zi-fxl" aria-hidden="true"></div>' +
       '<button class="zi-tag" data-a="ziInfo" aria-expanded="' + !!S.ziInfo + '" aria-label="Что это за картинка">образ <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></div>' +
       (S.ziInfo ? '<div class="zi-note">Это лишь образ, а не картина рая: какой будет награда, знает только Аллах. Само обещание — в хадисе («Хадис о награде»).</div>' : '') +
-      '<div class="zi-cap" id="zImgCap">' + ziCap(kind, c) + '</div></div>';
+      '<div class="zi-cap" id="zImgCap">' + (opt.moment ? '<span class="zi-prom">' + ZI_PROMISE[kind][0] + ' <span class="sub">· ' + ZI_PROMISE[kind][1] + '</span></span>' : ziCap(kind, c)) + '</div></div>';
   }
   const ZI_NSTARS = '<g class="zi-nstars"><circle cx="24" cy="14" r=".8"/><circle cx="60" cy="58" r=".6"/><circle cx="118" cy="20" r=".9"/><circle cx="160" cy="46" r=".6"/><circle cx="204" cy="12" r=".8"/><circle cx="238" cy="36" r=".6"/><circle cx="300" cy="18" r=".9"/><circle cx="338" cy="50" r=".7"/><circle cx="140" cy="70" r=".5"/><circle cx="270" cy="64" r=".5"/></g>';
   // v3.14: небо в образах живёт по времени суток — по времени намазов, а без места — по часам
@@ -1749,8 +1751,8 @@
     clearTimeout(box._mt); box._mt = setTimeout(() => { fxl.innerHTML = ''; box.classList.remove('m', 'fin'); }, fin ? 2600 : 1500);
   }
   // один зикр — один шаг образа, без полной перерисовки (чтобы анимация не сбивалась)
-  function zImgStep(c) {
-    const box = $('#zImg'); if (!box) return;
+  function zImgStep(c, demo) {
+    const box = $('#zImg'); if (!box || box.getAttribute('data-k') === 'text') return;
     const kind = box.getAttribute('data-k'), svg = box.querySelector('svg');
     let target = null;
     const shine = (all) => { const q = all[(c * 7) % all.length]; if (q) { q.classList.remove('shine'); void q.getBBox(); q.classList.add('shine'); target = q; } };
@@ -1789,10 +1791,11 @@
       }
       if (c === 100) setTimeout(() => box.classList.add('clean'), 400);
     }
+    if (demo) { if (S.set.snd && kind !== 'foam') sfx(kind); return; }
     ziSpark(target);
     if (S.set.snd) setTimeout(() => sfx(c > 100 ? 'shine' : kind), 340);
     if (c === 33 || c === 66 || c === 100) setTimeout(() => { ziMilestone(box, c); sfx(c === 100 ? 'fin' : 'mile'); }, 380);
-    const cap = $('#zImgCap'); if (cap) cap.innerHTML = ziCap(kind, c);
+    const cap = $('#zImgCap'); if (cap && !box.getAttribute('data-m')) cap.innerHTML = ziCap(kind, c);
   }
   function beadsHtml(c) {
     const lit = Math.round((Math.min(c, zT(S.zSel)) / zT(S.zSel)) * 33);
@@ -3698,6 +3701,7 @@
     if (keepTop) { const ns = document.querySelector('#overlay .sheet'); if (ns) ns.scrollTop = keepTop; }
     syncBackButton();
     tiltSync();
+    if (zmVisible()) zmFit();
   }
   function openFromLink() {
     let v = '';
@@ -3854,6 +3858,77 @@
     return used;
   }
 
+  /* ===== v3.16: «моменты» — образ награды изредка, а не постоянно =====
+     Тасбих по умолчанию чистый и одинаковый для всех зикров. Изредка (не чаще раза в три дня, и не в первые три дня)
+     после нескольких первых нажатий раскрывается «момент» — образ того зикра, который человек сейчас говорит:
+     · «подход» (style 'session') — полная анимация до конца этого подхода: каждое нажатие растит пальму, роняет камень…
+     · «вспышка» (style 'flash') — несколько секунд: образ сам показывает обещанное и сворачивается.
+     У зикров без картинки момент тоже бывает: мягкий свет и хадис о награде текстом — чтобы ни один зикр не казался второстепенным.
+     Подпись — об обещании, а не о счёте: никаких «у вас N пальм». */
+  const ZI_PROMISE = {
+    palm: ['За каждое «Субхана-Ллахи-ль-‘Азыми ва би-хамдихи» — пальма в раю', 'ат-Тирмизи 3464'],
+    gem: ['«Ля хауля ва ля куввата илля би-Ллях» — одно из сокровищ рая', 'аль-Бухари 6384'],
+    mizan: ['Два слова, лёгкие для языка, тяжёлые на весах', 'аль-Бухари 6406'],
+    free: ['Сто раз за день — как освобождение десяти рабов', 'аль-Бухари 6403'],
+    foam: ['Сто раз за день — прощены грехи, даже если их как пены морской', 'аль-Бухари 6405']
+  };
+  const ZM_GAP = 3; // дней между моментами
+  function zmEligible() {
+    if (S.set.zmForce) return true;
+    const t = todayKey(), first = firstMark(), last = (S.gam.zm || {}).last;
+    if (!first || diffDays(first, t) < 3) return false;
+    return !last || diffDays(last, t) >= ZM_GAP;
+  }
+  // план момента на этот подход: решается при первом нажатии после выбора зикра
+  function zmPlan(i) {
+    const forced = S.set.zmForce;
+    if (!zmEligible()) return { i, none: true };
+    if (!forced) { const z = D.ZIKRS[i]; if ((S.gam.zm || {}).id === z.id || Math.random() > 0.35) return { i, none: true }; }
+    return { i, style: forced || S.set.zmStyle || 'session', at: forced ? 4 : 3 + Math.floor(Math.random() * 6), taps: 0 };
+  }
+  const zmVisible = () => !!(S.zm && S.zm.on && S.zm.i === S.zSel);
+  function zmHtml(z, c) {
+    if (ZI[z.id]) return vZImg(z, S.zm.style === 'session' ? c : 0, { moment: S.zm.style });
+    const h = z.hd && HD[z.hd];
+    return '<div class="zi zi-text" id="zImg" data-k="text"><span class="zx-light" aria-hidden="true"></span><div class="zx-b"><span class="zx-eb">Награда</span><p class="zx-t">' + esc(h ? h.x : z.tr) + '</p><span class="zx-s">' + (h ? esc(h.s) : '') + '</span></div></div>';
+  }
+  function zmTap(c) {
+    if (!S.zm || S.zm.i !== S.zSel) S.zm = zmPlan(S.zSel);
+    const m = S.zm; if (m.none || m.on || m.done) return;
+    if (++m.taps < m.at) return;
+    m.on = true;
+    S.gam.zm = { last: todayKey(), id: D.ZIKRS[S.zSel].id }; saveGam();
+    const st = $('#zStage'), slot = $('#zSlot'); if (!st || !slot) return;
+    const txt = st.querySelector('.z-txt'); st.style.minHeight = txt.offsetHeight + 'px';
+    slot.innerHTML = zmHtml(D.ZIKRS[S.zSel], c); st.classList.add('mom');
+    const box = slot.firstChild; box.classList.add('unfold');
+    zmFit();
+    if (S.set.snd) sfx('mile');
+    const kind = box.getAttribute('data-k');
+    if (m.style === 'flash' || kind === 'text') {
+      if (kind !== 'text') ziDemo(kind);
+      clearTimeout(S.zmT); S.zmT = setTimeout(zmFold, kind === 'text' ? 9000 : 8500);
+    }
+  }
+  // образ встаёт на место текста зикра и не выше его — круг тасбиха под пальцем не сдвигается
+  function zmFit() {
+    const st = $('#zStage'), box = $('#zSlot .zi'); if (!st || !box) return;
+    const txt = st.querySelector('.z-txt'), H = txt.offsetHeight, svg = box.querySelector('.zi-svg');
+    if (svg) { svg.style.height = ''; const extra = box.offsetHeight - H; if (extra > 0) { svg.setAttribute('preserveAspectRatio', 'xMidYMax slice'); svg.style.height = Math.max(96, svg.clientHeight - extra) + 'px'; } }
+    st.style.minHeight = Math.max(H, box.offsetHeight) + 'px';
+  }
+  function zmFold() {
+    const m = S.zm, st = $('#zStage'), box = $('#zSlot .zi');
+    if (m) { m.on = false; m.done = true; }
+    if (!st || !box) return;
+    box.classList.add('fold');
+    setTimeout(() => { const s2 = $('#zStage'); if (!s2) return; s2.classList.remove('mom'); const sl = $('#zSlot'); if (sl) sl.innerHTML = ''; s2.style.minHeight = ''; }, 650);
+  }
+  // «вспышка»: образ сам показывает обещанное — без счёта и без изменения данных
+  function ziDemo(kind) {
+    const n = { palm: 14, gem: 16, mizan: 12, free: 30, foam: 40 }[kind] || 10, gap = kind === 'foam' ? 90 : kind === 'free' ? 110 : 260;
+    for (let v = 1; v <= n; v++) setTimeout(() => { if ($('#zImg') && $('#zImg').getAttribute('data-m') === 'flash') zImgStep(v, true); }, 700 + v * gap);
+  }
   /* ===== v3.14: «Мой сад» — образы за всё время ===== */
   const GD_LIST = [['azim', 'palm', 'Сад'], ['hawqala', 'gem', 'Сокровищница'], ['kalimatan', 'mizan', 'Весы'], ['tahlilFull', 'free', 'Освобождение'], ['subhanbihamdi', 'foam', 'Море']];
   // ступени сада и сокровищницы: растут годами
@@ -3951,7 +4026,7 @@
     onbPick(v) { const p = S.onbPick = Object.assign({}, S.onbPick); p[v] = !p[v]; if (v === 'ratib' && p.ratib) p.fajrSunna = false; if (v === 'fajrSunna' && p.fajrSunna) p.ratib = false; haptic('select'); render(); },
     onbWho(v) { S.onbWho = S.onbWho === v ? '' : v; haptic('select'); render(); },
     onbStart() { if (S.onbWho === '1') S.set.fem = true; const items = onbItems(); S.set.level = items.length >= 8 ? 'ihsan' : items.length ? 'effort' : 'start'; S.set.plan = { h: [['20000101', packItems(items)]] }; S.set.v3intro = 1; saveSettings(); haptic('notify', 'success'); render(); $('#scroll').scrollTop = 0; },
-    tab(v) { const sub = v.split(':'); v = sub[0]; if (sub[1]) S.prog.period = sub[1]; if (S.tab === v && v === 'quran') S.quran.reader = null; S.tab = v; S.sheet = null; render(); $('#scroll').scrollTop = 0; },
+    tab(v) { const sub = v.split(':'); v = sub[0]; if (sub[1]) S.prog.period = sub[1]; if (S.tab === v && v === 'quran') S.quran.reader = null; S.tab = v; S.sheet = null; if (v !== 'zikr') S.zm = null; render(); $('#scroll').scrollTop = 0; },
     zikr(v) { const p = String(v).split(':'); S.zView = p[0]; if (p[1]) S.azTab = p[1]; S.tab = 'zikr'; render(); $('#scroll').scrollTop = 0; },
     // хадис открывается поверх листа, из которого его позвали (план, намаз), и «Назад» возвращает туда же
     hdOpen(id) { S.hdPrev = S.sheet && S.sheet.type !== 'hadith' ? Object.assign({}, S.sheet, { intro: 0 }) : null; S.sheet = { type: 'hadith', id }; haptic('select'); render(); },
@@ -4190,12 +4265,12 @@
     setHijri(v) { S.set.hijriAdj = +v; saveSettings(); S.sheet = null; render(); },
     setTheme(v) { S.set.theme = v; saveSettings(); S.sheet = null; render(); },
     backToday() { S.viewKey = null; render(); $('#scroll').scrollTop = 0; },
-    zView(v) { S.zView = v; render(); },
+    zView(v) { S.zm = null; S.zView = v; render(); },
     ziInfo() { S.ziInfo = !S.ziInfo; render(); },
     zgOpen(v) { S.zgOpen = S.zgOpen === v ? '' : v; haptic('select'); render(); },
     plOpen(v) { S.plOpen = S.plOpen === v ? '' : v; haptic('select'); render(); },
     plTry() { S.plTry = !S.plTry; haptic('select'); render(); },
-    zSel(v) { S.zSel = +v; haptic('select'); render(); const sc = document.getElementById('scroll'); if (sc && sc.scrollTop > 0) sc.scrollTo({ top: 0, behavior: 'smooth' }); },
+    zSel(v) { if (S.zm && S.zm.on) S.zm.done = true; S.zm = null; S.zSel = +v; haptic('select'); render(); const sc = document.getElementById('scroll'); if (sc && sc.scrollTop > 0) sc.scrollTo({ top: 0, behavior: 'smooth' }); },
     tap() {
       if (!S.loaded) return;
       const k = viewKey(), d = ensureDay(k);
@@ -4210,6 +4285,7 @@
       const zb = $('#zb' + S.zSel); if (zb) zb.style.width = Math.min(100, c / zT(S.zSel) * 100) + '%';
       const zt = $('#zTotal'); if (zt) zt.textContent = d.z.reduce((a, b) => a + b, 0);
       if (S.set.snd) sfx('bead');
+      zmTap(c);
       zImgStep(c);
       // у образа на цели — дать анимации доиграть, потом перерисовать
       if (c === zT(S.zSel)) { if ($('#zImg')) { clearTimeout(S.ziT); S.ziT = setTimeout(() => { if (S.tab === 'zikr' && S.zView === 'tasbih') render(); }, c === 100 ? 2900 : 1900); } else render(); }

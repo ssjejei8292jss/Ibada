@@ -1537,3 +1537,33 @@ b, strong { font-weight: 800; }
 .zi-palm.stg-4 { --sun0: rgba(255,226,150,0.85); }
 .zi-gem.stg-3 .zt-rays path { fill: rgba(246,214,140,0.16); } .zi-gem.stg-4 .zt-rays path { fill: rgba(246,214,140,0.24); }
 
+
+/* ===== v3.16: «моменты» — образ раскрывается поверх текста зикра, круг тасбиха не сдвигается ===== */
+.z-stage { position: relative; transition: min-height .5s ease; }
+.z-stage .z-txt { transition: opacity .45s ease; }
+.z-stage.mom .z-txt { opacity: 0; pointer-events: none; }
+.z-slot { position: absolute; left: 0; right: 0; top: 0; z-index: 2; }
+.z-slot:empty { display: none; }
+.zi.unfold { animation: zmIn .8s cubic-bezier(.2,.8,.3,1) both; }
+.zi.unfold .zi-svg { animation: zmSky 1.4s ease-out both; }
+.zi.fold { animation: zmOut .6s ease-in both; }
+@keyframes zmIn { from { opacity: 0; transform: translateY(14px) scale(.94); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes zmSky { from { filter: brightness(1.6) saturate(.6); } to { filter: none; } }
+@keyframes zmOut { to { opacity: 0; transform: translateY(-8px) scale(.97); filter: blur(4px); } }
+.zi-prom { flex: 1; text-align: center; color: var(--gold-hi); font-weight: 700; line-height: 1.4; }
+.zi-prom .sub { color: var(--sub); font-weight: 600; white-space: nowrap; }
+/* момент у зикра без картинки — мягкий свет и хадис */
+.zi-text { padding: 20px 18px 18px; background: radial-gradient(120% 90% at 50% 0%, rgba(246,196,83,0.22), transparent 62%), var(--surface); overflow: hidden; }
+.zx-light { position: absolute; left: 50%; top: -60px; width: 220px; height: 220px; margin-left: -110px; border-radius: 50%; background: radial-gradient(circle, rgba(255,226,150,0.45), rgba(255,226,150,0) 65%); animation: zxGlow 4s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes zxGlow { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.1); opacity: 1; } }
+.zx-b { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.zx-eb { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-hi); }
+.zx-t { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.zx-s { font-size: 12px; color: var(--sub); font-weight: 600; }
+.z-slot .zi-svg { aspect-ratio: auto; width: 100%; }
+/* в «моменте» подпись лежит на картинке — образ занимает всю высоту текста зикра */
+.z-slot .zi[data-m] .zi-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 14px 10px; border-radius: 0 0 22px 22px; background: linear-gradient(180deg, rgba(8,10,24,0), rgba(8,10,24,0.82) 55%); }
+.z-slot .zi[data-m] .zi-prom { color: #FFE7A3; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+.z-slot .zi[data-m] .zi-prom .sub { color: rgba(255,255,255,0.72); }
+.z-slot .zi[data-m] .zi-tag { top: 8px; bottom: auto; }
+.z-slot .zi[data-m] .zi-stage, .z-slot .zi[data-m] .zi-fxl { border-radius: 22px; }
