@@ -1427,3 +1427,21 @@ b, strong { font-weight: 800; }
 .zi-gem.pulse .zt-glow { animation: ztPulse 0.5s ease-out; }
 @keyframes ztPulse { 30% { opacity: 1; transform: scale(1.08); } }
 .zt-glow { transform-box: fill-box; transform-origin: 50% 50%; }
+
+/* ===== v3.13: весы — «Два слова… тяжёлые на весах» ===== */
+.zi-mizan { --s1: #121A30; --s2: #2A2440; --sun0: rgba(246,196,83,0.42); }
+:root.light .zi-mizan { --s1: #EEF0F7; --s2: #FBF2DE; --sun0: rgba(246,196,83,0.6); }
+.zm-floor { fill: #1C1830; } :root.light .zm-floor { fill: #E8E0CF; }
+.zm-base, .zm-pole, .zm-bar { fill: #C99A3E; } .zm-fin { fill: #F0C766; }
+.zm-str { stroke: #C99A3E; stroke-width: 1.1; fill: none; }
+.zm-bowl { fill: #A8792B; } :root.light .zm-bowl { fill: #B8873A; }
+.zm-beam, .zm-pan { transform-box: view-box; transition: transform 1s cubic-bezier(.3,1.5,.5,1); }
+.zm-beam { transform-origin: 180px 36.7px; }
+.zm-halo { transition: opacity 1s; animation: zmHalo 3s ease-in-out infinite alternate; }
+@keyframes zmHalo { from { filter: brightness(.9); } to { filter: brightness(1.15); } }
+.zm-o { fill: #FFE7A3; filter: drop-shadow(0 0 2.5px rgba(255,214,120,0.95)); }
+.zm-o.drop { transform-box: fill-box; animation: zmDrop .55s cubic-bezier(.3,0,.4,1.4) both; }
+@keyframes zmDrop { from { transform: translateY(-40px) scale(.5); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(0) scale(1); opacity: 1; } }
+.zm-p { fill: #FFE7A3; transform-box: fill-box; animation: zmUp 1s ease-out both; }
+@keyframes zmUp { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-30px); opacity: 0; } }
+:root.light .zm-o { fill: #F2B93B; stroke: #B8862A; stroke-width: .5; filter: drop-shadow(0 0 2px rgba(242,185,59,0.8)); }
