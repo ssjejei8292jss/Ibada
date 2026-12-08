@@ -1704,7 +1704,7 @@
       '<div class="zi-fxl" aria-hidden="true"></div>' +
       '<button class="zi-tag" data-a="ziInfo" aria-expanded="' + !!S.ziInfo + '" aria-label="Что это за картинка">образ <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></div>' +
       (S.ziInfo ? '<div class="zi-note">Это лишь образ, а не картина рая: какой будет награда, знает только Аллах. Само обещание — в хадисе («Хадис о награде»).</div>' : '') +
-      '<div class="zi-cap" id="zImgCap">' + (opt.moment ? '<span class="zi-prom">' + ZI_PROMISE[kind][0] + ' <span class="sub"><i class="zi-dot">· </i>' + ZI_PROMISE[kind][1] + '</span></span>' : ziCap(kind, c)) + '</div></div>';
+      '<div class="zi-cap" id="zImgCap">' + (opt.moment && kind !== 'free' ? '<span class="zi-prom">' + ZI_PROMISE[kind][0] + ' <span class="sub"><i class="zi-dot">· </i>' + ZI_PROMISE[kind][1] + '</span></span>' : ziCap(kind, c)) + '</div></div>';
   }
   /* ===== v3.16: «итог» — свои картины для каждого образа =====
      Тот же обещанный смысл, другая картина — чтобы образ не приедался. И фирменный приём: камера начинает вплотную к детали и
@@ -1959,7 +1959,7 @@
     ziSpark(target);
     if (S.set.snd) setTimeout(() => sfx(c > 100 ? 'shine' : base), 340);
     if (c === 33 || c === 66 || c === 100) setTimeout(() => { ziMilestone(box, c); sfx(c === 100 ? 'fin' : 'mile'); }, 380);
-    const cap = $('#zImgCap'); if (cap && !box.getAttribute('data-m')) cap.innerHTML = ziCap(kind, c);
+    const cap = $('#zImgCap'); if (cap && (!box.getAttribute('data-m') || kind === 'free')) cap.innerHTML = ziCap(kind, c);
   }
   function beadsHtml(c) {
     const lit = Math.round((Math.min(c, zT(S.zSel)) / zT(S.zSel)) * 33);
@@ -4143,8 +4143,11 @@
     const st = $('#zStage'), box = $('#zSlot .zi'); if (!st || !box || !S.zm || !S.zm.h) return;
     const H = S.zm.h, svg = box.querySelector('.zi-svg'), cap = box.querySelector('.zi-cap');
     st.style.minHeight = H + 'px';
-    if (svg && box.getAttribute('data-k') === 'free') { // освобождение — в своём обычном размере, как постоянная картинка; обещание — крупно над ней
-      box.classList.add('nat'); svg.setAttribute('viewBox', '0 0 360 150'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet'); box.style.minHeight = H + 'px';
+    if (svg && box.getAttribute('data-k') === 'free') { // освобождение — как постоянная картинка до 3.16: сам зикр сверху, картинка своего размера под ним
+      box.classList.add('nat'); st.classList.add('keep'); svg.setAttribute('viewBox', '0 0 360 150'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      // если вместе не помещается: без кнопки хадиса, без перевода, арабский чуть мельче, без транскрипции, арабский ещё мельче
+      const tx = st.querySelector('.z-txt'), room = () => H - box.offsetHeight - 12, K = ['k1', 'k2', 'k3', 'k4', 'k5'];
+      if (tx) { tx.classList.remove(...K); tx.style.minHeight = ''; for (const k of K) { if (tx.scrollHeight <= room()) break; tx.classList.add(k); } tx.style.minHeight = Math.max(0, room()) + 'px'; }
     } else if (svg) { // картинка целиком по ширине, а лишняя высота — небом сверху
       const h = Math.max(110, H - (cap ? cap.offsetHeight : 0)), w = box.clientWidth || 1, vh = Math.round(360 * h / w), sky = svg.querySelector('rect');
       svg.style.height = h + 'px'; S.zm.vy = vh >= 150 ? 150 - vh : 0;
