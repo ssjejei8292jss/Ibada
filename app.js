@@ -1742,7 +1742,7 @@
     return m || e ? { m, e } : null;
   }
   const STAIRS_I = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 20h5v-4h4v-4h4V8h5"/></svg>';
-  function amPmLine(t) { return t ? '<span class="zi-sh">' + STAIRS_I + '<span class="grow">' + (t.m && t.e ? 'Утром и вечером' : t.m ? 'Утром' : 'Вечером') + ': +10 ступеней · +10 добрых дел · −10 плохих</span></span>' : ''; }
+  function amPmLine(t) { return t ? '<span class="zi-sh">' + STAIRS_I + '<span class="col grow" style="gap:1px"><span>+10 ступеней · +10 добрых дел · −10 плохих</span><span class="zi-sh-s">' + (t.m && t.e ? 'Сказано утром и вечером' : t.m ? 'Сказано утром' : 'Сказано вечером') + ' · Абу Дауд 5077</span></span></span>' : ''; }
   // искра: от бусин тасбиха — в то место картинки, где сейчас появится награда
   const ziCalm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   function ziSpark(target) {

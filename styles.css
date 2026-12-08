@@ -1547,3 +1547,5 @@ b, strong { font-weight: 800; }
 .zi-cap2 { padding: 0 14px 11px; margin-top: -4px; }
 .zi-sh { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--gold-hi); line-height: 1.35; }
 .zi-sh svg { flex: none; }
+.zi-sh-s { font-size: 12px; font-weight: 600; color: var(--sub); }
+.zi-sh > svg { align-self: flex-start; margin-top: 1px; }
