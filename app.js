@@ -1638,6 +1638,7 @@
   function vZImg(z, c, opt) {
     opt = opt || {};
     const kind = ZI[z.id]; if (!kind) return '';
+    if (opt.moment === 'end') return vZImgB(z, c, opt); // «итог» — своя картина
     const sx = opt.life ? z.id : '', SKY = 'url(#ziSky' + sx + ')', SUN = 'url(#ziSun' + sx + ')', tod = (kind === 'palm' || kind === 'foam' || kind === 'mizan') ? todPhase() : '';
     let svg = '<svg class="zi-svg" viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
       '<linearGradient id="ziSky' + sx + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="zi-s1"/><stop offset="1" class="zi-s2"/></linearGradient>' +
@@ -1703,7 +1704,174 @@
       '<div class="zi-fxl" aria-hidden="true"></div>' +
       '<button class="zi-tag" data-a="ziInfo" aria-expanded="' + !!S.ziInfo + '" aria-label="Что это за картинка">образ <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></div>' +
       (S.ziInfo ? '<div class="zi-note">Это лишь образ, а не картина рая: какой будет награда, знает только Аллах. Само обещание — в хадисе («Хадис о награде»).</div>' : '') +
-      '<div class="zi-cap" id="zImgCap">' + (opt.moment ? '<span class="zi-prom">' + ZI_PROMISE[kind][0] + ' <span class="sub">· ' + ZI_PROMISE[kind][1] + '</span></span>' : ziCap(kind, c)) + '</div></div>';
+      '<div class="zi-cap" id="zImgCap">' + (opt.moment ? '<span class="zi-prom">' + ZI_PROMISE[kind][0] + ' <span class="sub"><i class="zi-dot">· </i>' + ZI_PROMISE[kind][1] + '</span></span>' : ziCap(kind, c)) + '</div></div>';
+  }
+  /* ===== v3.16: «итог» — свои картины для каждого образа =====
+     Тот же обещанный смысл, другая картина — чтобы образ не приедался. И фирменный приём: камера начинает вплотную к детали и
+     отъезжает ко всей картине, пока разом проигрывается сегодняшний счёт (ziCam — им же будем пользоваться и в других местах).
+     Пальмы — аллея вдоль реки до горизонта, вырастает от горизонта к нам. Пена — берег: пузырёк за пузырьком, каждые десять — волна.
+     Освобождение — десять клеток по десять прутьев: десятый прут — и птица улетает. Сокровище — восьмиконечная звезда из ста камней.
+     Весы — подвесные весы в арке: на чаше два слова, они наполняются светом. */
+  const ZB_PALMS = (() => { const out = [], r = lrnRng(3466);
+    [[-1, 118, 0], [1, 118, 0.26], [-1, 196, 0.13], [1, 196, 0.39]].forEach((row) => { for (let i = 0; i < 25; i++) { const z = 1.25 + i * 0.52 + row[2] + (r() - 0.5) * 0.1;
+      out.push({ x: 180 + row[0] * row[1] / z, y: 92 + 58 / z, s: (1.36 + r() * 0.18) / z, z }); } });
+    return out.sort((a, b) => b.z - a.z); })(); // сажаются от горизонта к нам
+  const zbPalm = (i, grow) => { const p = ZB_PALMS[i]; return '<g class="zp" data-y="' + p.y.toFixed(2) + '" transform="translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(2) + ') scale(' + p.s.toFixed(3) + ')">' + ziPalm(grow ? 'grow' : '') + '</g>'; };
+  const ZB_WL = (x) => 108 + 3.5 * Math.sin(x / 38) + 2.2 * Math.sin(x / 15 + 1.3); // кромка воды на берегу
+  const zbLine = (dy, x0, x1, back) => { const xs = []; for (let x = x0; x <= x1; x += 8) xs.push(x); if (xs[xs.length - 1] !== x1) xs.push(x1); if (back) xs.reverse(); return xs.map((x) => x.toFixed(1) + ' ' + (ZB_WL(x) + dy).toFixed(1)).join('L'); };
+  const ZB_FOAM = (() => { const r = lrnRng(6406), out = [];
+    [[40, 0, 1.15], [35, 3.6, 1], [25, 7.6, 0.9]].forEach((row) => { for (let i = 0; i < row[0]; i++) { const x = 6 + (i + 0.5) * (348 / row[0]) + (r() - 0.5) * 6;
+      out.push({ x, y: ZB_WL(x) + row[1] + (r() - 0.5) * 1.6, r: (1.5 + r() * 1.3) * row[2], k: x + (r() - 0.5) * 24 }); } });
+    return out.sort((a, b) => a.k - b.k); })(); // смывается слева направо, по десятку
+  const ZB_BARS = [4, 5, 3, 6, 2, 7, 1, 8, 0, 9]; // прутья уходят от середины — птице открывается проход
+  const ZB_BIRDS = (() => { const r = lrnRng(2691); return Array.from({ length: 10 }, (_, i) => ({ x: 36 + i * 32 + (r() - 0.5) * 14, f: 0.12 + ((i * 7) % 10) / 10 * 0.62, s: 0.85 + r() * 0.35 })); })();
+  const zbBirdAt = (i, vy) => { const b = ZB_BIRDS[i], top = Math.max(vy || 0, -120) + 14; return { x: b.x, y: top + (58 - top) * b.f, s: b.s }; };
+  const zbBird = (i, vy, from) => { const t = zbBirdAt(i, vy);
+    return '<g class="zc-fb" transform="translate(' + t.x.toFixed(1) + ' ' + t.y.toFixed(1) + ') scale(' + t.s.toFixed(2) + ')"><g class="zc-fly' + (from ? '' : ' done') + '"' +
+      (from ? ' style="--fx:' + ((from[0] - t.x) / t.s).toFixed(1) + 'px;--fy:' + ((from[1] - t.y) / t.s).toFixed(1) + 'px"' : '') + '><g class="zc-bob" style="animation-delay:-' + (i * 0.37).toFixed(2) + 's">' +
+      '<circle class="zc-gl" r="9" fill="url(#ziSun)"/><path class="zc-w" d="M-9-1.5Q-4.5-6.5 0-0.5Q4.5-6.5 9-1.5"/></g></g></g>'; };
+  // восьмиконечная звезда: 4 в центре, кольца по 8, 16, 24, 24 и по три камня в каждом луче
+  const ZB_GEMS = (() => { const C = [180, 76], out = [], P = (r, a, t, g) => out.push({ x: C[0] + r * Math.cos(a), y: C[1] + r * Math.sin(a), t, a: a * 180 / Math.PI + 90, g });
+    const D = Math.PI / 180;
+    for (let i = 0; i < 4; i++) P(4.6, (45 + i * 90) * D, 3, 2.7);
+    for (let i = 0; i < 8; i++) P(11.5, (-90 + i * 45) * D, 2, 3);
+    for (let i = 0; i < 16; i++) P(20, (-90 + 11.25 + i * 22.5) * D, 0, 3);
+    for (let i = 0; i < 24; i++) P(28.6, (-90 + i * 15) * D, 1, 3);
+    for (let i = 0; i < 24; i++) P(37.4, (-90 + 7.5 + i * 15) * D, 3, 3);
+    for (let i = 0; i < 8; i++) { const a = (-90 + i * 45) * D; [-1, 1].forEach((s) => P(46.4, a + s * 5.6 * D, 0, 2.8)); }
+    for (let i = 0; i < 8; i++) P(54, (-90 + i * 45) * D, 4, 2.7);
+    return out; })();
+  const ZB_STAR = (k) => Array.from({ length: 16 }, (_, j) => { const a = (-90 + j * 22.5) * Math.PI / 180, r = (j % 2 ? 45.9 : 60) * k; return (180 + r * Math.cos(a)).toFixed(1) + ' ' + (76 + r * Math.sin(a)).toFixed(1); }).join('L');
+  const zbGem = (i, on, drop) => { const g = ZB_GEMS[i], s = g.g, h = (s * 0.87).toFixed(2), v = (s * 0.5).toFixed(2);
+    return '<g class="zbg' + (on ? ' on' : '') + (drop ? ' drop' : '') + '" transform="translate(' + g.x.toFixed(1) + ' ' + g.y.toFixed(1) + ') rotate(' + g.a.toFixed(0) + ')"><circle class="zb-sock" r="' + (s + 0.5).toFixed(1) + '"/><g class="zg-in">' +
+      (g.t === 4 ? '<circle class="zg-p" r="' + s + '"/><circle class="zg-h" cx="-0.9" cy="-1" r="0.9"/>' : '<path class="zg-' + g.t + '" d="M0-' + s + 'L' + h + '-' + v + 'V' + v + 'L0 ' + s + 'L-' + h + ' ' + v + 'V-' + v + 'z"/><path class="zg-h" d="M0-' + s + 'L' + h + '-' + v + 'L0 0L-' + h + '-' + v + 'z"/>') + '</g></g>'; };
+  // подвесные весы: плечо 56, ось на высоте 42
+  const zbPanT = (c, side) => { const a = ziTilt(c) * Math.PI / 180, dy = 56 * Math.sin(a), dx = 56 * (1 - Math.cos(a)); return 'translate(' + (side * dx).toFixed(2) + 'px, ' + (-side * dy).toFixed(2) + 'px)'; };
+  function vZImgB(z, c, opt) {
+    const kind = ZI[z.id], n = Math.min(c, 100), SKY = 'url(#ziSky)', SUN = 'url(#ziSun)', tod = kind === 'gem' || kind === 'free' ? '' : todPhase();
+    let svg = '<svg class="zi-svg" viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+      '<linearGradient id="ziSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="zi-s1"/><stop offset="1" class="zi-s2"/></linearGradient>' +
+      '<radialGradient id="ziSun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" class="zi-sun0"/><stop offset="1" class="zi-sun1"/></radialGradient>' +
+      (kind === 'mizan' ? '<clipPath id="zbLit"><rect class="zb-litR" x="' + (216.5 + 39 * (1 - n / 100)).toFixed(2) + '" y="76" width="' + (39 * n / 100).toFixed(2) + '" height="26"/></clipPath>' : '') +
+      '</defs><rect width="360" height="150" fill="' + SKY + '"/>';
+    if (kind === 'palm') {
+      svg += '<g class="zi-far">' + ZI_NSTARS + '<g class="zb-sunG"><circle cx="180" cy="90" r="92" fill="' + SUN + '"/><circle class="zi-sun" cx="180" cy="87" r="11"/></g>' +
+        '<g class="zb-moonG"><circle cx="180" cy="58" r="42" fill="' + SUN + '"/><path class="zi-moon" d="M186 46a12 12 0 1 0 5 22 9.4 9.4 0 1 1-5-22z"/></g></g>' +
+        '<path class="zi-h2" d="M0 93C50 87 110 89 150 91L180 92L210 91C260 88 320 87 360 90V150H0z"/><path class="zi-h1" d="M0 100C70 95 140 93 180 92S300 95 360 100V150H0z"/>' +
+        '<path class="zb-river" d="M180 92L270 152H90z"/><path class="zb-refl" d="M180 92.5L193 152H167z"/>' +
+        '<g class="zb-shim">' + [[180, 99, 5], [177, 108, 9], [185, 119, 13], [174, 131, 17], [189, 144, 21]].map((q, i) => '<rect x="' + (q[0] - q[2] / 2) + '" y="' + q[1] + '" width="' + q[2] + '" height="1.1" rx=".55" style="animation-delay:-' + (i * 0.6).toFixed(1) + 's"/>').join('') + '</g>' +
+        '<g class="zp-today zi-near">' + Array.from({ length: n }, (_, i) => zbPalm(i, false)).join('') + '</g>';
+    } else if (kind === 'foam') {
+      svg += '<g class="zi-far"><g class="zb-moonG"><circle cx="96" cy="34" r="42" fill="' + SUN + '"/><path class="zi-moon" d="M102 22a12 12 0 1 0 5 22 9.4 9.4 0 1 1-5-22z"/></g>' +
+        '<g class="zb-sunG"><circle cx="96" cy="58" r="64" fill="' + SUN + '"/><circle class="zi-sun" cx="96" cy="56" r="11"/></g></g>' +
+        '<g class="zf-stars"><circle cx="40" cy="20" r=".9"/><circle cx="150" cy="14" r="1"/><circle cx="208" cy="32" r=".7"/><circle cx="262" cy="12" r=".8"/><circle cx="330" cy="40" r=".7"/></g>' +
+        '<rect class="zs-sand" x="0" y="96" width="360" height="54"/>' +
+        '<path class="zs-sea" d="M-12 58H372L' + zbLine(0, -12, 372, true) + 'z"/><path class="zs-sea2" d="M-12 76H372L' + zbLine(-6, -12, 372, true) + 'z"/>' +
+        '<g class="zs-glit">' + [[96, 64, 26], [92, 72, 34], [100, 81, 40], [90, 91, 46]].map((q, i) => '<rect x="' + (q[0] - q[2] / 2) + '" y="' + q[1] + '" width="' + q[2] + '" height="1.2" rx=".6" style="animation-delay:-' + (i * 0.5).toFixed(1) + 's"/>').join('') + '</g>' +
+        '<path class="zs-wet" d="M-12 ' + ZB_WL(-12).toFixed(1) + 'L' + zbLine(0, -12, 372) + 'L' + zbLine(13, -12, 372, true) + 'z"/>' +
+        '<path class="zs-swash" d="M-12 ' + (ZB_WL(-12) - 1.5).toFixed(1) + 'L' + zbLine(-1.5, -12, 372) + 'L' + zbLine(2.6, -12, 372, true) + 'z"/>' +
+        '<g class="zs-fx"></g><g class="zs-foam">' + ZB_FOAM.map((b, i) => '<circle class="zf-b' + (i < n ? ' gone' : '') + '" cx="' + b.x.toFixed(1) + '" cy="' + b.y.toFixed(1) + '" r="' + b.r.toFixed(1) + '"/>').join('') + '</g>' +
+        '<g class="zs-gls">' + Array.from({ length: Math.floor(n / 10) }, (_, k) => zbGlints(k)).join('') + '</g>';
+    } else if (kind === 'free') {
+      const fr = Math.floor(n / 10), vy = S.zm && S.zm.vy;
+      svg += '<g class="zi-far"><circle cx="180" cy="150" r="130" fill="' + SUN + '"/></g>' +
+        '<g class="zf-stars"><circle cx="34" cy="18" r=".9"/><circle cx="110" cy="10" r=".8"/><circle cx="196" cy="24" r="1"/><circle cx="270" cy="8" r=".8"/><circle cx="330" cy="30" r=".7"/></g>' +
+        '<rect class="zc-ledge" x="0" y="126" width="360" height="24"/><rect class="zc-lip" x="0" y="126" width="360" height="1.6"/>';
+      for (let i = 0; i < 10; i++) { const x = 27 + i * 34, off = Math.max(0, Math.min(10, n - i * 10));
+        svg += '<g class="zc' + (off >= 10 ? ' free' : '') + '" data-i="' + i + '" transform="translate(' + x + ' 0)"><ellipse class="zc-sh" cx="0" cy="127" rx="14" ry="2"/>' +
+          '<path class="zc-in" d="M-11 122V106A11 11 0 0 1 11 106V122z"/>' +
+          '<g class="zc-bird"><path class="zc-tail" d="M-3.6 117.6L-8.6 119.8L-3.4 120.2z"/><ellipse class="zc-body" cx="0" cy="118" rx="5" ry="3.3" transform="rotate(-8 0 118)"/><circle class="zc-body" cx="4.1" cy="114.6" r="2.1"/><path class="zc-beak" d="M6 114.3L7.8 114.9L6 115.4z"/><path class="zc-wing" d="M-2.6 116.6Q0.6 114.6 3 117.2Q0 119.4-2.6 116.6z"/></g>' +
+          ZB_BARS.map((k, j) => { const bx = -9 + 2 * k, top = 106 - Math.sqrt(121 - bx * bx); return '<line class="zc-bar' + (j < off ? ' off' : '') + '" data-j="' + j + '" x1="' + bx + '" y1="122" x2="' + bx + '" y2="' + top.toFixed(1) + '"/>'; }).join('') +
+          '<path class="zc-fr" d="M-11 122V106A11 11 0 0 1 11 106V122"/><rect class="zc-base" x="-13" y="121.4" width="26" height="4.2" rx="1.6"/><circle class="zc-ring" cx="0" cy="92.6" r="2.2"/></g>'; }
+      svg += '<g class="zc-sky">' + Array.from({ length: fr }, (_, i) => zbBird(i, vy, null)).join('') + '</g>';
+    } else if (kind === 'gem') {
+      svg += '<g class="zi-far"><circle cx="180" cy="76" r="112" fill="' + SUN + '"/>' +
+        '<g class="zb-rays">' + Array.from({ length: 16 }, (_, i) => '<path transform="rotate(' + (i * 22.5) + ' 180 76)" d="M178.6 76L176 -40H184L181.4 76z"/>').join('') + '</g>' +
+        '<g class="zf-stars"><circle cx="34" cy="26" r=".9"/><circle cx="72" cy="112" r=".7"/><circle cx="300" cy="22" r="1"/><circle cx="326" cy="104" r=".7"/><circle cx="262" cy="134" r=".8"/><circle cx="96" cy="14" r=".8"/></g></g>' +
+        '<path class="zb-panel" d="M' + ZB_STAR(1) + 'z"/><path class="zb-frame" d="M' + ZB_STAR(1) + 'z"/><path class="zb-frame2" d="M' + ZB_STAR(0.9) + 'z"/>' +
+        '<g class="zb-lines">' + Array.from({ length: 8 }, (_, i) => { const a = (-90 + i * 45) * Math.PI / 180; return '<path d="M180 76L' + (180 + 52 * Math.cos(a)).toFixed(1) + ' ' + (76 + 52 * Math.sin(a)).toFixed(1) + '"/>'; }).join('') + '<circle cx="180" cy="76" r="33"/><circle cx="180" cy="76" r="15.8"/></g>' +
+        '<g class="zb-gems">' + ZB_GEMS.map((g, i) => zbGem(i, i < n, false)).join('') + '</g>';
+    } else {
+      svg += '<g class="zi-far">' + ZI_NSTARS + '<circle class="zb-halo" cx="236" cy="88" r="58" fill="' + SUN + '" style="opacity:' + (n ? (0.35 + 0.65 * n / 100).toFixed(2) : 0) + '"/></g>' +
+        '<path class="zb-wall" fill-rule="evenodd" d="M-60-400H420V150H-60zM112 150V66Q112 32 180 10Q248 32 248 66V150z"/>' +
+        '<path class="zb-trim" d="M112 150V66Q112 32 180 10Q248 32 248 66V150"/><path class="zm-floor" d="M0 136H360V150H0z"/>' +
+        '<circle class="zb-hook" cx="180" cy="16" r="2.6"/><path class="zb-chain" d="M180 19V40"/><circle class="zm-fin" cx="180" cy="42" r="3.2"/>' +
+        '<g class="zb-beam" style="transform:rotate(' + ziTilt(c).toFixed(2) + 'deg)"><rect class="zm-bar" x="124" y="40.5" width="112" height="3" rx="1.5"/><circle class="zm-fin" cx="124" cy="42" r="2.2"/><circle class="zm-fin" cx="236" cy="42" r="2.2"/></g>' +
+        '<g class="zb-pan zb-l" style="transform:' + zbPanT(c, 1) + '"><path class="zm-str" d="M124 42L106 100M124 42L142 100"/><path class="zm-bowl" d="M102 100H146C142 112 106 112 102 100z"/></g>' +
+        '<g class="zb-pan zb-r" style="transform:' + zbPanT(c, -1) + '"><path class="zm-str" d="M236 42L218 100M236 42L254 100"/><ellipse class="zb-pglow" cx="236" cy="89" rx="30" ry="18" style="opacity:' + (n / 100).toFixed(2) + '"/>' +
+          '<rect class="zb-plq" x="216.5" y="78" width="39" height="21" rx="3.2"/>' +
+          '<g class="zb-ar dim"><text x="236" y="86.4">سبحان الله وبحمده</text><text x="236" y="95.2">سبحان الله العظيم</text></g>' +
+          '<g class="zb-ar lit" clip-path="url(#zbLit)"><text x="236" y="86.4">سبحان الله وبحمده</text><text x="236" y="95.2">سبحان الله العظيم</text></g>' +
+          '<path class="zm-bowl" d="M214 100H258C254 112 218 112 214 100z"/><g class="zm-fx"></g></g>';
+    }
+    svg += '</svg>';
+    const cls = 'zi zb zb-' + kind + ' zi-' + kind + (n >= 100 ? ' clean' : '') + (kind === 'mizan' && n ? ' full' : '') + (tod ? ' tod-' + tod : '');
+    return '<div class="' + cls + '" id="zImg" data-k="' + kind + 'B" data-m="' + (opt.moment || 'end') + '"><div class="zi-stage">' + svg +
+      '<div class="zi-fxl" aria-hidden="true"></div>' +
+      '<button class="zi-tag" data-a="ziInfo" aria-expanded="' + !!S.ziInfo + '" aria-label="Что это за картинка">образ <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></div>' +
+      (S.ziInfo ? '<div class="zi-note">Это лишь образ, а не картина рая: какой будет награда, знает только Аллах. Само обещание — в хадисе («Хадис о награде»).</div>' : '') +
+      '<div class="zi-cap" id="zImgCap"><span class="zi-prom">' + ZI_PROMISE[kind][0] + ' <span class="sub"><i class="zi-dot">· </i>' + ZI_PROMISE[kind][1] + '</span></span></div></div>';
+  }
+  // смытый волной участок берега блестит
+  function zbGlints(k) { const r = lrnRng(900 + k), a = ZB_FOAM.slice(k * 10, k * 10 + 10), x0 = Math.min(...a.map((b) => b.x)), x1 = Math.max(...a.map((b) => b.x));
+    return '<g class="zs-gl">' + Array.from({ length: 3 }, (_, j) => { const x = x0 + (x1 - x0) * (j + 0.5) / 3 + (r() - 0.5) * 6; return '<circle cx="' + x.toFixed(1) + '" cy="' + (ZB_WL(x) + 4 + r() * 6).toFixed(1) + '" r="' + (0.8 + r() * 0.6).toFixed(1) + '" style="animation-delay:-' + (r() * 2).toFixed(2) + 's"/>'; }).join('') + '</g>'; }
+  // один шаг «итога»; возвращает, куда лететь искре
+  function zbStep(box, kind, svg, c) {
+    if (kind === 'palm') {
+      const g = svg.querySelector('.zp-today');
+      if (c > 100) { const all = g.querySelectorAll('.zp'), q = all[(c * 7) % all.length]; if (q) { q.classList.remove('shine'); void q.getBBox(); q.classList.add('shine'); } return q; }
+      const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = zbPalm(c - 1, true);
+      const node = tmp.firstChild, y = +node.getAttribute('data-y');
+      g.insertBefore(node, [...g.children].find((x) => +x.getAttribute('data-y') > y) || null); return node;
+    }
+    if (kind === 'foam') {
+      if (c > 100) return null;
+      const b = svg.querySelectorAll('.zf-b')[c - 1]; if (b) b.classList.add('pop');
+      if (c % 10 === 0) { const k = c / 10 - 1, a = ZB_FOAM.slice(k * 10, k * 10 + 10), x0 = Math.min(...a.map((q) => q.x)) - 8, x1 = Math.max(...a.map((q) => q.x)) + 8, fx = svg.querySelector('.zs-fx');
+        fx.insertAdjacentHTML('beforeend', '<path class="zs-wash" d="M' + x0.toFixed(1) + ' ' + (ZB_WL(x0) - 3).toFixed(1) + 'L' + zbLine(-3, Math.round(x0), Math.round(x1)) + 'L' + zbLine(11, Math.round(x0), Math.round(x1), true) + 'z"/>');
+        const w = fx.lastChild; setTimeout(() => w.remove(), 1500);
+        setTimeout(() => { const gl = svg.querySelector('.zs-gls'); if (gl) gl.insertAdjacentHTML('beforeend', zbGlints(k)); }, 700); }
+      if (c === 100) setTimeout(() => box.classList.add('clean'), 900);
+      return b;
+    }
+    if (kind === 'free') {
+      if (c > 100) { const all = svg.querySelectorAll('.zc-fb'), q = all[(c * 3) % (all.length || 1)]; if (q) { q.classList.remove('shine'); void q.getBBox(); q.classList.add('shine'); } return q; }
+      const i = Math.floor((c - 1) / 10), cage = svg.querySelector('.zc[data-i="' + i + '"]'); if (!cage) return null;
+      const bar = cage.querySelector('.zc-bar[data-j="' + ((c - 1) % 10) + '"]'); if (bar) bar.classList.add('off');
+      if (c % 10 === 0) setTimeout(() => { cage.classList.add('free'); svg.querySelector('.zc-sky').insertAdjacentHTML('beforeend', zbBird(i, S.zm && S.zm.vy, [27 + i * 34, 116])); }, 360);
+      if (c === 100) setTimeout(() => box.classList.add('clean'), 900);
+      return bar || cage;
+    }
+    if (kind === 'gem') {
+      const all = svg.querySelectorAll('.zbg');
+      if (c > 100) { const q = all[(c * 7) % all.length]; if (q) { q.classList.remove('shine'); void q.getBBox(); q.classList.add('shine'); } return q; }
+      const q = all[c - 1]; if (q) q.classList.add('on', 'drop');
+      if (c === 100) setTimeout(() => box.classList.add('clean'), 700);
+      return q;
+    }
+    const p = Math.min(c, 100) / 100;
+    svg.querySelector('.zb-beam').style.transform = 'rotate(' + ziTilt(c).toFixed(2) + 'deg)';
+    svg.querySelector('.zb-l').style.transform = zbPanT(c, 1); svg.querySelector('.zb-r').style.transform = zbPanT(c, -1);
+    svg.querySelector('.zb-halo').style.opacity = (0.35 + 0.65 * p).toFixed(2); svg.querySelector('.zb-pglow').style.opacity = p.toFixed(2);
+    const R = svg.querySelector('.zb-litR'); R.setAttribute('x', (216.5 + 39 * (1 - p)).toFixed(2)); R.setAttribute('width', (39 * p).toFixed(2));
+    box.classList.add('full'); if (c >= 100) setTimeout(() => box.classList.add('clean'), 700);
+    const fx = svg.querySelector('.zb-r .zm-fx'), r = lrnRng(c * 17), fxX = 216.5 + 39 * (1 - p);
+    fx.innerHTML = Array.from({ length: 3 }, () => '<circle class="zm-p" cx="' + (fxX + (r() - 0.5) * 4).toFixed(1) + '" cy="' + (82 + r() * 14).toFixed(1) + '" r="' + (0.7 + r() * 0.8).toFixed(1) + '" style="animation-delay:' + (0.3 + r() * 0.2).toFixed(2) + 's"/>').join('');
+    return svg.querySelector('.zb-plq');
+  }
+  /* Фирменная камера: картинка открывается вплотную к одной детали и плавно отъезжает ко всей сцене.
+     focus — точка в координатах картинки, zoom — во сколько раз ближе в начале. Работает с любым svg. */
+  function ziCam(svg, focus, T, dur, zoom) {
+    if (!svg || !focus || ziCalm()) return;
+    const v = (svg.getAttribute('viewBox') || '0 0 360 150').split(/[\s,]+/).map(Number), X = v[0], Y = v[1], W = v[2], H = v[3], Z = zoom || 2.6;
+    const w0 = W / Z, h0 = H / Z, cl = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
+    const x0 = cl(focus[0] - w0 / 2, X, X + W - w0), y0 = cl(focus[1] - h0 * 0.6, Y, Y + H - h0);
+    const put = (e) => svg.setAttribute('viewBox', [x0 + (X - x0) * e, y0 + (Y - y0) * e, w0 + (W - w0) * e, h0 + (H - h0) * e].map((q) => q.toFixed(2)).join(' '));
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    put(0);
+    setTimeout(() => { const t0 = performance.now();
+      const step = (now) => { if (!svg.isConnected) return; const t = Math.min(1, (now - t0) / dur); put(ease(t)); if (t < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step); }, T);
   }
   const ZI_NSTARS = '<g class="zi-nstars"><circle cx="24" cy="14" r=".8"/><circle cx="60" cy="58" r=".6"/><circle cx="118" cy="20" r=".9"/><circle cx="160" cy="46" r=".6"/><circle cx="204" cy="12" r=".8"/><circle cx="238" cy="36" r=".6"/><circle cx="300" cy="18" r=".9"/><circle cx="338" cy="50" r=".7"/><circle cx="140" cy="70" r=".5"/><circle cx="270" cy="64" r=".5"/></g>';
   // v3.14: небо в образах живёт по времени суток — по времени намазов, а без места — по часам
@@ -1748,10 +1916,11 @@
   function zImgStep(c, demo) {
     const box = $('#zImg'); if (!box) return;
     if (box.getAttribute('data-k') === 'text') { if (S.zm && S.zm.on) zxStep(box, c); return; }
-    const kind = box.getAttribute('data-k'), svg = box.querySelector('svg');
+    const kind = box.getAttribute('data-k'), base = kind.replace(/B$/, ''), svg = box.querySelector('svg');
     let target = null;
     const shine = (all) => { const q = all[(c * 7) % all.length]; if (q) { q.classList.remove('shine'); void q.getBBox(); q.classList.add('shine'); target = q; } };
-    if (kind === 'palm') {
+    if (base !== kind) target = zbStep(box, base, svg, c);
+    else if (kind === 'palm') {
       const g = svg.querySelector('.zp-today');
       if (c <= 100) {
         const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = ziSlot(c - 1, true);
@@ -1786,9 +1955,9 @@
       }
       if (c === 100) setTimeout(() => box.classList.add('clean'), 400);
     }
-    if (demo) { if (S.set.snd && kind !== 'foam' && c % 10 === 0) sfx(kind); return; }
+    if (demo) { if (S.set.snd && base !== 'foam' && c % 10 === 0) sfx(base); return; }
     ziSpark(target);
-    if (S.set.snd) setTimeout(() => sfx(c > 100 ? 'shine' : kind), 340);
+    if (S.set.snd) setTimeout(() => sfx(c > 100 ? 'shine' : base), 340);
     if (c === 33 || c === 66 || c === 100) setTimeout(() => { ziMilestone(box, c); sfx(c === 100 ? 'fin' : 'mile'); }, 380);
     const cap = $('#zImgCap'); if (cap && !box.getAttribute('data-m')) cap.innerHTML = ziCap(kind, c);
   }
@@ -3964,7 +4133,7 @@
   // «итог»: весь сегодняшний счёт разом — сначала быстро, к концу медленнее; потом свет и обещание; сам сворачивается
   function zmReplay(box, c) {
     const n = Math.min(c, 100), dur = Math.min(2600, 500 + n * 22), T0 = 650, m = S.zm;
-    zmCam(box, T0 + 150, dur + 500);
+    ziCam(box.querySelector('.zi-svg'), ZM_FOCUS[box.getAttribute('data-k')], T0 + 150, dur + 500);
     for (let v = 1; v <= n; v++) setTimeout(() => { if ($('#zImg') === box) zImgStep(v, 'replay'); }, T0 + Math.round(dur * Math.pow(v / n, 1.6)));
     setTimeout(() => { if ($('#zImg') !== box) return; m.played = true; ziMilestone(box, n); if (S.set.snd) sfx(n === 100 ? 'fin' : 'mile'); }, T0 + dur + 300);
     clearTimeout(S.zmT); S.zmT = setTimeout(() => { if (S.zm === m && m.on) zmFold(); }, T0 + dur + 300 + 6500);
@@ -3974,40 +4143,18 @@
     const st = $('#zStage'), box = $('#zSlot .zi'); if (!st || !box || !S.zm || !S.zm.h) return;
     const H = S.zm.h, svg = box.querySelector('.zi-svg'), cap = box.querySelector('.zi-cap');
     st.style.minHeight = H + 'px';
-    if (svg) { // картинка целиком по ширине (все десять оков, все пальмы), а лишняя высота — небом сверху
+    if (svg && box.getAttribute('data-k') === 'free') { // освобождение — в своём обычном размере, как постоянная картинка; обещание — крупно над ней
+      box.classList.add('nat'); svg.setAttribute('viewBox', '0 0 360 150'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet'); box.style.minHeight = H + 'px';
+    } else if (svg) { // картинка целиком по ширине, а лишняя высота — небом сверху
       const h = Math.max(110, H - (cap ? cap.offsetHeight : 0)), w = box.clientWidth || 1, vh = Math.round(360 * h / w), sky = svg.querySelector('rect');
-      svg.style.height = h + 'px';
-      if (vh >= 150) { svg.setAttribute('viewBox', '0 ' + (150 - vh) + ' 360 ' + vh); svg.setAttribute('preserveAspectRatio', 'xMidYMax meet'); if (sky) { sky.setAttribute('y', 150 - vh); sky.setAttribute('height', vh); }
-        if (box.getAttribute('data-k') === 'free') zmChains(svg, vh - 150); }
+      svg.style.height = h + 'px'; S.zm.vy = vh >= 150 ? 150 - vh : 0;
+      if (vh >= 150) { svg.setAttribute('viewBox', '0 ' + (150 - vh) + ' 360 ' + vh); svg.setAttribute('preserveAspectRatio', 'xMidYMax meet'); if (sky) { sky.setAttribute('y', 150 - vh); sky.setAttribute('height', vh); } }
       else svg.setAttribute('preserveAspectRatio', 'xMidYMax slice');
     }
     else box.style.minHeight = H + 'px';
   }
-  // освобождение в высоком образе: балка уходит наверх, цепи тянутся до неё — без пустого неба над оковами
-  function zmChains(svg, E) {
-    const n = Math.floor(E / 12); if (n < 1 || svg.getAttribute('data-ext')) return;
-    svg.setAttribute('data-ext', n);
-    const dy = -12 * n, beam = svg.querySelector('.zr-beam'); if (beam) beam.setAttribute('y', 16 + dy);
-    svg.querySelectorAll('.zr').forEach((g) => {
-      const bolt = g.querySelector('.zr-bolt'), ch = g.querySelector('.zr-chain'); if (bolt) bolt.setAttribute('cy', 21 + dy);
-      let h = ''; for (let k = n; k >= 1; k--) h += '<ellipse cx="0" cy="' + (31 - 12 * k) + '" rx="3.2" ry="6"/>';
-      if (ch) ch.insertAdjacentHTML('afterbegin', h);
-    });
-  }
-  // «итог»: камера начинает вплотную к одной детали и плавно отъезжает, пока проигрывается счёт, — видна вся картина
-  const ZM_FOCUS = { palm: [196, 120], foam: [300, 112], free: [80, 84], gem: [180, 100], mizan: [276, 84] };
-  function zmCam(box, T, dur) {
-    const svg = box.querySelector('.zi-svg'), f = ZM_FOCUS[box.getAttribute('data-k')]; if (!svg || !f || ziCalm()) return;
-    const v = (svg.getAttribute('viewBox') || '0 0 360 150').split(/[\s,]+/).map(Number), X = v[0], Y = v[1], W = v[2], H = v[3], Z = 2.6;
-    const w0 = W / Z, h0 = H / Z, cl = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
-    const x0 = cl(f[0] - w0 / 2, X, X + W - w0), y0 = cl(f[1] - h0 * 0.6, Y, Y + H - h0);
-    const put = (e) => svg.setAttribute('viewBox', [x0 + (X - x0) * e, y0 + (Y - y0) * e, w0 + (W - w0) * e, h0 + (H - h0) * e].map((q) => q.toFixed(2)).join(' '));
-    put(0);
-    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-    setTimeout(() => { const t0 = performance.now();
-      const step = (now) => { if (!svg.isConnected) return; const t = Math.min(1, (now - t0) / dur); put(ease(t)); if (t < 1) requestAnimationFrame(step); };
-      requestAnimationFrame(step); }, T);
-  }
+  // откуда камера «итога» начинает: горизонт аллеи, первый участок берега, первая клетка, центр звезды, табличка на чаше
+  const ZM_FOCUS = { palmB: [180, 95], foamB: [44, 109], freeB: [27, 112], gemB: [180, 76], mizanB: [236, 90] };
   function zmFold() {
     const m = S.zm, st = $('#zStage'), box = $('#zSlot .zi');
     if (m) { m.on = false; m.done = true; }
