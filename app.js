@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.16.0';
+  const APP_VERSION = '3.17.0';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1108,7 +1108,7 @@
       else if (!cur && planFor(k).duha > 0) act = '<button class="h-chip" data-a="sunna" data-v="duha" aria-pressed="' + !!d.s.duha + '"><span class="ck2' + (d.s.duha ? ' st-done' : '') + '">' + (d.s.duha ? I.st.done : '') + '</span>' + (d.s.duha ? 'Духа-намаз совершён' : 'Отметить духа-намаз') + '</button>';
       else act = '<span class="h-hint">' + (cur ? '' : 'Время между восходом и Зухром') + '</span>';
     }
-    return '<section class="hero2" aria-label="Текущий намаз">' + heroSky() + top + ram + heroArc2(k, sk) + '<div class="h-act">' + act + '</div></section>';
+    return '<section class="hero2" aria-label="Текущий намаз" data-cur="' + (cur || '-') + '">' + heroSky() + top + ram + heroArc2(k, sk) + '<div class="h-act">' + act + '</div></section>';
   }
 
   function prRow(k, pr, d, T, sk, detailed, plan) {
@@ -1197,7 +1197,7 @@
     const modeName = { n: 'Обычный день', m: 'Только основа', t: 'В пути', s: 'Болезнь', h: 'Без намаза' }[dp.mode] || 'Обычный день';
     html += '<div class="li hx"><span class="hx-i" aria-hidden="true">' + MODE_ICON + '</span><button class="hx-main" data-a="sheet" data-v="dayMode" aria-label="Режим дня: ' + modeName + '. Сменить"><span class="li-c"><span class="li-t">Режим дня</span><span class="li-m">' + (dp.mode === 'n' ? 'Если день тяжёлый, вы в пути или болеете' : dp.mode === 'm' ? 'Цели отдыхают, главное — пять намазов' : dp.mode === 't' ? 'В пути часть сунны можно оставить' : 'Только фарды, насколько получается') + '</span></span><span class="li-tag">' + modeName + '</span></button></div>';
     const meta = dp.hn ? dp.hd + ' из ' + dp.hn : '';
-    out.push('<section class="sec" aria-label="Мои цели на день"><div class="sec-h"><h2 class="h2">Мои цели на день</h2><button class="sec-link" data-a="sheet" data-v="plan">' + (meta ? meta + ' · ' : '') + 'настроить</button></div><div class="card list">' + html + '</div></section>');
+    out.push('<section class="sec" aria-label="Мои цели на день"' + (dp.hn && dp.hd >= dp.hn ? ' data-goals="all"' : '') + '><div class="sec-h"><h2 class="h2">Мои цели на день</h2><button class="sec-link" data-a="sheet" data-v="plan">' + (meta ? meta + ' · ' : '') + 'настроить</button></div><div class="card list">' + html + '</div></section>');
     // все нафиль: что отмечено сегодня вне привычек
     const names = dp.nafl.map((x) => x.g === 'jm' ? NM(k, x.pr) + ' джамаатом' : x.t);
     out.push('<section class="sec" aria-label="Нафиль"><div class="card list">' + (isToday && !dp.rest ? taskRow(k, d) : '') + '<button class="li" data-a="sheet" data-v="nafl"><span class="hb-star' + (dp.ex ? ' on' : '') + '" aria-hidden="true">✦</span><span class="li-c"><span class="li-t">Все нафиль</span><span class="li-m">' + (dp.ex ? 'Сегодня: ' + names.join(', ') : 'Отметьте любое добровольное поклонение: духа, садака, Коран, тахаджуд…') + '</span></span>' + (dp.ex ? '<span class="li-tag num">' + dp.ex + '</span>' : '') + '<span class="li-chev">' + I.chev + '</span></button></div></section>');
@@ -1943,11 +1943,17 @@
     if (c === 33 || c === 66 || c === 100) setTimeout(() => { ziMilestone(box, c); sfx(c === 100 ? 'fin' : 'mile'); }, 380);
     const cap = $('#zImgCap'); if (cap && (!box.getAttribute('data-m') || kind === 'free')) cap.innerHTML = ziCap(kind, c);
   }
+  /* v3.17: чётки — 33 бусины на нити. Каждое нажатие перекатывает одну бусину через разрыв у «имама», остальные сдвигаются;
+     на каждой 33-й нить вспыхивает, и круг начинается снова. Бусина — rotate(угол) от центра круга */
+  function beadA(i, c) { const r = c > 0 ? Math.floor((c - 1) / 33) : 0, k = c - 33 * r, on = i < k, j = on ? k - 1 - i : i - k; return { on, j, a: (on ? 31.5 + 9 * j : -31.5 - 9 * j) + 360 * r }; }
   function beadsHtml(c) {
-    const lit = Math.round((Math.min(c, zT(S.zSel)) / zT(S.zSel)) * 33);
-    let h = '';
-    for (let i = 0; i < 33; i++) { const a = (-90 + (i * 360) / 33) * Math.PI / 180; h += '<span class="bead' + (i < lit ? ' on' : '') + '" style="left:' + (144 + 126 * Math.cos(a) - 6.5).toFixed(1) + 'px;top:' + (144 + 126 * Math.sin(a) - 6.5).toFixed(1) + 'px"></span>'; }
+    let h = '<span class="bd-th" aria-hidden="true"></span><span class="bd-im" aria-hidden="true"></span>';
+    for (let i = 0; i < 33; i++) { const b = beadA(i, c); h += '<span class="bead' + (b.on ? ' on' : '') + '" style="transform:rotate(' + b.a + 'deg) translateY(-126px)"></span>'; }
     return h;
+  }
+  function beadsSet(ts, c) {
+    ts.querySelectorAll('.bead').forEach((e, i) => { const b = beadA(i, c); e.style.transitionDelay = Math.min(b.j * 7, 190) + 'ms'; e.style.transform = 'rotate(' + b.a + 'deg) translateY(-126px)'; e.classList.toggle('on', b.on); });
+    if (c > 0 && c % 33 === 0 && !REDUCE) { ts.classList.remove('rnd'); void ts.offsetWidth; ts.classList.add('rnd'); }
   }
 
   /* ===== Коран: вкладка и читалка =====
@@ -3420,7 +3426,7 @@
         '<svg class="compass" viewBox="0 0 230 230" aria-hidden="true" style="font-family:var(--sans)"><g id="dial"><circle cx="115" cy="115" r="104" fill="none" stroke="rgba(255,255,255,.12)"/><circle cx="115" cy="115" r="86" fill="none" stroke="rgba(230,190,110,.25)" stroke-dasharray="1 7"/>' +
         '<g stroke="rgba(255,255,255,.35)" stroke-width="1.5" stroke-linecap="round"><path d="M115 14v10M115 206v10M14 115h10M206 115h10M43.6 43.6l5.6 5.6M180.8 180.8l5.6 5.6M43.6 186.4l5.6-5.6M180.8 49.2l5.6-5.6"/></g>' +
         '<text x="115" y="44" fill="#F4EFE6" font-size="12" font-weight="800" text-anchor="middle">С</text><text x="188" y="119" fill="#A7AEC0" font-size="11" font-weight="700" text-anchor="middle">В</text><text x="115" y="194" fill="#A7AEC0" font-size="11" font-weight="700" text-anchor="middle">Ю</text><text x="42" y="119" fill="#A7AEC0" font-size="11" font-weight="700" text-anchor="middle">З</text>' +
-        '<g id="needle" transform="rotate(' + qb.toFixed(1) + ' 115 115)"><path id="needleMain" d="M115 40l9 75h-18z" fill="#E6BE6E"/><path d="M115 190l9-75h-18z" fill="rgba(255,255,255,.18)"/><rect x="106" y="2" width="18" height="18" rx="2" fill="#0A0F1C" stroke="#E6BE6E" stroke-width="1.5"/><path d="M106 8h18" stroke="#E6BE6E" stroke-width="1.5"/></g></g>' +
+        '<g id="needle" transform="rotate(' + qb.toFixed(1) + ' 115 115)"><path id="needleMain" d="M115 40l9 75h-18z" fill="#E6BE6E"/><path d="M115 190l9-75h-18z" fill="rgba(255,255,255,.18)"/><circle class="q-ring" cx="115" cy="11" r="12" fill="none" stroke="#F6C453" stroke-width="2"/><rect x="106" y="2" width="18" height="18" rx="2" fill="#0A0F1C" stroke="#E6BE6E" stroke-width="1.5"/><path d="M106 8h18" stroke="#E6BE6E" stroke-width="1.5"/></g></g>' +
         '<circle cx="115" cy="115" r="7" fill="#0A0F1C" stroke="#E6BE6E" stroke-width="2"/></svg>' +
         '<div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;padding:0 20px;display:flex;flex-direction:column;gap:8px;align-items:center"><span id="qiblaHint" style="font-size:15px;font-weight:800">' + (S.compassOn ? 'Поворачивайте телефон, держа его ровно' : 'Компас показывает направление от севера') + '</span>' + (S.compassOn ? '<span id="qiblaDeg" class="small num" style="color:#C9CEDA">Ждём данные компаса…</span>' : '<button class="btn gold sm" data-a="compass">Включить компас</button>') + '</div></div>';
   }
@@ -3805,7 +3811,11 @@
     }
   }
   const sleepScreen = () => S.tab === 'zikr' && S.zView === 'azkar' && !S.sheet && defaultAzTab() === 'sleep';
+  /* v3.17: графитовое стекло в тёмной теме — карточки, панель и фон нейтральные, синим остаётся только небо.
+     Откат к синему — поставить false (стили — в конце styles.css, блок «v3.17: графит»). */
+  const GRAPHITE = true;
   function applyTheme() {
+    document.documentElement.classList.toggle('graphite', GRAPHITE);
     let scheme = S.set.theme === 'auto' ? (tg && tg.colorScheme ? tg.colorScheme : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')) : S.set.theme;
     if (sleepScreen()) scheme = 'dark'; // перед сном — всегда тёмный экран, чтобы не слепить в темноте
     S.nightOn = sleepScreen();
@@ -3834,20 +3844,97 @@
     const enter = view !== lastView && lastView !== '' && !REDUCE;
     lastView = view;
     screen.className = 'screen' + (onb || reader ? ' no-tabs' : '') + (reader ? ' reader' : '') + (enter ? ' enter' : '');
+    // v3.17: что было на экране до перерисовки — чтобы анимировать только перемены
+    const ckKey = (e) => { const b = e.closest('[data-a]'); return b ? b.dataset.a + '|' + (b.dataset.v || '') : ''; };
+    const prevCk = !enter && !REDUCE ? new Set([...screen.querySelectorAll('.ck2.st-done')].map(ckKey)) : null;
+    const prevAll = !!screen.querySelector('[data-goals="all"]');
+    const oldHero = !enter && !REDUCE ? screen.querySelector('.hero2[data-cur]') : null, oldCur = oldHero && oldHero.dataset.cur, oldSky = oldHero && oldHero.querySelector('.hs');
     screen.innerHTML = !S.loaded ? vSkeleton() : onb ? vOnboarding() : S.tab === 'home' ? vHome() : S.tab === 'zikr' ? vZikr() : S.tab === 'quran' ? vQuran() : S.tab === 'progress' ? vProgress() : vMore();
+    if (prevCk) afterRender(prevCk, prevAll, oldCur, oldSky, ckKey);
     const tabs = [['home', 'Сегодня'], ['quran', 'Коран'], ['zikr', 'Зикр'], ['progress', 'Прогресс'], ['more', 'Ещё']];
-    $('#tabbar').innerHTML = onb || reader || !S.loaded ? '' : '<nav aria-label="Разделы">' + tabs.map((t) => '<button data-a="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + I.tab[t[0]] + '<span>' + t[1] + '</span></button>').join('') + '</nav>';
+    $('#tabbar').innerHTML = onb || reader || !S.loaded ? '' : '<nav aria-label="Разделы" class="has-pill"><i class="tb-pill" aria-hidden="true"></i>' + tabs.map((t) => '<button data-a="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + I.tab[t[0]] + '<span>' + t[1] + '</span></button>').join('') + '</nav>';
+    tabPill(tabs.findIndex((t) => t[0] === S.tab));
     // шторка выезжает один раз — при открытии; перерисовка внутри неё не повторяет анимацию
-    const sheetId = S.sheet ? S.sheet.type + ':' + (S.sheet.id || '') : '';
+    // v3.17: праздник дня ждёт, пока по списку пройдёт золотой свет
+    const held = !!(S.sheet && S.sheet.hold && Date.now() < S.sheet.hold);
+    const sheetId = S.sheet && !held ? S.sheet.type + ':' + (S.sheet.id || '') : '';
     const sheetEnter = !!sheetId && sheetId !== lastSheet;
     const oldSheet = document.querySelector('#overlay .sheet'), keepTop = !sheetEnter && oldSheet && !(S.sheet && S.sheet.top) ? oldSheet.scrollTop : 0;
     if (S.sheet) delete S.sheet.top;
     lastSheet = sheetId;
-    $('#overlay').innerHTML = vSheet(sheetEnter) + (S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : '');
+    // v3.17: лист возвращается в строку, из которой раскрылся
+    let ghost = null;
+    if (oldSheet && !S.sheet && sheetFrom && !REDUCE) { ghost = [oldSheet, document.querySelector('#overlay .scrim')]; ghost.forEach((g) => g && g.remove()); }
+    $('#overlay').innerHTML = (held ? '' : vSheet(sheetEnter)) + (S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : '');
+    if (ghost) sheetBack(ghost);
+    if (sheetEnter) { const ns = document.querySelector('#overlay .sheet'), tf = tapFrom && Date.now() - tapFrom.t < 900 ? tapFrom : null; sheetFrom = ns && tf && !REDUCE && sheetGrow(ns, tf) ? tf : null; }
+    else if (!S.sheet) sheetFrom = null;
+    tapFrom = null;
     if (keepTop) { const ns = document.querySelector('#overlay .sheet'); if (ns) ns.scrollTop = keepTop; }
     syncBackButton();
     tiltSync();
     if (zmVisible()) zmFit();
+  }
+  /* ===== v3.17: анимации интерфейса ===== */
+  let lastTabIdx = null, tapFrom = null, sheetFrom = null;
+  // галочка рисуется и «выскакивает»; когда закрыта последняя цель — по списку один раз проходит золотой свет;
+  // когда наступает новый намаз — небо переходит в новую фазу на глазах
+  // экран часто перерисовывается дважды подряд (отметка, потом «день по плану») — анимации переживают повторную перерисовку
+  const FX = { ck: {}, sweep: 0, sky: null };
+  function afterRender(prevCk, prevAll, oldCur, oldSky, ckKey) {
+    const screen = $('#screen'), now = Date.now();
+    screen.querySelectorAll('.ck2.st-done').forEach((e) => { const k = ckKey(e); if (!k) return; if (!prevCk.has(k)) FX.ck[k] = now; const age = now - (FX.ck[k] || 0);
+      if (age < 700) { e.classList.add('pop'); e.style.setProperty('--fx', -age + 'ms'); } });
+    const g = screen.querySelector('[data-goals="all"] > .card');
+    if (!g) FX.sweep = 0; else if (!prevAll) FX.sweep = now;
+    const sa = now - FX.sweep;
+    if (g && FX.sweep && sa < 2200) { g.classList.add('gl-done'); g.insertAdjacentHTML('beforeend', '<i class="gl-sweep" aria-hidden="true" style="animation-delay:' + (250 - sa) + 'ms"></i>'); }
+    const nh = screen.querySelector('.hero2[data-cur]'), hs = nh && nh.querySelector('.hs');
+    if (oldSky && hs && nh.dataset.cur !== oldCur) {
+      FX.sky = { el: oldSky, t: now };
+      oldSky.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2200, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => { oldSky.remove(); if (FX.sky && FX.sky.el === oldSky) FX.sky = null; };
+    }
+    if (FX.sky && hs && now - FX.sky.t < 2200) { hs.after(FX.sky.el); nh.classList.add('h-chg'); nh.style.setProperty('--fx', (700 - (now - FX.sky.t)) + 'ms'); }
+  }
+  // нижняя панель: стеклянная капля перетекает — передний край быстрый, задний догоняет
+  function tabPill(i) {
+    const nav = $('#tabbar nav'), p = nav && nav.querySelector('.tb-pill'); if (!p || i < 0) { lastTabIdx = null; return; }
+    const bs = nav.querySelectorAll('button'), at = (j) => [bs[j].offsetLeft + 3, nav.clientWidth - bs[j].offsetLeft - bs[j].offsetWidth + 3];
+    const prev = lastTabIdx, to = at(i); lastTabIdx = i;
+    if (prev == null || prev === i || REDUCE || !bs[prev]) { p.style.left = to[0] + 'px'; p.style.right = to[1] + 'px'; return; }
+    const from = at(prev); p.style.transition = 'none'; p.style.left = from[0] + 'px'; p.style.right = from[1] + 'px'; void p.offsetWidth;
+    const F = '.24s cubic-bezier(.3,.8,.3,1)', L = '.5s cubic-bezier(.3,1.35,.4,1) .05s';
+    p.style.transition = i > prev ? 'right ' + F + ', left ' + L : 'left ' + F + ', right ' + L;
+    p.style.left = to[0] + 'px'; p.style.right = to[1] + 'px';
+  }
+  // лист вырастает из строки, на которую нажали: сначала окно размером со строку, потом весь лист
+  const shClip = (s, r, rad) => 'inset(0px ' + Math.max(0, s.right - r.right).toFixed(1) + 'px ' + Math.max(0, s.height - r.height).toFixed(1) + 'px ' + Math.max(0, r.left - s.left).toFixed(1) + 'px round ' + rad + 'px)';
+  function sheetGrow(el, tf) {
+    const r = tf.r, s = el.getBoundingClientRect();
+    if (!el.animate || r.height > s.height || r.bottom < 0 || r.top > innerHeight) return false;
+    el.classList.remove('enter');
+    const E = 'cubic-bezier(.22,.9,.24,1.03)';
+    el.animate([{ transform: 'translateY(' + (r.top - s.top).toFixed(1) + 'px)', clipPath: shClip(s, r, 18) }, { transform: 'none', clipPath: 'inset(0px 0px 0px 0px round 30px)' }], { duration: 460, easing: E });
+    [...el.children].forEach((c) => c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], { duration: 460 }));
+    if (tf.el) { // строка на месте, пока лист раскрывается
+      const tw = tf.el.cloneNode(true); tw.removeAttribute('data-a'); tw.querySelectorAll('[data-a],[id]').forEach((x) => { x.removeAttribute('data-a'); x.removeAttribute('id'); });
+      tw.className += ' sh-twin'; tw.setAttribute('aria-hidden', 'true');
+      Object.assign(tw.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, zIndex: 32, pointerEvents: 'none' });
+      $('#overlay').appendChild(tw);
+      tw.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).onfinish = () => tw.remove();
+    }
+    return true;
+  }
+  function sheetBack(ghost) {
+    const sh = ghost[0], sc = ghost[1], ov = $('#overlay');
+    const back = sheetFrom.key && [...$('#screen').querySelectorAll('[data-a]')].find((e) => e.dataset.a + '|' + (e.dataset.v || '') === sheetFrom.key);
+    const r = back ? back.getBoundingClientRect() : sheetFrom.r;
+    sh.style.pointerEvents = 'none'; ov.appendChild(sh); if (sc) { sc.style.pointerEvents = 'none'; ov.insertBefore(sc, sh); }
+    const s = sh.getBoundingClientRect();
+    if (r.height > s.height || r.bottom < 0 || r.top > innerHeight) { sh.remove(); if (sc) sc.remove(); return; }
+    [...sh.children].forEach((c) => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
+    sh.animate([{ transform: 'none', clipPath: 'inset(0px 0px 0px 0px round 30px)' }, { transform: 'translateY(' + (r.top - s.top).toFixed(1) + 'px)', clipPath: shClip(s, r, 18), opacity: 0.2 }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = () => sh.remove();
+    if (sc) sc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }).onfinish = () => sc.remove();
   }
   function openFromLink() {
     let v = '';
@@ -3880,7 +3967,7 @@
     if (dp.state === was || (dp.state !== 'saved' && dp.state !== 'plan')) return false;
     haptic('notify', 'success');
     const seen = S.gam.cel || {};
-    if (!S.sheet && S.tab === 'home' && seen[dp.state] !== k) { S.gam.cel = Object.assign({}, seen, { [dp.state]: k }); saveGam(); S.sheet = { type: 'cel', id: dp.state }; render(); return true; }
+    if (!S.sheet && S.tab === 'home' && seen[dp.state] !== k) { S.gam.cel = Object.assign({}, seen, { [dp.state]: k }); saveGam(); const wait = REDUCE || dp.state !== 'plan' || !dp.hn ? 0 : 1700; S.sheet = { type: 'cel', id: dp.state, hold: wait ? Date.now() + wait : 0 }; render(); if (wait) setTimeout(() => { if (S.sheet && S.sheet.hold) { delete S.sheet.hold; render(); } }, wait); return true; }
     toast(dp.state === 'plan' ? 'Альхамдулиллях, день по плану' : 'Альхамдулиллях, все пять намазов — день сохранён'); return true;
   }
   function toast(msg) { S.toast = msg; render(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = ''; render(); }, 2200); }
@@ -3962,14 +4049,16 @@
       const heading = compassSmooth;
       S.heading = heading;
       const rot = ((qb - heading) % 360 + 360) % 360;
-      const dial = document.getElementById('dial');
-      if (dial) dial.setAttribute('transform', 'rotate(' + (-heading).toFixed(1) + ' 115 115)');
       const aligned = rot < 4 || rot > 356;
-      const nd = document.getElementById('needleMain'); if (nd) nd.setAttribute('fill', aligned ? '#7FE0BD' : '#E6BE6E');
+      // v3.17: у направления на киблу компас «защёлкивается» — кибла ровно вверху, компас светится
+      const dial = document.getElementById('dial');
+      if (dial) dial.setAttribute('transform', 'rotate(' + (-(aligned ? qb : heading)).toFixed(1) + ' 115 115)');
+      const qw = document.querySelector('.qibla'); if (qw) { if (aligned && !qw.classList.contains('lock')) { qw.classList.remove('lock'); void qw.offsetWidth; } qw.classList.toggle('lock', aligned); }
+      const nd = document.getElementById('needleMain'); if (nd) nd.setAttribute('fill', aligned ? '#FFD77E' : '#E6BE6E');
       const hint = document.getElementById('qiblaHint');
       if (hint) hint.textContent = aligned ? 'Вы смотрите на Каабу' : (rot < 180 ? 'Поворачивайтесь вправо' : 'Поворачивайтесь влево') + ', держа телефон ровно';
       const deg = document.getElementById('qiblaDeg');
-      if (deg) deg.textContent = 'Телефон смотрит на ' + Math.round(heading) + '° · кибла ' + Math.round(qb) + '°';
+      if (deg) deg.textContent = 'Телефон смотрит на ' + Math.round(aligned ? qb : heading) + '° · кибла ' + Math.round(qb) + '°';
       if (aligned && !S.qiblaAligned) haptic('notify', 'success');
       S.qiblaAligned = aligned;
     };
@@ -4520,7 +4609,7 @@
       d.z[S.zSel] = c; saveDay(k, true);
       const tc = $('#tapCount'); if (tc) tc.textContent = c;
       const tgl = $('#tapGoal'); if (tgl) { const zt0 = zT(S.zSel); tgl.textContent = c >= zt0 ? 'цель выполнена' : 'из ' + zt0; tgl.style.color = c >= zt0 ? 'var(--gold)' : 'var(--sub)'; }
-      const ts = $('#tasbih'); if (ts) { const lit = Math.round((Math.min(c, zT(S.zSel)) / zT(S.zSel)) * 33); ts.querySelectorAll('.bead').forEach((b, i) => b.classList.toggle('on', i < lit)); }
+      const ts = $('#tasbih'); if (ts) beadsSet(ts, c);
       const zc = $('#zc' + S.zSel); if (zc) { zc.textContent = c; zc.style.color = c >= zT(S.zSel) ? 'var(--emerald-text)' : 'var(--text)'; }
       const zb = $('#zb' + S.zSel); if (zb) zb.style.width = Math.min(100, c / zT(S.zSel) * 100) + '%';
       const zt = $('#zTotal'); if (zt) zt.textContent = d.z.reduce((a, b) => a + b, 0);
@@ -4710,6 +4799,7 @@
     e.preventDefault();
     if ((el.dataset.a === 'tap' || el.dataset.a === 'slTap') && Date.now() - lastPointerTap < 1000) return;
     hapticFired = false;
+    tapFrom = el.closest('#screen') ? { r: el.getBoundingClientRect(), t: Date.now(), el, key: el.dataset.a + '|' + (el.dataset.v || '') } : null;
     fn(el.dataset.v || '', el);
     // Лёгкий отклик для любой кнопки, у которой нет своего
     if (!hapticFired && !el.dataset.nohap) haptic(el.dataset.a === 'closeSheet' || el.dataset.a === 'tab' || el.dataset.a === 'sheet' ? 'select' : 'impact', 'light');
