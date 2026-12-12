@@ -1593,3 +1593,15 @@ b, strong { font-weight: 800; }
 @keyframes qRing { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); } }
 
 @media (prefers-reduced-motion: reduce) { .ck2.pop, .ck2.pop svg path, .ck2.pop::after, .gl-sweep, .tasbih.rnd .bd-th, .hero2.h-chg .h-name, .hero2.h-chg .h-eb, .qibla.lock .q-ring { animation: none; stroke-dashoffset: 0; } .tasbih .bead, .tb-pill { transition: none; } }
+
+/* ===== v3.17.2: сунна при намазе раскрывается наверху мягко ===== */
+.sun-rise { animation: sunUnfold .5s cubic-bezier(.25,.8,.25,1) var(--fx, 0ms) both; transform-origin: 50% 0; }
+@keyframes sunUnfold { from { opacity: 0; transform: translateY(-10px) scale(.98); clip-path: inset(0 0 100% 0 round 22px); } 60% { opacity: 1; } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 22px); } }
+.sun-rise .li { animation: sunRow .42s cubic-bezier(.3,1.4,.5,1) both; }
+.sun-rise .li:nth-child(1) { animation-delay: calc(var(--fx, 0ms) + 150ms); }
+.sun-rise .li:nth-child(2) { animation-delay: calc(var(--fx, 0ms) + 220ms); }
+.sun-rise .li:nth-child(3) { animation-delay: calc(var(--fx, 0ms) + 290ms); }
+.sun-rise .li:nth-child(4) { animation-delay: calc(var(--fx, 0ms) + 360ms); }
+@keyframes sunRow { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.sun-rise .st-done-btn { animation: sunRow .4s ease-out calc(var(--fx, 0ms) + 330ms) both; }
+@media (prefers-reduced-motion: reduce) { .sun-rise, .sun-rise .li, .sun-rise .st-done-btn { animation: none; } }
