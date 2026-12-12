@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.17.6';
+  const APP_VERSION = '3.17.7';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1047,7 +1047,8 @@
     return { lat: S.set.lat != null ? S.set.lat : 40, lng: S.set.lng != null ? S.set.lng : -new Date().getTimezoneOffset() / 4, ten: h.m === 9 && h.d >= 20, fixed: S.set.sky === 'night' || S.set.sky === 'day' ? S.set.sky : '' };
   }
   // v3.17.4 («идея 6»): в тёмной теме небо ясное по фазе намаза, а солнце — диск, который в минуту намаза переходит на новое место
-  const SKY6 = { night: ['#070B1E', '#121A3D', '#2A2550', 60], fajr: ['#0B1026', '#1B2A5A', '#B9705A', 62], day: ['#2C69BD', '#76ADE6', '#CFE4F6', 60], asr: ['#3567A8', '#93B2D2', '#EFD2A2', 58], maghrib: ['#2A2A5E', '#A94F6C', '#F2A65A', 58] };
+  // низ карточки уходит в тёмный тон фазы: подписи дуги и кнопка читаются и днём
+  const SKY6 = { night: ['#070B1E', '#121A3D', '#2A2550', 60, '#0E1230'], fajr: ['#0B1026', '#1B2A5A', '#B9705A', 62, '#1C1834'], day: ['#2C69BD', '#76ADE6', '#CFE4F6', 60, '#13284F'], asr: ['#3567A8', '#93B2D2', '#EFD2A2', 58, '#221E34'], maghrib: ['#2A2A5E', '#A94F6C', '#F2A65A', 58, '#331A33'] };
   const SUN6 = { fajr: '#F2B37A', day: '#FFF4C9', asr: '#FFE2A6', maghrib: '#FF9D5C' };
   const PH6 = { night: 'night', dawn: 'fajr', morning: 'day', day: 'day', asr: 'asr', sunset: 'maghrib' };
   function skyPhase6(fixed) {
@@ -1067,11 +1068,15 @@
     };
     const ph6 = dark ? skyPhase6(skyOpts().fixed) : '';
     if (ph6) {
-      const c6 = SKY6[ph6], g = st.glow, sc = SUN6[ph6];
-      const disc = g && sc && g.op > 0.15 ? '<span class="hs-disc" style="left:' + clamp(80 + (g.x * 100 - 50) * 0.25, 74, 88).toFixed(1) + '%;top:' + clamp(6 + g.y * 36, 9, 34).toFixed(1) + '%;--sc:' + sc + '"></span>' : '';
+      const c6 = SKY6[ph6], sc = SUN6[ph6];
+      // солнце идёт по своему пути: от восхода справа внизу, в полдень выше всего, к закату снова к горизонту
+      let f = null; const sk6 = skyState();
+      if (skyOpts().fixed) f = skyOpts().fixed === 'day' ? 0.5 : null;
+      else if (sk6 && (ph6 === 'day' || ph6 === 'asr' || ph6 === 'maghrib')) f = ph6 === 'maghrib' ? 1 : clamp((sk6.now - sk6.T.sunrise) / (sk6.T.maghrib - sk6.T.sunrise), 0, 1);
+      const disc = f != null && sc ? '<span class="hs-disc' + (f > 0.9 || f < 0.1 ? ' low' : '') + '" style="left:' + (72 + 16 * f).toFixed(1) + '%;top:' + (42 - 28 * Math.sin(Math.PI * f)).toFixed(1) + '%;--sc:' + (f < 0.08 ? '#F2B37A' : sc) + '"></span>' : '';
       return '<span class="hs hs-six" aria-hidden="true" style="background:linear-gradient(180deg,' + c6[0] + ' 0%,' + c6[1] + ' ' + c6[3] + '%,' + c6[2] + ' 100%)">' +
         (st.starsSvg ? '<span class="hs-stars" style="opacity:' + st.stars + '">' + st.starsSvg + '</span>' : '') + disc +
-        (st.moon ? '<span class="hs-moon">' + st.moon + '</span>' : '') + '<span class="hs-veil"></span><span class="hs-fade" style="--hz:' + c6[2] + '"></span></span>';
+        (st.moon ? '<span class="hs-moon">' + st.moon + '</span>' : '') + '<span class="hs-veil"></span><span class="hs-fade" style="--hz:' + c6[4] + '"></span></span>';
     }
     const C = dark ? st.c.map(deep) : st.c;
     // низ уходит не в серый, а в тёмный тон горизонта: у Асра и Магриба остаётся тёплый отсвет
@@ -3314,8 +3319,9 @@
       for (let a = 0; a < 360; a += 2) { const big = a % 30 === 0, md = a % 10 === 0, r2 = 132 - (big ? 14 : md ? 10 : 6), s = Math.sin(a * R), c = Math.cos(a * R);
         tk += '<line class="tk' + (big ? ' b' : md ? ' m' : '') + '" data-d="' + a + '" x1="' + (160 + s * 132).toFixed(1) + '" y1="' + (160 - c * 132).toFixed(1) + '" x2="' + (160 + s * r2).toFixed(1) + '" y2="' + (160 - c * r2).toFixed(1) + '"/>'; }
       const at = (a, r) => [(160 + Math.sin(a * R) * r).toFixed(1), (160 - Math.cos(a * R) * r).toFixed(1)];
-      [['С', 0], ['В', 90], ['Ю', 180], ['З', 270]].forEach(([t, a]) => { const p = at(a, 100); lb += '<text x="' + p[0] + '" y="' + (+p[1] + 5) + '" text-anchor="middle" font-size="15" font-weight="800" fill="' + (a ? '#A7AEC0' : '#F4EFE6') + '" transform="rotate(' + a + ' ' + p[0] + ' ' + p[1] + ')">' + t + '</text>'; });
-      for (let a = 30; a < 360; a += 30) if (a % 90) { const p = at(a, 104); lb += '<text x="' + p[0] + '" y="' + (+p[1] + 4) + '" text-anchor="middle" font-size="10" font-weight="600" fill="rgba(255,255,255,.45)" transform="rotate(' + a + ' ' + p[0] + ' ' + p[1] + ')">' + a + '</text>'; }
+      // буквы и числа стоят прямо при любом повороте шкалы, как в компасе iPhone
+      [['С', 0], ['В', 90], ['Ю', 180], ['З', 270]].forEach(([t, a]) => { const p = at(a, 98); lb += '<text class="ql" data-x="' + p[0] + '" data-y="' + p[1] + '" x="' + p[0] + '" y="' + (+p[1] + 5) + '" text-anchor="middle" font-size="15" font-weight="800" fill="' + (a ? '#A7AEC0' : '#F4EFE6') + '">' + t + '</text>'; });
+      for (let a = 30; a < 360; a += 30) if (a % 90) { const p = at(a, 102); lb += '<text class="ql" data-x="' + p[0] + '" data-y="' + p[1] + '" x="' + p[0] + '" y="' + (+p[1] + 4) + '" text-anchor="middle" font-size="10" font-weight="600" fill="rgba(255,255,255,.45)">' + a + '</text>'; }
       mid = '<div class="q-warm"></div><svg class="compass q-c4" viewBox="0 0 320 320" aria-hidden="true" style="font-family:var(--sans)"><defs><radialGradient id="qdg" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="rgba(120,130,220,.20)"/><stop offset=".7" stop-color="rgba(16,20,44,.55)"/><stop offset="1" stop-color="rgba(4,5,14,.9)"/></radialGradient></defs>' +
         '<circle cx="160" cy="160" r="146" fill="url(#qdg)" stroke="rgba(225,232,255,.16)"/><circle class="q-ring" cx="160" cy="160" r="146"/><circle class="q-ring r2" cx="160" cy="160" r="146"/>' +
         '<g id="qDial">' + tk + lb + '</g><path id="qArc" fill="none" stroke="#F6C453" stroke-width="5" stroke-linecap="round" opacity=".9"/>' +
@@ -3328,7 +3334,8 @@
         '<g class="q-kaaba"><g transform="translate(85 88) scale(3.1)">' + Q_KAABA + '</g></g></svg><div class="q-num num" id="qNum"></div><div class="q-dir" id="qDir"></div>';
     } else if (qv === 'ray') {
       cap = 'Кибла · свет к Каабе';
-      mid = '<canvas class="q-rays" id="qCv" width="680" height="680" aria-hidden="true"></canvas><div class="q-col"></div>';
+      const px = Math.round(320 * Math.min(3, window.devicePixelRatio || 1));
+      mid = '<canvas class="q-rays" id="qCv" width="' + px + '" height="' + px + '" aria-hidden="true"></canvas><div class="q-col"></div>';
     } else {
       cap = 'Дорога к Каабе';
       mid = '<div class="q-dist num">до Мекки ≈ ' + (Math.round(qiblaKm() / 10) * 10).toLocaleString('ru-RU') + ' км</div><div class="q-glow"></div><canvas class="q-road" id="qCv" aria-hidden="true"></canvas>';
@@ -3338,7 +3345,7 @@
         '<div class="q-foot"><span id="qiblaHint">' + (S.compassOn ? 'Поворачивайте телефон, держа его ровно' : 'Компас показывает направление от севера') + '</span>' + (S.compassOn ? '<span id="qiblaDeg" class="small num">Ждём данные компаса…</span>' : '<button class="btn gold sm" data-a="compass">Включить компас</button>') + '</div></div>';
   }
   // рисуем киблу каждый кадр, пока она на экране: компас присылает направление, а кадр плавно догоняет его
-  let qRaf = 0;
+  let qRaf = 0, qLockT = 0, qRoadT = 0, qFont = '';
   const qStars = Array.from({ length: 46 }, (_, i) => [Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1), Math.abs(Math.sin(i * 78.233) * 12345.678 % 1), (i % 3) * 0.4 + 0.6]);
   function qKaaba(g, x, y, s, glow) {
     g.save(); g.translate(x, y); g.scale(s, s);
@@ -3353,15 +3360,21 @@
     const el = document.querySelector('.qibla[data-qv]'), Q = el && S.set.lat != null ? qiblaBearing() : null; if (Q == null) return;
     const R = Math.PI / 180, has = S.compassOn && S.heading != null, L = has && S.qiblaAligned, h = L ? Q : has ? S.heading : 0;
     const d = ((Q - h + 540) % 360) - 180, ad = Math.abs(d), close = has ? Math.max(0, 1 - ad / 60) : 0, qv = el.dataset.qv;
+    // рисуем только когда что-то изменилось: телефон лежит — кадров нет, батарея цела. «Дорога» живёт сама — 30 кадров в секунду
+    const key = h.toFixed(1) + '|' + L + '|' + has, road = qv === 'road' && !REDUCE;
+    if (el.dataset.k === key && !(road && t - qRoadT >= 33)) { if (road) qRaf = requestAnimationFrame(qFrame); return; }
+    el.dataset.k = key; if (road) qRoadT = t;
     if (qv === 'classic') {
       const dial = el.querySelector('#qDial'); if (!dial) return;
       dial.setAttribute('transform', 'rotate(' + (-h).toFixed(2) + ' 160 160)');
+      dial.querySelectorAll('.ql').forEach((e) => e.setAttribute('transform', 'rotate(' + h.toFixed(2) + ' ' + e.dataset.x + ' ' + e.dataset.y + ')'));
       el.querySelector('#qKb').setAttribute('transform', 'translate(' + (160 + Math.sin(d * R) * 152).toFixed(1) + ' ' + (160 - Math.cos(d * R) * 152).toFixed(1) + ')');
       const pt = (a) => (160 + Math.sin(a) * 140).toFixed(1) + ' ' + (160 - Math.cos(a) * 140).toFixed(1);
       el.querySelector('#qArc').setAttribute('d', !has || L || ad < 0.8 ? '' : 'M' + pt(0) + ' A140 140 0 0 ' + (d > 0 ? 1 : 0) + ' ' + pt(d * R));
       const hn = ((Math.round(has ? h : Q) % 360) + 360) % 360;
       el.querySelector('#qHd').textContent = hn + '°'; el.querySelector('#qHdn').textContent = has ? ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'][Math.round(hn / 45) % 8] : 'КИБЛА';
-      if (L && !el.classList.contains('sweep')) { el.querySelectorAll('.tk').forEach((e) => { const x = Math.abs((((+e.dataset.d - Q) % 360) + 540) % 360 - 180); e.style.setProperty('--dl', Math.round(x / 180 * 700) + 'ms'); }); void el.offsetWidth; el.classList.add('sweep'); }
+      // золото по шкале — один раз на попадание: после перерисовки анимация продолжается с того же места, а не начинается заново
+      if (L && !el.classList.contains('sweep')) { el.style.setProperty('--age', Math.max(0, performance.now() - qLockT) + 'ms'); el.querySelectorAll('.tk').forEach((e) => { const x = Math.abs((((+e.dataset.d - Q) % 360) + 540) % 360 - 180); e.style.setProperty('--dl', Math.round(x / 180 * 700) + 'ms'); }); void el.offsetWidth; el.classList.add('sweep'); }
       if (!L) el.classList.remove('sweep');
     } else if (qv === 'find') {
       const arr = el.querySelector('#qArr'); if (!arr) return;
@@ -3372,9 +3385,9 @@
     } else {
       const cv = el.querySelector('#qCv'); if (!cv) return; const g = cv.getContext('2d');
       if (qv === 'ray') {
-        const W = 680, C = 340; g.clearRect(0, 0, W, W);
+        const W = 680, C = 340, sc0 = cv.width / W; g.setTransform(sc0, 0, 0, sc0, 0, 0); g.clearRect(0, 0, W, W);
         g.save(); g.beginPath(); g.arc(C, C, 330, 0, 7); g.clip();
-        qStars.forEach((s) => { g.fillStyle = 'rgba(255,255,255,' + (0.25 + (REDUCE ? 0.2 : 0.35 * Math.abs(Math.sin(t / 900 + s[0] * 9)))) + ')'; g.beginPath(); g.arc(s[0] * W, s[1] * W, s[2] * 1.6, 0, 7); g.fill(); });
+        qStars.forEach((s) => { g.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.3 * Math.abs(Math.sin(s[0] * 9))) + ')'; g.beginPath(); g.arc(s[0] * W, s[1] * W, s[2] * 1.6, 0, 7); g.fill(); });
         const a = (d - 90) * R, wd = (L ? 4 : 6 + Math.min(ad, 90) * 0.55) * R, br = L ? 1 : 0.35 + close * 0.55;
         const gr = g.createRadialGradient(C, C, 10, C, C, 330); gr.addColorStop(0, 'rgba(255,226,150,' + br + ')'); gr.addColorStop(0.6, 'rgba(246,196,83,' + br * 0.45 + ')'); gr.addColorStop(1, 'rgba(246,196,83,0)');
         g.fillStyle = gr; g.beginPath(); g.moveTo(C, C); g.arc(C, C, 330, a - wd, a + wd); g.closePath(); g.fill(); g.restore();
@@ -3387,21 +3400,22 @@
         const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
         if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+        if (!qFont) qFont = getComputedStyle(document.body).fontFamily;
         const cx = W / 2, cy = H * 0.56, RX = Math.min(150, W / 2 - 30), k = 0.36, P = (an, r) => { const z = Math.cos(an) * r; return [cx + Math.sin(an) * r, cy - z * k, 1 - z / RX * 0.35]; };
         for (let i = 1; i <= 4; i++) { g.strokeStyle = 'rgba(170,185,235,' + (0.05 + i * 0.03) + ')'; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, RX * i / 4, RX * k * i / 4, 0, 0, 7); g.stroke(); }
         for (let i = 0; i < 72; i++) { const an = (i * 5 - h) * R, p1 = P(an, RX), p2 = P(an, RX - (i % 18 === 0 ? 14 : 6)); g.strokeStyle = 'rgba(255,255,255,' + (i % 18 === 0 ? 0.5 : 0.18) + ')'; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); }
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        [['С', 0], ['В', 90], ['Ю', 180], ['З', 270]].forEach(([s, deg]) => { const p = P((deg - h) * R, RX + 16); g.fillStyle = s === 'С' ? '#F4EFE6' : '#A7AEC0'; g.font = '700 ' + Math.round(11 * p[2] + 1) + 'px ' + getComputedStyle(document.body).fontFamily; g.fillText(s, p[0], p[1]); });
+        [['С', 0], ['В', 90], ['Ю', 180], ['З', 270]].forEach(([s, deg]) => { const p = P((deg - h) * R, RX + 16); g.fillStyle = s === 'С' ? '#F4EFE6' : '#A7AEC0'; g.font = '700 ' + Math.round(11 * p[2] + 1) + 'px ' + qFont; g.fillText(s, p[0], p[1]); });
         const an = d * R;
-        for (let i = 0; i < 26; i++) { const f = ((i / 26) + (REDUCE ? 0 : t / 2600)) % 1, p = P(an, 12 + f * (RX - 26)), al = (L ? 0.95 : 0.45 + close * 0.4) * Math.sin(f * Math.PI); g.fillStyle = 'rgba(246,196,83,' + al.toFixed(2) + ')'; g.beginPath(); g.arc(p[0], p[1], 2.6 * p[2] + (L ? 1 : 0), 0, 7); g.fill(); }
+        for (let i = 0; i < 26; i++) { const f = ((i / 26) + (road ? t / 2600 : 0)) % 1, p = P(an, 12 + f * (RX - 26)), al = (L ? 0.95 : 0.45 + close * 0.4) * Math.sin(f * Math.PI); g.fillStyle = 'rgba(246,196,83,' + al.toFixed(2) + ')'; g.beginPath(); g.arc(p[0], p[1], 2.6 * p[2] + (L ? 1 : 0), 0, 7); g.fill(); }
         const e = P(an, RX - 8), lg = g.createLinearGradient(cx, cy, e[0], e[1]); lg.addColorStop(0, 'rgba(246,196,83,0)'); lg.addColorStop(1, 'rgba(246,196,83,' + (L ? 0.5 : 0.15 + close * 0.2) + ')');
         g.strokeStyle = lg; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(e[0], e[1]); g.stroke();
         g.fillStyle = '#F4EFE6'; g.beginPath(); g.ellipse(cx, cy, 8, 8 * k + 2, 0, 0, 7); g.fill();
-        g.fillStyle = 'rgba(244,239,230,.7)'; g.font = '700 11px ' + getComputedStyle(document.body).fontFamily; g.fillText('вы', cx, cy + 20);
+        g.fillStyle = 'rgba(244,239,230,.7)'; g.font = '700 11px ' + qFont; g.fillText('вы', cx, cy + 20);
         qKaaba(g, e[0], e[1] - 24 * e[2], 1.6 * e[2] + (L ? 0.3 : 0), L ? 1 : close * 0.5);
       }
     }
-    qRaf = requestAnimationFrame(qFrame);
+    if (road) qRaf = requestAnimationFrame(qFrame);
   }
 
   function vMore() {
@@ -3768,7 +3782,7 @@
   }
   /* v12: живое небо больше не стоит за всеми экранами — оно только в карточке текущего намаза (и в читалке, если выбран фон «Небо»).
      Остальные экраны — на спокойном фоне, и шапка Telegram окрашивается в тот же цвет. */
-  const APP_BG = { dark: '#0A0E1A', light: '#F3F0E9' };
+  const APP_BG = { dark: '#020313', light: '#F3F0E9' };
   function updateSkyBg() {
     const light = document.documentElement.classList.contains('light');
     const useSky = readingOn && rd().bg === 'sky', el = document.getElementById('sky');
@@ -4038,7 +4052,8 @@
       const heading = compassSmooth;
       S.heading = heading;
       const rot = ((qb - heading) % 360 + 360) % 360;
-      const aligned = rot < 4 || rot > 356;
+      const aligned = S.qiblaAligned ? rot < 7 || rot > 353 : rot < 3 || rot > 357;
+      if (aligned && !S.qiblaAligned) qLockT = performance.now();
       // v3.17: у направления на киблу компас «защёлкивается» — кибла ровно вверху, компас светится
       const qw = document.querySelector('.qibla'); if (qw) { if (aligned && !qw.classList.contains('lock')) { qw.classList.remove('lock'); void qw.offsetWidth; } qw.classList.toggle('lock', aligned); }
       const hint = document.getElementById('qiblaHint');
