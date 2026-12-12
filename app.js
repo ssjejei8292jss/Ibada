@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.19.0';
+  const APP_VERSION = '3.17.9';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1682,13 +1682,14 @@
       '<div id="duaList">' + duaListHtml() + '</div>';
   }
   function vZikr() {
-    const k = viewKey(), d = getDay(k), total = (d.z || []).reduce((a, b) => a + b, 0), v = S.zView;
+    const k = viewKey(), d = getDay(k), v = S.zView;
     if (v === 'tasbih') return vTasbih(d);
     if (v === 'zlist') return vZList(d);
     if (v === 'dua') return vDua();
     if (v === 'learn') return '<div class="z-head">' + zBack('hub', 'Зикр') + '</div>' + vLearn();
     if (S.azTab) return vAzList(S.azTab, d);
-    return '<div class="between" style="padding:0 4px;align-items:flex-end"><h1 class="h1" style="padding:0">Зикр</h1><span class="small sub num" style="font-weight:600;font-size:13px">' + (k === todayKey() ? '' : fmtDate(k) + ' · ') + '<span id="zTotal">' + total + '</span> <span id="zTotalW">' + plural(total, 'зикр', 'зикра', 'зикров') + '</span>' + (k === todayKey() ? ' сегодня' : '') + '</span></div>' + vZHub(d);
+    // без счётчика «N зикров сегодня»: число за день давит и превращает зикр в норму
+    return '<div class="between" style="padding:0 4px;align-items:flex-end"><h1 class="h1" style="padding:0">Зикр</h1>' + (k === todayKey() ? '' : '<span class="small sub" style="font-weight:600;font-size:13px">' + fmtDate(k) + '</span>') + '</div>' + vZHub(d);
   }
   /* ----- чтение по одному: один зикр на экране, считаем касанием по большой площадке, набор — сам переходит дальше ----- */
   let runLock = null;
@@ -4061,9 +4062,10 @@
   }
   function goBack() {
     if (S.run) { A.runClose(); return; }
-    if (S.tab === 'zikr' && S.zView === 'azkar' && S.azTab) { A.azOpen(''); return; }
-    if (S.tab === 'zikr' && S.zView === 'zlist') { A.zView('tasbih'); return; }
-    if (S.tab === 'zikr' && S.zView !== 'azkar') { A.azOpen(''); return; }
+    // «Назад» в разделе «Зикр»: сначала закрывается лист, потом подэкран, потом — на главный экран раздела
+    if (!S.sheet && S.tab === 'zikr' && S.zView === 'azkar' && S.azTab) { A.azOpen(''); return; }
+    if (!S.sheet && S.tab === 'zikr' && S.zView === 'zlist') { A.zView('tasbih'); return; }
+    if (!S.sheet && S.tab === 'zikr' && S.zView !== 'azkar') { A.azOpen(''); return; }
     if (S.sheet) { S.sheet = null; }
     else if (S.tab === 'quran' && S.quran.reader) { S.quran.reader = null; slReturn(); }
     else if (S.viewKey && S.viewKey !== todayKey()) { S.viewKey = null; }
@@ -4299,7 +4301,7 @@
     onbPick(v) { const p = S.onbPick = Object.assign({}, S.onbPick); p[v] = !p[v]; if (v === 'ratib' && p.ratib) p.fajrSunna = false; if (v === 'fajrSunna' && p.fajrSunna) p.ratib = false; haptic('select'); render(); },
     onbWho(v) { S.onbWho = S.onbWho === v ? '' : v; haptic('select'); render(); },
     onbStart() { if (S.onbWho === '1') S.set.fem = true; const items = onbItems(); S.set.level = items.length >= 8 ? 'ihsan' : items.length ? 'effort' : 'start'; S.set.plan = { h: [['20000101', packItems(items)]] }; S.set.v3intro = 1; saveSettings(); haptic('notify', 'success'); render(); $('#scroll').scrollTop = 0; },
-    tab(v) { const sub = v.split(':'); v = sub[0]; if (sub[1]) S.prog.period = sub[1]; if (S.tab === v && v === 'quran') S.quran.reader = null; S.tab = v; S.sheet = null; render(); $('#scroll').scrollTop = 0; },
+    tab(v) { const sub = v.split(':'); v = sub[0]; if (sub[1]) S.prog.period = sub[1]; if (S.tab === v && v === 'quran') S.quran.reader = null; if (S.tab === v && v === 'zikr') { S.zView = 'azkar'; S.azTab = null; } S.tab = v; S.sheet = null; render(); $('#scroll').scrollTop = 0; },
     zikr(v) { const p = String(v).split(':'); S.zView = p[0]; if (p[1]) S.azTab = p[1]; S.tab = 'zikr'; render(); $('#scroll').scrollTop = 0; },
     // хадис открывается поверх листа, из которого его позвали (план, намаз), и «Назад» возвращает туда же
     hdOpen(id) { S.hdPrev = S.sheet && S.sheet.type !== 'hadith' ? Object.assign({}, S.sheet, { intro: 0 }) : null; S.sheet = { type: 'hadith', id }; haptic('select'); render(); },
