@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.17.7';
+  const APP_VERSION = '3.17.8';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1066,14 +1066,14 @@
       const t = clamp((L - 0.1) * 1.25, 0, 0.66) + i * 0.04, avg = (c[0] + c[1] + c[2]) / 3, base = [9, 14, 30];
       return '#' + c.map((v, j) => clamp(Math.round((avg + (v - avg) * 1.2) * (1 - t) + base[j] * t), 0, 255).toString(16).padStart(2, '0')).join('');
     };
-    const ph6 = dark ? skyPhase6(skyOpts().fixed) : '';
+    // солнце идёт по своему пути в обеих темах: от восхода справа внизу, в полдень выше всего, к закату снова к горизонту
+    const fx = skyOpts().fixed, ph = skyPhase6(fx), ph6 = dark ? ph : '', sc = SUN6[ph];
+    let f = null; const sk6 = skyState();
+    if (fx) f = fx === 'day' ? 0.5 : null;
+    else if (sk6 && (ph === 'day' || ph === 'asr' || ph === 'maghrib')) f = ph === 'maghrib' ? 1 : clamp((sk6.now - sk6.T.sunrise) / (sk6.T.maghrib - sk6.T.sunrise), 0, 1);
+    const disc = f != null && sc ? '<span class="hs-disc' + (f > 0.9 || f < 0.1 ? ' low' : '') + '" style="left:' + (72 + 16 * f).toFixed(1) + '%;top:' + (42 - 28 * Math.sin(Math.PI * f)).toFixed(1) + '%;--sc:' + (f < 0.08 ? '#F2B37A' : sc) + '"></span>' : '';
     if (ph6) {
-      const c6 = SKY6[ph6], sc = SUN6[ph6];
-      // солнце идёт по своему пути: от восхода справа внизу, в полдень выше всего, к закату снова к горизонту
-      let f = null; const sk6 = skyState();
-      if (skyOpts().fixed) f = skyOpts().fixed === 'day' ? 0.5 : null;
-      else if (sk6 && (ph6 === 'day' || ph6 === 'asr' || ph6 === 'maghrib')) f = ph6 === 'maghrib' ? 1 : clamp((sk6.now - sk6.T.sunrise) / (sk6.T.maghrib - sk6.T.sunrise), 0, 1);
-      const disc = f != null && sc ? '<span class="hs-disc' + (f > 0.9 || f < 0.1 ? ' low' : '') + '" style="left:' + (72 + 16 * f).toFixed(1) + '%;top:' + (42 - 28 * Math.sin(Math.PI * f)).toFixed(1) + '%;--sc:' + (f < 0.08 ? '#F2B37A' : sc) + '"></span>' : '';
+      const c6 = SKY6[ph6];
       return '<span class="hs hs-six" aria-hidden="true" style="background:linear-gradient(180deg,' + c6[0] + ' 0%,' + c6[1] + ' ' + c6[3] + '%,' + c6[2] + ' 100%)">' +
         (st.starsSvg ? '<span class="hs-stars" style="opacity:' + st.stars + '">' + st.starsSvg + '</span>' : '') + disc +
         (st.moon ? '<span class="hs-moon">' + st.moon + '</span>' : '') + '<span class="hs-veil"></span><span class="hs-fade" style="--hz:' + c6[4] + '"></span></span>';
@@ -1084,7 +1084,7 @@
     if (dark && st.glow) st.glow.op = +(st.glow.op * 0.62).toFixed(2);
     return '<span class="hs' + (dark ? ' hs-deep' : '') + '" aria-hidden="true" style="background:linear-gradient(180deg,' + C[0] + ' 0%,' + C[1] + ' 58%,' + C[2] + ' 100%)">' +
       (st.starsSvg ? '<span class="hs-stars" style="opacity:' + st.stars + '">' + st.starsSvg + '</span>' : '') +
-      (st.glow ? '<span class="hs-sun' + (st.glow.low ? ' low' : '') + '" style="left:' + (st.glow.x * 100).toFixed(1) + '%;top:' + (st.glow.y * 100).toFixed(1) + '%;opacity:' + st.glow.op.toFixed(2) + '"></span>' : '') +
+      (ph ? disc : st.glow ? '<span class="hs-sun' + (st.glow.low ? ' low' : '') + '" style="left:' + (st.glow.x * 100).toFixed(1) + '%;top:' + (st.glow.y * 100).toFixed(1) + '%;opacity:' + st.glow.op.toFixed(2) + '"></span>' : '') +
       (st.moon ? '<span class="hs-moon">' + st.moon + '</span>' : '') + '<span class="hs-veil"></span>' + (dark ? '<span class="hs-fade" style="--hz:' + horizon(C[2]) + '"></span>' : '') + '</span>';
   }
   // Дуга дня: пять намазов на равных местах, точка — «сейчас» между ними
@@ -3295,13 +3295,15 @@
   // v3.17.5: кибла в четырёх видах. «Классика» — основная; «Поиск», «Луч» и «Дорога» выпадают изредка, по очереди, без повторов подряд
   const KAABA = [21.4225, 39.8262];
   function qiblaPick() {
-    const g = S.gam, st = g.qbl && typeof g.qbl === 'object' ? g.qbl : (g.qbl = { n: 3 + Math.floor(Math.random() * 3), bag: [] });
+    let st = null; try { st = JSON.parse(localStorage.getItem('ibada:qbl') || 'null'); } catch (e) {}
+    if (!st || typeof st !== 'object') st = { n: 3 + Math.floor(Math.random() * 3), bag: [] };
     st.n = (st.n || 0) - 1; let v = 'classic';
     if (st.n <= 0) {
       if (!Array.isArray(st.bag) || !st.bag.length) { st.bag = ['find', 'ray', 'road']; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [st.bag[i], st.bag[j]] = [st.bag[j], st.bag[i]]; } }
       v = st.bag.shift(); st.n = 3 + Math.floor(Math.random() * 3);
     }
-    saveGam(); return v;
+    try { localStorage.setItem('ibada:qbl', JSON.stringify(st)); } catch (e) {}
+    return v;
   }
   function qiblaKm() {
     const R = Math.PI / 180, a = [S.set.lat, S.set.lng], dl = (KAABA[0] - a[0]) * R, dg = (KAABA[1] - a[1]) * R;
@@ -3329,18 +3331,14 @@
         '<text class="q-hd" id="qHd" x="160" y="190" text-anchor="middle" font-size="46"></text><text id="qHdn" x="160" y="214" text-anchor="middle" font-size="13" font-weight="800" letter-spacing="1" fill="#A7AEC0"></text>' +
         '<g class="q-kb" id="qKb">' + Q_KAABA + '</g></svg>';
     } else if (qv === 'find') {
-      cap = 'Кибла';
       mid = '<div class="q-warm" id="qWarm"></div><div class="q-fill"></div><svg class="q-big" viewBox="0 0 170 170" aria-hidden="true"><g class="q-arrow"><g id="qArr"><circle cx="85" cy="85" r="78" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="1.5"/><path d="M85 22 L118 92 Q120 97 115 96 L91 90 Q85 89 79 90 L55 96 Q50 97 52 92 Z" fill="#F4EFE6"/><path d="M85 22 L85 89.4 Q82 89.6 79 90 L55 96 Q50 97 52 92 Z" fill="rgba(0,0,0,.12)"/></g></g>' +
-        '<g class="q-kaaba"><g transform="translate(85 88) scale(3.1)">' + Q_KAABA + '</g></g></svg><div class="q-num num" id="qNum"></div><div class="q-dir" id="qDir"></div>';
+        '<g class="q-kaaba"><g transform="translate(85 88) scale(3.1)">' + Q_KAABA + '</g></g></svg><div class="q-num num" id="qNum"></div>';
     } else if (qv === 'ray') {
-      cap = 'Кибла · свет к Каабе';
       const px = Math.round(320 * Math.min(3, window.devicePixelRatio || 1));
       mid = '<canvas class="q-rays" id="qCv" width="' + px + '" height="' + px + '" aria-hidden="true"></canvas><div class="q-col"></div>';
     } else {
-      cap = 'Дорога к Каабе';
       mid = '<div class="q-dist num">до Мекки ≈ ' + (Math.round(qiblaKm() / 10) * 10).toLocaleString('ru-RU') + ' км</div><div class="q-glow"></div><canvas class="q-road" id="qCv" aria-hidden="true"></canvas>';
     }
-    setTimeout(qLoop, 0);
     return '<div class="qibla q-' + qv + (S.qiblaAligned && S.compassOn ? ' lock' : '') + '" data-qv="' + qv + '"><div class="qibla-t">' + cap + '</div>' + mid +
         '<div class="q-foot"><span id="qiblaHint">' + (S.compassOn ? 'Поворачивайте телефон, держа его ровно' : 'Компас показывает направление от севера') + '</span>' + (S.compassOn ? '<span id="qiblaDeg" class="small num">Ждём данные компаса…</span>' : '<button class="btn gold sm" data-a="compass">Включить компас</button>') + '</div></div>';
   }
@@ -3381,7 +3379,6 @@
       arr.setAttribute('transform', 'rotate(' + d.toFixed(1) + ' 85 85)');
       el.querySelector('#qWarm').style.opacity = (close * 0.9).toFixed(2);
       el.querySelector('#qNum').textContent = L ? '' : (has ? Math.round(ad) : Math.round(Q)) + '°';
-      el.querySelector('#qDir').textContent = L ? 'Кибла перед вами' : !has ? 'от севера' : d > 0 ? 'поверните вправо' : 'поверните влево';
     } else {
       const cv = el.querySelector('#qCv'); if (!cv) return; const g = cv.getContext('2d');
       if (qv === 'ray') {
@@ -3397,7 +3394,7 @@
         qKaaba(g, C + Math.cos(a) * 280, C + Math.sin(a) * 280, 1.35, L ? 1 : close * 0.6);
         g.fillStyle = '#F4EFE6'; g.beginPath(); g.arc(C, C, 9, 0, 7); g.fill();
       } else {
-        const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+        const dpr = Math.min(3, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
         if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
         if (!qFont) qFont = getComputedStyle(document.body).fontFamily;
@@ -3799,11 +3796,7 @@
     }
   }
   const sleepScreen = () => S.tab === 'zikr' && S.zView === 'azkar' && !S.sheet && defaultAzTab() === 'sleep';
-  /* v3.17: графитовое стекло в тёмной теме — карточки, панель и фон нейтральные, синим остаётся только небо.
-     Откат к синему — поставить false (стили — в конце styles.css, блок «v3.17: графит»). */
-  const GRAPHITE = false;
   function applyTheme() {
-    document.documentElement.classList.toggle('graphite', GRAPHITE);
     let scheme = S.set.theme === 'auto' ? (tg && tg.colorScheme ? tg.colorScheme : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')) : S.set.theme;
     if (sleepScreen()) scheme = 'dark'; // перед сном — всегда тёмный экран, чтобы не слепить в темноте
     S.nightOn = sleepScreen();
@@ -3866,6 +3859,7 @@
     if (keepTop) { const ns = document.querySelector('#overlay .sheet'); if (ns) ns.scrollTop = keepTop; }
     syncBackButton();
     tiltSync();
+    if (document.querySelector('.qibla[data-qv]')) qLoop();
   }
   /* ===== v3.17: анимации интерфейса ===== */
   let lastTabIdx = null, tapFrom = null, sheetFrom = null, stFlip = null;
