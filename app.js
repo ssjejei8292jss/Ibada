@@ -1601,45 +1601,60 @@
   }
   const AZ_WHEN = { after: (d) => { const p = azAfterFor(); return 'Сейчас — после ' + NM_GEN(p) + ' · 2–3 минуты'; }, morning: () => 'После Фаджра и до полудня', evening: () => 'После Асра и до Магриба', sleep: () => 'После Иши, перед сном' };
   function NM_GEN(p) { return { fajr: 'Фаджра', dhuhr: isFriday(viewKey()) ? 'Джумы' : 'Зухра', asr: 'Асра', maghrib: 'Магриба', isha: 'Иши' }[p]; }
-  function vAzOverview(d) {
-    const now = azNow(d), out = [];
-    AZ_SETS.forEach(([id, name]) => {
-      const st = azStatus(id, d), on = id === now;
-      const ring = ringSvg(on ? 52 : 40, st.total ? st.done / st.total : 0, st.all, st.all ? I.check : '<b class="num">' + st.done + '</b>');
-      if (!on) { out.push('<button class="card list-row az-row' + (st.all ? ' done' : '') + '" data-a="azOpen" data-v="' + id + '">' + ring + '<span class="col grow" style="gap:2px"><span class="az-t">' + name + '</span><span class="small sub">' + st.line + '</span></span>' + I.chev + '</button>'); return; }
-      const cnt = id === 'sleep' ? '' : azItems(id).length + ' ' + plural(azItems(id).length, 'зикр', 'зикра', 'зикров') + ' · ';
-      out.push('<div class="card az-now"><div class="az-now-h">' + ring + '<span class="col grow" style="gap:2px"><span class="az-eb">Сейчас</span><span class="az-t big">' + (id === 'after' ? 'После ' + NM_GEN(azAfterFor()) : name) + '</span><span class="small sub">' + cnt + (id === 'after' ? st.line : AZ_WHEN[id](d)) + '</span></span></div>' +
-        '<div class="row az-now-b">' + (id === 'sleep' ? '<button class="btn gold block grow" data-a="azOpen" data-v="sleep">Открыть порядок</button>' : '<button class="btn gold grow" data-a="runStart" data-v="' + id + '">Читать по одному</button><button class="btn ghost" data-a="azOpen" data-v="' + id + '">Списком</button>') + '</div></div>');
-    });
-    out.push('<button class="card list-row az-row az-learn" data-a="zView" data-v="learn"><span class="az-ico">' + I.book + '</span><span class="col grow" style="gap:2px"><span class="az-t">Урок наизусть</span><span class="small sub">Две фразы за раз — Фатиха, ташаххуд, салават</span></span>' + I.chev + '</button>');
+  // v3.19 · v2: раздел — один экран из плиток, без прокрутки. Внутри набора — короткий список, весь текст и счёт — в чтении по одному
+  const ZIC = {
+    tasbih: '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="16" cy="4.5" r="2.4"/><circle cx="23.5" cy="7.5" r="2.4"/><circle cx="27" cy="14.5" r="2.4"/><circle cx="25" cy="22" r="2.4"/><circle cx="18.5" cy="27" r="2.4"/><circle cx="11" cy="26" r="2.4"/><circle cx="5.6" cy="20.5" r="2.4"/><circle cx="4.8" cy="12.8" r="2.4"/><circle cx="9" cy="6.6" r="2.4"/><path d="M16 9v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    after: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 27V12l9-7 9 7v15z"/><path d="M12 27v-7a4 4 0 0 1 8 0v7"/><path d="M4 27h24"/></svg>',
+    morning: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 22a8 8 0 0 1 16 0"/><path d="M16 6v4M5.5 11.5l2.8 2.8M26.5 11.5l-2.8 2.8M3 22h4M25 22h4M6 26h20"/></svg>',
+    evening: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 20a8 8 0 0 1 16 0"/><path d="M3 20h26M7 24h18M11 28h10"/><path d="M16 4v6M13 7l3 3 3-3"/></svg>',
+    sleep: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M25 19.5A10 10 0 1 1 13 6a8 8 0 0 0 12 13.5z"/><path d="M22 5v4M20 7h4"/></svg>',
+    dua: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 27c-3-2-5-6-5-10V9a2 2 0 0 1 4 0v6"/><path d="M21 27c3-2 5-6 5-10V9a2 2 0 0 0-4 0v6"/><path d="M10 15l3 4M22 15l-3 4"/></svg>',
+    learn: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8c4-2 8-2 12 1 4-3 8-3 12-1v17c-4-2-8-2-12 1-4-3-8-3-12-1z"/><path d="M16 9v17"/></svg>'
+  };
+  const zTile = (id, name, sub, frac, now, extra) => '<button class="zt zt-' + id + (frac >= 1 ? ' done' : '') + '" data-a="azOpen" data-v="' + id + '">' + (now ? '<span class="zt-now">Сейчас</span>' : '') +
+    '<span class="zt-i">' + (frac >= 1 ? I.check : ZIC[id]) + '</span><span class="zt-n">' + name + '</span><span class="zt-s">' + sub + '</span>' + (extra || '') + '<span class="zt-bar"><i style="width:' + Math.round(Math.min(1, frac) * 100) + '%"></i></span></button>';
+  function vZHub(d) {
+    const now = azNow(d), z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0, t = zT(S.zSel), out = [];
+    out.push('<div class="zt-wide"><button class="zt-main" data-a="zView" data-v="tasbih"><span class="zt-i">' + ZIC.tasbih + '</span><span class="col grow" style="gap:2px;min-width:0"><span class="zt-n">Тасбих</span><span class="zt-s">' + z.short + '</span><span class="zt-s num"><b>' + c + '</b> из ' + t + (c && c < t ? ' · продолжить' : '') + '</span></span>' + ringSvg(44, c / t, c >= t, '') + '</button><button class="zt-all" data-a="zView" data-v="zlist">Все зикры ' + I.chev + '</button></div>');
+    const st = (id) => azStatus(id, d), nm = { after: 'После намаза', morning: 'Утренние', evening: 'Вечерние', sleep: 'Перед сном' };
+    const a = st('after'), m = st('morning'), e = st('evening'), s = st('sleep');
+    out.push('<div class="zt-grid">' +
+      zTile('after', nm.after, now === 'after' ? 'После ' + NM_GEN(azAfterFor()) + ' · ' + a.done + ' из 5' : a.done + ' из 5 сегодня', a.done / 5, now === 'after') +
+      zTile('morning', nm.morning, m.all ? 'Прочитаны' : m.done + ' из ' + m.total, m.done / m.total, now === 'morning') +
+      zTile('evening', nm.evening, e.all ? 'Прочитаны' : e.done + ' из ' + e.total, e.done / e.total, now === 'evening') +
+      zTile('sleep', nm.sleep, s.all ? 'Прочитаны' : s.done + ' из ' + s.total, s.total ? s.done / s.total : 0, now === 'sleep') + '</div>');
+    out.push('<div class="zt-row"><button class="zt zt-sm" data-a="zView" data-v="dua"><span class="zt-i">' + ZIC.dua + '</span><span class="col" style="gap:1px"><span class="zt-n">Дуа</span><span class="zt-s">' + D.DUAS.reduce((x, g) => x + g.items.length, 0) + ' на случаи</span></span></button>' +
+      '<button class="zt zt-sm" data-a="zView" data-v="learn"><span class="zt-i">' + ZIC.learn + '</span><span class="col" style="gap:1px"><span class="zt-n">Учить</span><span class="zt-s">наизусть</span></span></button></div>');
     return out.join('');
   }
+  const zBack = (to, label) => '<button class="z-back" data-a="' + (to === 'hub' ? 'azOpen' : 'zView') + '" data-v="' + (to === 'hub' ? '' : to) + '">' + I.chevL + label + '</button>';
   function vAzList(set, d) {
-    const name = (AZ_SETS.find((x) => x[0] === set) || [])[1], out = ['<div class="between az-back"><button class="btn ghost sm" data-a="azOpen" data-v="">' + I.chevL + 'Азкары</button><span class="small sub num">' + azStatus(set, d).line + '</span></div>'];
+    const name = { after: 'После намаза', morning: 'Утренние азкары', evening: 'Вечерние азкары', sleep: 'Перед сном' }[set], st = azStatus(set, d), out = [];
+    out.push('<div class="z-head">' + zBack('hub', 'Зикр') + '<span class="small sub num">' + st.line + '</span></div>');
     if (set === 'sleep') return out.join('') + vSleep();
-    out.push('<div class="az-list-h"><span class="az-t big">' + (set === 'after' ? 'После намаза' : name + ' азкары') + '</span><span class="small sub">' + AZ_WHEN[set](d) + '</span></div>');
-    out.push('<div class="row" style="gap:8px"><button class="btn gold grow" data-a="runStart" data-v="' + set + '">Читать по одному</button><button class="btn ghost" data-a="' + (set === 'after' ? 'azAfterDone' : 'azAll') + '">Отметить все</button></div>');
-    if (set === 'after') out.push('<p class="small sub az-note">Предварительный набор: тексты ждут проверки знающим человеком.</p>');
+    out.push('<div class="z-title"><span class="z-h1">' + (set === 'after' ? 'После ' + NM_GEN(azAfterFor()) : name) + '</span><span class="small sub">' + AZ_WHEN[set](d) + '</span></div>');
+    out.push('<div class="row" style="gap:8px"><button class="btn gold grow" data-a="runStart" data-v="' + set + '">' + (st.done && !st.all ? 'Продолжить' : 'Начать') + '</button><button class="btn ghost" data-a="' + (set === 'after' ? 'azAfterDone' : 'azAll') + '">Отметить все</button></div>');
     const c = set === 'morning' ? d.am : set === 'evening' ? d.ae : null;
-    azItems(set).forEach((a, i) => {
-      const n = c ? c[i] || 0 : 0, done = c ? n >= a.n : false;
-      out.push('<div class="card zk' + (done ? ' done' : '') + '"><div class="between" style="align-items:flex-start"><span class="col"><span style="font-size:15px;font-weight:800">' + a.title + '</span><span class="small sub">' + (a.source || a.src || '') + '</span></span><span class="times">' + times(a.n) + '</span></div><p class="zk-ar" lang="ar">' + a.ar + '</p>' + (a.tr ? '<p class="sl-tr">' + brText(a.tr) + '</p>' : '') + '<p class="zk-ru">' + a.ru + '</p>' +
-        (a.hd ? (S.azHd === set + i ? '<div class="dua-hd"><span class="dua-hd-h">' + (/^Коран/.test(a.hsrc) && !/Дауд|Муслим|Бухари/.test(a.hsrc) ? 'Из Корана' : 'Хадис') + '</span><p>' + brText(a.hd) + '</p><p class="dua-src">' + sawH(a.hsrc) + '</p></div>' : '') + '<button class="z-hd az-hd" data-a="azHd" data-v="' + set + i + '" aria-expanded="' + (S.azHd === set + i) + '">' + I.book + (S.azHd === set + i ? 'Свернуть хадис' : 'Хадис о награде') + '</button>' : '') +
-        (c ? '<button class="btn block ' + (done ? '' : 'gold') + '" data-a="az" data-v="' + i + '" style="' + (done ? 'background:var(--emerald-soft);color:var(--emerald-text)' : '') + '">' + (done ? I.check + 'Прочитано' : (a.n === 1 ? 'Прочитал' : 'Прочитал · <span class="num">' + n + ' из ' + a.n + '</span>')) + '</button>' : '') + '</div>');
-    });
+    out.push('<div class="card zl">' + azItems(set).map((a, i) => { const n = c ? Math.min(a.n, c[i] || 0) : 0, done = c ? n >= a.n : false;
+      return '<button class="zl-row' + (done ? ' done' : '') + '" data-a="runStart" data-v="' + set + ':' + i + '"><span class="zl-ck">' + (done ? I.check : '<b class="num">' + (i + 1) + '</b>') + '</span><span class="col grow" style="gap:1px;min-width:0"><span class="zl-t">' + a.title + '</span><span class="zl-s">' + esc((a.tr || a.ru || '').replace(/<[^>]+>/g, '')) + '</span></span><span class="zl-n num">' + (c ? n + '/' : '×') + a.n + '</span></button>'; }).join('') + '</div>');
+    if (set === 'after') out.push('<p class="small sub az-note">Предварительный набор: тексты ждут проверки знающим человеком.</p>');
     return out.join('');
   }
   function vTasbih(d) {
-    const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0, zg = zgOf(), L = zikrList(), got = L.filter((x) => ((d.z || [])[x.i] || 0) >= x.n).length;
+    const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0;
+    return '<div class="z-head">' + zBack('hub', 'Зикр') + '<button class="z-swap" data-a="zView" data-v="zlist">Сменить зикр ' + I.chev + '</button></div>' +
+      '<div class="z-txt"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div>' + (z.hd && HD[z.hd] ? '<button class="z-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'Хадис о награде</button>' : '') + '</div>' +
+      vZImg(z, c) +
+      '<div class="tasbih" id="tasbih">' + beadsHtml(c) + '<button class="tap" data-a="tap" aria-label="Добавить один зикр"><span class="tap-count num" id="tapCount">' + c + '</span><span class="small" id="tapGoal" style="font-weight:700;color:' + (c >= zT(S.zSel) ? 'var(--gold)' : 'var(--sub)') + '">' + (c >= zT(S.zSel) ? 'цель выполнена' : 'из ' + zT(S.zSel)) + '</span></button></div>' +
+      '<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="tapUndo">Отменить</button><button class="btn ghost sm" data-a="tapReset">Сбросить</button></div>';
+  }
+  function vZList(d) {
+    const zg = zgOf(), L = zikrList(), got = L.filter((x) => ((d.z || [])[x.i] || 0) >= x.n).length;
     const order = D.ZIKRS.map((x, i) => i).sort((a, b) => ((zg[D.ZIKRS[b].id] ? 1 : 0) - (zg[D.ZIKRS[a].id] ? 1 : 0)) || a - b);
-    const out = ['<div class="between zc-h"><span class="eyebrow" style="padding:0">' + (L.length ? 'План · ' + got + ' из ' + L.length : 'Зикры') + '</span><button class="zc-plan" data-a="sheet" data-v="zplan">' + (L.length ? 'Изменить план' : 'Составить план') + '</button></div>'];
-    out.push('<div class="zc-row" role="group" aria-label="Выбор зикра">' + order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i), ok = n >= t;
-      return '<button class="zc' + (i === S.zSel ? ' on' : '') + (ok ? ' ok' : '') + '" data-a="zSel" data-v="' + i + '" aria-pressed="' + (i === S.zSel) + '"><i class="zc-ring" id="zr' + i + '" style="--p:' + Math.min(100, Math.round(n / t * 100)) + '"></i><span>' + x.short + '</span>' + (zg[x.id] ? '<b class="zc-dot" title="В плане"></b>' : '') + '</button>'; }).join('') + '</div>');
-    out.push('<div class="z-txt"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div>' + (z.hd && HD[z.hd] ? '<button class="z-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'Хадис о награде</button>' : '') + '</div>');
-    out.push(vZImg(z, c));
-    out.push('<div class="tasbih" id="tasbih">' + beadsHtml(c) + '<button class="tap" data-a="tap" aria-label="Добавить один зикр"><span class="tap-count num" id="tapCount">' + c + '</span><span class="small" id="tapGoal" style="font-weight:700;color:' + (c >= zT(S.zSel) ? 'var(--gold)' : 'var(--sub)') + '">' + (c >= zT(S.zSel) ? 'цель выполнена' : 'из ' + zT(S.zSel)) + '</span></button></div>');
-    out.push('<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="tapUndo">Отменить</button><button class="btn ghost sm" data-a="tapReset">Сбросить</button><button class="btn ghost sm" data-a="runStart" data-v="tasbih">' + I.expand + 'На весь экран</button></div>');
-    return out.join('');
+    return '<div class="z-head">' + zBack('tasbih', 'Тасбих') + '<button class="z-swap" data-a="sheet" data-v="zplan">' + (L.length ? 'План · ' + got + ' из ' + L.length : 'Составить план') + '</button></div>' +
+      '<div class="z-title"><span class="z-h1">Все зикры</span><span class="small sub">Из плана — первыми</span></div>' +
+      '<div class="card zl">' + order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i);
+        return '<button class="zl-row' + (n >= t ? ' done' : '') + (i === S.zSel ? ' on' : '') + '" data-a="zPick" data-v="' + i + '">' + ringSvg(34, n / t, n >= t, n >= t ? I.check : '') + '<span class="col grow" style="gap:1px;min-width:0"><span class="zl-t">' + x.short + (zg[x.id] ? ' <span class="zp-tag">план</span>' : '') + (ZI[x.id] ? ' <span class="z-im" title="Есть образ награды">' + ZI_GLYPH[ZI[x.id]] + '</span>' : '') + '</span><span class="zl-s">' + esc(x.tr) + '</span></span><span class="zl-n num">' + n + '/' + t + '</span></button>'; }).join('') + '</div>';
   }
   // поиск понимает простые слова, которых нет в названиях: «дорога», «болезнь», «спать», «еда»…
   const DUA_KW = { 'Сон и пробуждение': 'сон спать заснуть проснуться пробуждение кошмар ночь', 'Омовение, мечеть и азан': 'омовение вуду мечеть азан призыв намаз',
@@ -1662,20 +1677,18 @@
     return out.join('');
   }
   function vDua() {
-    return '<label class="dua-q">' + I.search + '<input type="search" data-in="duaQ" placeholder="Найти дуа: сон, дорога, болезнь…" value="' + esc(S.duaQ || '') + '" aria-label="Поиск дуа"></label>' +
-      '<button class="card list-row az-row az-learn" data-a="zView" data-v="learn"><span class="az-ico">' + I.book + '</span><span class="col grow" style="gap:2px"><span class="az-t">Учить наизусть</span><span class="small sub">Фатиха, ташаххуд, салават — по две фразы</span></span>' + I.chev + '</button>' +
+    return '<div class="z-head">' + zBack('hub', 'Зикр') + '</div><div class="z-title"><span class="z-h1">Дуа</span></div>' +
+      '<label class="dua-q">' + I.search + '<input type="search" data-in="duaQ" placeholder="Найти: сон, дорога, болезнь…" value="' + esc(S.duaQ || '') + '" aria-label="Поиск дуа"></label>' +
       '<div id="duaList">' + duaListHtml() + '</div>';
   }
   function vZikr() {
-    const k = viewKey(), d = getDay(k), total = (d.z || []).reduce((a, b) => a + b, 0);
-    const seg = S.zView === 'learn' ? 'dua' : S.zView;
-    const out = ['<div class="between" style="padding:0 4px;align-items:flex-end"><h1 class="h1" style="padding:0">Зикр</h1><span class="small sub num" style="font-weight:600;font-size:13px">' + (k === todayKey() ? '' : fmtDate(k) + ' · ') + '<span id="zTotal">' + total + '</span> <span id="zTotalW">' + plural(total, 'зикр', 'зикра', 'зикров') + '</span>' + (k === todayKey() ? ' сегодня' : '') + '</span></div>',
-      '<div class="seg" role="group" aria-label="Раздел">' + [['azkar', 'Азкары'], ['tasbih', 'Тасбих'], ['dua', 'Дуа']].map((v) => '<button class="' + (seg === v[0] ? 'on' : '') + '" data-a="zView" data-v="' + v[0] + '" aria-pressed="' + (seg === v[0]) + '">' + v[1] + '</button>').join('') + '</div>'];
-    if (S.zView === 'tasbih') out.push(vTasbih(d));
-    else if (S.zView === 'learn') out.push('<div class="az-back"><button class="btn ghost sm" data-a="zView" data-v="dua">' + I.chevL + 'Дуа</button></div>' + vLearn());
-    else if (S.zView === 'azkar') out.push(S.azTab ? vAzList(S.azTab, d) : vAzOverview(d));
-    else out.push(vDua());
-    return out.join('');
+    const k = viewKey(), d = getDay(k), total = (d.z || []).reduce((a, b) => a + b, 0), v = S.zView;
+    if (v === 'tasbih') return vTasbih(d);
+    if (v === 'zlist') return vZList(d);
+    if (v === 'dua') return vDua();
+    if (v === 'learn') return '<div class="z-head">' + zBack('hub', 'Зикр') + '</div>' + vLearn();
+    if (S.azTab) return vAzList(S.azTab, d);
+    return '<div class="between" style="padding:0 4px;align-items:flex-end"><h1 class="h1" style="padding:0">Зикр</h1><span class="small sub num" style="font-weight:600;font-size:13px">' + (k === todayKey() ? '' : fmtDate(k) + ' · ') + '<span id="zTotal">' + total + '</span> <span id="zTotalW">' + plural(total, 'зикр', 'зикра', 'зикров') + '</span>' + (k === todayKey() ? ' сегодня' : '') + '</span></div>' + vZHub(d);
   }
   /* ----- чтение по одному: один зикр на экране, считаем касанием по большой площадке, набор — сам переходит дальше ----- */
   let runLock = null;
@@ -1687,7 +1700,13 @@
     const a = L[r.i], n = r.c, t = a.n, p = Math.min(1, n / t), R = 64, C = 2 * Math.PI * R;
     return '<div class="run" role="dialog" aria-label="' + name + '"><div class="run-top"><button class="icon-btn" data-a="runClose" aria-label="Закрыть">' + I.close + '</button><span class="run-name">' + name + '</span><span class="run-of num">' + (L.length > 1 ? (r.i + 1) + ' из ' + L.length : '') + '</span></div>' +
       (L.length > 1 ? '<div class="run-dots">' + L.map((x, i) => '<i class="' + (i < r.i ? 'ok' : i === r.i ? 'on' : '') + '"></i>').join('') + '</div>' : '') +
-      '<div class="run-txt"><span class="run-t">' + a.title + '</span><p class="run-ar" lang="ar">' + a.ar + '</p>' + (a.tr ? '<p class="run-tr">' + brText(a.tr) + '</p>' : '') + '<p class="run-ru">' + a.ru + '</p>' + (a.src || a.source ? '<span class="small sub">' + (a.src || a.source) + '</span>' : '') + '</div>' +
+      // карточка текста: касание переключает арабский ↔ транскрипцию с переводом, «i» — хадис; свайп — соседний зикр
+      '<div class="run-card" id="runCard"><div class="run-ch"><span class="run-t">' + a.title + '</span>' + (a.hd || a.src || a.source ? '<button class="run-i' + (r.m === 'hd' ? ' on' : '') + '" data-a="runMode" data-v="hd" aria-label="Источник и хадис">i</button>' : '') + '</div>' +
+      '<button class="run-txt" data-a="runMode" data-v="tr" aria-label="Показать ' + (r.m === 'tr' ? 'арабский текст' : 'транскрипцию и перевод') + '">' +
+        (r.m === 'hd' ? '<span class="run-hd">' + (a.hd ? brText(a.hd) : 'Источник: ' + (a.src || a.source)) + '</span>' + (a.hsrc ? '<span class="small sub">' + sawH(a.hsrc) + '</span>' : a.hd ? '' : '') :
+          r.m === 'tr' ? (a.tr ? '<span class="run-tr">' + brText(a.tr) + '</span>' : '') + '<span class="run-ru">' + a.ru + '</span>' :
+          '<span class="run-ar" lang="ar">' + a.ar + '</span>') + '</button>' +
+      '<span class="run-sw">' + (r.m === 'ar' ? 'Коснитесь — транскрипция и перевод' : 'Коснитесь — арабский текст') + (a.src || a.source ? ' · ' + (a.src || a.source) : '') + '</span></div>' +
       '<button class="run-pad' + (n >= t ? ' full' : '') + '" data-a="runTap" aria-label="Засчитать"><svg class="run-ring" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="' + R + '" class="rr-t"/><circle id="runArc" cx="75" cy="75" r="' + R + '" class="rr-a" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - p)).toFixed(1) + '" transform="rotate(-90 75 75)"/></svg><span class="run-n"><b class="num" id="runN">' + n + '</b><small class="num">' + (t > 1 ? 'из ' + t : 'раз') + '</small></span><span class="run-hint">' + (t === 1 ? 'Прочитали — коснитесь' : 'Каждое касание — один раз') + '</span></button>' +
       '<div class="run-ctl"><button class="btn ghost sm" data-a="runUndo">Отменить</button><button class="btn ghost sm" data-a="runNext">' + (r.i + 1 < L.length ? 'Дальше' : 'Завершить') + '</button></div></div>';
   }
@@ -4043,7 +4062,8 @@
   function goBack() {
     if (S.run) { A.runClose(); return; }
     if (S.tab === 'zikr' && S.zView === 'azkar' && S.azTab) { A.azOpen(''); return; }
-    if (S.tab === 'zikr' && S.zView === 'learn') { A.zView('dua'); return; }
+    if (S.tab === 'zikr' && S.zView === 'zlist') { A.zView('tasbih'); return; }
+    if (S.tab === 'zikr' && S.zView !== 'azkar') { A.azOpen(''); return; }
     if (S.sheet) { S.sheet = null; }
     else if (S.tab === 'quran' && S.quran.reader) { S.quran.reader = null; slReturn(); }
     else if (S.viewKey && S.viewKey !== todayKey()) { S.viewKey = null; }
@@ -4519,14 +4539,16 @@
     setHijri(v) { S.set.hijriAdj = +v; saveSettings(); S.sheet = null; render(); },
     setTheme(v) { S.set.theme = v; saveSettings(); S.sheet = null; render(); },
     backToday() { S.viewKey = null; render(); $('#scroll').scrollTop = 0; },
-    zView(v) { S.zView = v; if (v !== 'azkar') S.azTab = null; render(); $('#scroll').scrollTop = 0; },
-    azOpen(v) { S.azTab = v || null; S.slOpen = null; render(); $('#scroll').scrollTop = 0; },
+    zView(v) { S.zView = v; S.azTab = null; render(); $('#scroll').scrollTop = 0; },
+    zPick(v) { S.zSel = +v; S.zView = 'tasbih'; haptic('select'); render(); $('#scroll').scrollTop = 0; },
+    azOpen(v) { S.zView = 'azkar'; S.azTab = v || null; S.slOpen = null; render(); $('#scroll').scrollTop = 0; },
     azAfterDone() { const k = viewKey(), d = ensureDay(k), p = azAfterFor(); d.s[p + 'Azkar'] = 1; saveDay(k); haptic('notify', 'success'); toast('Азкары после ' + NM_GEN(p) + ' отмечены'); },
-    runStart(v) {
-      const k = viewKey(), d = ensureDay(k);
-      const r = { set: v, i: 0, c: 0, p: azAfterFor() };
+    runStart(v0) {
+      const k = viewKey(), d = ensureDay(k), [v, at] = String(v0).split(':');
+      const r = { set: v, i: 0, c: 0, p: azAfterFor(), m: 'ar' };
       if (v === 'tasbih') { r.zi = S.zSel; r.c = d.z[S.zSel] || 0; }
-      if (v === 'morning' || v === 'evening') { const c = v === 'morning' ? d.am : d.ae, L = D.AZKAR[v]; const j = L.findIndex((a, i) => (c[i] || 0) < a.n); r.i = j < 0 ? 0 : j; r.c = j < 0 ? 0 : c[j] || 0; }
+      if (v === 'morning' || v === 'evening') { const c = v === 'morning' ? d.am : d.ae, L = D.AZKAR[v]; const j = at != null ? +at : L.findIndex((a, i) => (c[i] || 0) < a.n); r.i = j < 0 ? 0 : j; r.c = j < 0 ? 0 : Math.min(L[r.i].n, c[r.i] || 0); }
+      if (v === 'after' && at != null) r.i = +at;
       S.run = r; haptic('select'); render();
       try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((l) => { runLock = l; }).catch(() => {}); } catch (e) {}
     },
@@ -4554,6 +4576,8 @@
       if (r.set === 'morning' || r.set === 'evening') { const arr = r.set === 'morning' ? d.am : d.ae; arr[r.i] = r.c; }
       saveDay(k); render(); },
     runNext() { const r = S.run; if (!r) return; const L = runItems(r); if (r.i + 1 < L.length) { r.i++; r.c = 0; if (r.set === 'morning' || r.set === 'evening') { const d = ensureDay(viewKey()), arr = r.set === 'morning' ? d.am : d.ae; r.c = arr[r.i] || 0; } render(); } else if (r.set === 'tasbih') A.runClose(); else runFinish(); },
+    runPrev() { const r = S.run; if (!r || r.i === 0) return; r.i--; r.c = 0; if (r.set === 'morning' || r.set === 'evening') { const d = ensureDay(viewKey()), arr = r.set === 'morning' ? d.am : d.ae; r.c = Math.min(runItems(r)[r.i].n, arr[r.i] || 0); } render(); },
+    runMode(v) { if (!S.run) return; S.run.m = S.run.m === v ? 'ar' : v; render(); },
     runClose() { S.run = null; try { if (runLock) runLock.release(); } catch (e) {} runLock = null; render(); },
     ziInfo() { S.ziInfo = !S.ziInfo; render(); },
     zgOpen(v) { S.zgOpen = S.zgOpen === v ? '' : v; haptic('select'); render(); },
@@ -4753,12 +4777,17 @@
     el.classList.add('pressed'); setTimeout(() => el.classList.remove('pressed'), 110);
     A[el.dataset.a]();
   });
+  let runSw = null;
+  document.addEventListener('pointerdown', (e) => { runSw = e.target.closest('#runCard') ? { x: e.clientX, y: e.clientY } : null; });
+  document.addEventListener('pointerup', (e) => { if (!runSw || !S.run) return; const dx = e.clientX - runSw.x, dy = e.clientY - runSw.y; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { runSwiped = Date.now(); if (dx < 0) A.runNext(); else A.runPrev(); } runSw = null; });
+  let runSwiped = 0;
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-a]');
     if (!el) return;
     const fn = A[el.dataset.a];
     if (!fn) return;
     e.preventDefault();
+    if (el.dataset.a === 'runMode' && Date.now() - runSwiped < 400) return;
     if ((el.dataset.a === 'tap' || el.dataset.a === 'slTap' || el.dataset.a === 'runTap') && Date.now() - lastPointerTap < 1000) return;
     hapticFired = false;
     tapFrom = el.closest('#screen') ? { r: el.getBoundingClientRect(), t: Date.now(), el, key: el.dataset.a + '|' + (el.dataset.v || '') } : null;
