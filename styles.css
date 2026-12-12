@@ -1607,8 +1607,8 @@ b, strong { font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .sun-rise, .sun-rise .li, .sun-rise .st-done-btn { animation: none; } }
 
 /* ===== v3.17.3: ночная тема «Е» — почти чёрный с лёгкой синевой, прозрачное стекло iOS 27; кибла и читалка Корана в том же цвете ===== */
-:root:not(.light) { --bg: #010209; --surface: rgba(10,13,28,0.26); --tab-bg: rgba(10,13,28,0.30); --sheet: rgba(9,11,24,0.80); --line: rgba(170,185,235,0.11); --sub: #A4AABD; }
-:root:not(.light) body::before { background: radial-gradient(55% 34% at 12% 4%, rgba(84,86,220,.34), transparent 70%), radial-gradient(45% 32% at 96% 26%, rgba(48,160,200,.20), transparent 70%), radial-gradient(55% 36% at 85% 82%, rgba(170,90,230,.14), transparent 70%), radial-gradient(55% 38% at 10% 92%, rgba(255,190,80,.20), transparent 70%), #010209; }
+:root:not(.light) { --bg: #020313; --surface: rgba(10,13,28,0.26); --tab-bg: rgba(10,13,28,0.30); --sheet: rgba(9,11,24,0.80); --line: rgba(170,185,235,0.11); --sub: #A4AABD; }
+:root:not(.light) body::before { background: radial-gradient(65% 40% at 12% 4%, rgba(90,92,235,.52), transparent 70%), radial-gradient(55% 38% at 96% 28%, rgba(48,170,215,.32), transparent 70%), radial-gradient(60% 40% at 85% 80%, rgba(175,90,240,.26), transparent 70%), radial-gradient(60% 42% at 10% 94%, rgba(255,185,75,.30), transparent 70%), #020313; }
 :root:not(.light) .card, :root:not(.light) .seg:not(.mini), :root:not(.light) .z-cell, :root:not(.light) .tabbar nav, :root:not(.light) .sheet, :root:not(.light) .td-qibla, :root:not(.light) .chip, :root:not(.light) .btn.ghost {
   -webkit-backdrop-filter: blur(14px) saturate(210%) brightness(1.08); backdrop-filter: blur(14px) saturate(210%) brightness(1.08);
   box-shadow: 0 0 0 0.5px rgba(0,0,0,0.5), inset 0 1px 0 rgba(225,232,255,0.34), inset 0 0 0 1px rgba(255,255,255,0.05), 0 12px 32px rgba(0,0,0,0.3); }
