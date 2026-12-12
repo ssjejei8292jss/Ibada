@@ -1605,3 +1605,17 @@ b, strong { font-weight: 800; }
 @keyframes sunRow { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .sun-rise .st-done-btn { animation: sunRow .4s ease-out calc(var(--fx, 0ms) + 330ms) both; }
 @media (prefers-reduced-motion: reduce) { .sun-rise, .sun-rise .li, .sun-rise .st-done-btn { animation: none; } }
+
+/* ===== v3.17.3: ночная тема «Е» — почти чёрный с лёгкой синевой, прозрачное стекло iOS 27; кибла и читалка Корана в том же цвете ===== */
+:root:not(.light) { --bg: #010209; --surface: rgba(10,13,28,0.26); --tab-bg: rgba(10,13,28,0.30); --sheet: rgba(9,11,24,0.80); --line: rgba(170,185,235,0.11); --sub: #A4AABD; }
+:root:not(.light) body::before { background: radial-gradient(55% 34% at 12% 4%, rgba(84,86,220,.34), transparent 70%), radial-gradient(45% 32% at 96% 26%, rgba(48,160,200,.20), transparent 70%), radial-gradient(55% 36% at 85% 82%, rgba(170,90,230,.14), transparent 70%), radial-gradient(55% 38% at 10% 92%, rgba(255,190,80,.20), transparent 70%), #010209; }
+:root:not(.light) .card, :root:not(.light) .seg:not(.mini), :root:not(.light) .z-cell, :root:not(.light) .tabbar nav, :root:not(.light) .sheet, :root:not(.light) .td-qibla, :root:not(.light) .chip, :root:not(.light) .btn.ghost {
+  -webkit-backdrop-filter: blur(14px) saturate(210%) brightness(1.08); backdrop-filter: blur(14px) saturate(210%) brightness(1.08);
+  box-shadow: 0 0 0 0.5px rgba(0,0,0,0.5), inset 0 1px 0 rgba(225,232,255,0.34), inset 0 0 0 1px rgba(255,255,255,0.05), 0 12px 32px rgba(0,0,0,0.3); }
+/* слабый телефон без размытия: стекло плотнее, чтобы текст читался */
+:root.lowfx:not(.light) { --surface: rgba(12,15,30,0.86); --tab-bg: rgba(12,15,30,0.9); --sheet: rgba(10,12,26,0.97); }
+/* кибла: тот же почти чёрный с синевой, стеклянная кайма */
+:root:not(.light) .qibla { background: radial-gradient(circle at 50% 40%, rgba(84,86,220,0.22) 0%, rgba(20,24,52,0.55) 45%, rgba(4,5,14,0.85) 100%), #04050E; border-color: rgba(170,185,235,0.14); box-shadow: inset 0 1px 0 rgba(225,232,255,0.22), 0 12px 32px rgba(0,0,0,0.35); }
+/* читалка Корана: ночной фон — тот же тон */
+body.reading { --r-bg: #03040B; --r-bar: rgba(5,6,15,0.88); --r-pill: rgba(14,16,32,0.92); --r-card: #0B0D1C; --r-sub: #9CA2B6; --r-line: rgba(170,185,235,0.10); }
+body.reading.rbg-sky { --r-bar: rgba(5,6,15,0.70); --r-pill: rgba(12,14,30,0.88); --r-card: rgba(10,12,26,0.74); }
