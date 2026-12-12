@@ -1396,7 +1396,6 @@ b, strong { font-weight: 800; }
 @keyframes zrPulse { from { opacity: .5; } to { opacity: 1; } }
 
 :root.lowfx .zi-tag { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8,12,28,0.6); }
-.z-im { display: inline-flex; vertical-align: -2px; color: var(--gold); }
 .zi-sun { fill: rgba(255,224,160,0.85); } :root.light .zi-sun { fill: rgba(255,236,190,0.95); }
 .zf-stars circle { fill: rgba(255,255,255,0.75); } :root.light .zf-stars { display: none; }
 .zi-free.clean .zr-glow { fill: rgba(246,196,83,0.42); }
@@ -1537,6 +1536,110 @@ b, strong { font-weight: 800; }
 .zi-palm.stg-4 { --sun0: rgba(255,226,150,0.85); }
 .zi-gem.stg-3 .zt-rays path { fill: rgba(246,214,140,0.16); } .zi-gem.stg-4 .zt-rays path { fill: rgba(246,214,140,0.24); }
 
+
+/* ===== v3.16: «моменты» — образ раскрывается поверх текста зикра, круг тасбиха не сдвигается ===== */
+.z-stage { position: relative; transition: min-height .55s cubic-bezier(.3,.7,.3,1); }
+.z-stage .z-txt { transition: opacity .45s ease; }
+.z-stage.mom .z-txt { opacity: 0; pointer-events: none; }
+.z-slot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; }
+.z-slot:empty { display: none; }
+.zi.unfold { animation: zmIn .8s cubic-bezier(.2,.8,.3,1) both; }
+.zi.unfold .zi-svg { animation: zmSky 1.4s ease-out both; }
+.zi.fold { animation: zmOut .6s ease-in both; }
+@keyframes zmIn { from { opacity: 0; transform: translateY(14px) scale(.94); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes zmSky { from { filter: brightness(1.6) saturate(.6); } to { filter: none; } }
+@keyframes zmOut { to { opacity: 0; transform: translateY(-8px) scale(.97); filter: blur(4px); } }
+.zi-prom { flex: 1; text-align: center; color: var(--gold-hi); font-weight: 700; line-height: 1.4; }
+.zi-prom .sub { color: var(--sub); font-weight: 600; white-space: nowrap; }
+/* момент у зикра без картинки — мягкий свет и хадис */
+.zi-text { padding: 20px 18px 18px; background: radial-gradient(120% 90% at 50% 0%, rgba(246,196,83,0.22), transparent 62%), var(--surface); overflow: hidden; }
+.zx-light { position: absolute; left: 50%; top: -60px; width: 220px; height: 220px; margin-left: -110px; border-radius: 50%; background: radial-gradient(circle, rgba(255,226,150,0.45), rgba(255,226,150,0) 65%); animation: zxGlow 4s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes zxGlow { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.1); opacity: 1; } }
+.zx-b { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.zx-eb { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-hi); }
+.zx-t { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 600; }
+.zx-s { font-size: 12px; color: var(--sub); font-weight: 600; }
+/* «слово за словом»: слова хадиса светлеют с каждым нажатием; когда светло всё — источник и мягкая волна света */
+.zx-w { opacity: .2; transition: opacity .5s ease; }
+.zx-w.on { opacity: 1; }
+.zx-w.new { animation: zxWord 1s ease-out; }
+@keyframes zxWord { 0% { color: var(--gold-hi); text-shadow: 0 0 12px rgba(255,214,120,.85); } 100% { text-shadow: 0 0 0 rgba(255,214,120,0); } }
+.zi-text .zx-s { opacity: 0; transform: translateY(4px); transition: opacity .7s ease .25s, transform .7s ease .25s; }
+.zi-text.done .zx-s { opacity: 1; transform: none; }
+.zi-text::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,226,150,.22) 50%, transparent 70%); transform: translateX(-100%); pointer-events: none; }
+.zi-text.done::after { animation: zxSweep 1.6s ease-out .1s both; }
+@keyframes zxSweep { to { transform: translateX(100%); } }
+.zi-text.done .zx-light { opacity: 1; animation-duration: 2.2s; }
+@media (prefers-reduced-motion: reduce) { .zx-w.new, .zi-text.done::after { animation: none; } }
+/* в «моменте» картинка целиком, подпись — под ней; метка «образ» — в верхнем углу */
+.z-slot .zi[data-m] .zi-tag { top: 8px; bottom: auto; }
+.z-slot .zi[data-m] .zi-cap { padding: 10px 16px 12px; }
+.z-slot .zi[data-m] .zi-prom { font-size: 14px; }
+/* карточка плана уступает место образу: высота, отступ и прозрачность уходят вместе с ростом образа */
+.zp-w { overflow: hidden; transition: height .55s cubic-bezier(.3,.7,.3,1), opacity .35s ease, margin-bottom .55s cubic-bezier(.3,.7,.3,1); }
+.zp-w.gone { height: 0 !important; opacity: 0; margin-bottom: -16px; pointer-events: none; }
+.zi-text { display: flex; align-items: center; justify-content: center; }
+
+/* ===== v3.16: «итог» — свои картины ===== */
+.zb .zb-moonG, .zb.tod-night .zb-sunG, .zb.tod-dusk .zb-sunG { display: none; }
+.zb.tod-night .zb-moonG, .zb.tod-dusk .zb-moonG { display: inline; }
+.zb-sunG { transform-box: view-box; }
+.zb-palm.tod-day .zb-sunG { transform: translateY(-46px); } .zb-palm.tod-gold .zb-sunG { transform: translateY(-14px); }
+.zb-foam.tod-day .zb-sunG { transform: translateY(-26px); } .zb-foam.tod-gold .zb-sunG { transform: translateY(-6px); }
+.zb-shim rect, .zs-glit rect { animation: zbShim 2.6s ease-in-out infinite alternate; }
+@keyframes zbShim { from { opacity: .15; } to { opacity: .85; } }
+/* аллея у реки */
+.zb-river { fill: rgba(140,196,240,0.34); } :root.light .zb-river { fill: rgba(110,170,225,0.5); }
+.zb-palm.tod-day .zb-river, .zb-palm.tod-gold .zb-river { fill: rgba(96,162,226,0.62); }
+.zb-refl { fill: var(--sun0); opacity: .6; }
+.zb-shim rect { fill: rgba(255,255,255,0.55); }
+/* берег */
+.zs-sand { fill: #2E2838; } :root.light .zs-sand { fill: #EAD9B8; }
+.zb-foam.tod-day .zs-sand, .zb-foam.tod-gold .zs-sand { fill: #E3CD9F; } .zb-foam.tod-dawn .zs-sand { fill: #8E7472; }
+.zs-sea { fill: #1E3C70; } .zs-sea2 { fill: #162D5A; } :root.light .zs-sea { fill: #9CCBEA; } :root.light .zs-sea2 { fill: #7DB8E2; }
+.zb-foam.tod-day .zs-sea { fill: #3A7FC2; } .zb-foam.tod-day .zs-sea2 { fill: #2F70B3; }
+.zb-foam.tod-gold .zs-sea { fill: #33669E; } .zb-foam.tod-gold .zs-sea2 { fill: #2B5A92; }
+.zb-foam.tod-dawn .zs-sea { fill: #36527F; } .zb-foam.tod-dawn .zs-sea2 { fill: #2E4874; }
+.zs-wet { fill: rgba(16,24,48,0.42); } .zb-foam.tod-day .zs-wet, .zb-foam.tod-gold .zs-wet, :root.light .zs-wet { fill: rgba(120,90,50,0.22); }
+.zs-glit rect { fill: var(--sun0); }
+.zs-swash { fill: rgba(255,255,255,0.32); animation: zsSwash 3.4s ease-in-out infinite alternate; }
+@keyframes zsSwash { from { transform: translateY(-1.4px); opacity: .45; } to { transform: translateY(1.8px); opacity: .9; } }
+.zs-fx .zs-wash { fill: rgba(255,255,255,0.5); filter: blur(2.2px); animation: zsWash 1.4s ease-out forwards; }
+@keyframes zsWash { from { transform: translateY(-7px); opacity: 0; } 35% { opacity: .95; } to { transform: translateY(3px); opacity: 0; } }
+.zs-foam { animation: zfBob 3.2s ease-in-out infinite alternate; }
+.zs-gl circle { fill: #FFE7A3; animation: zsTw 1.8s ease-in-out infinite alternate; }
+@keyframes zsTw { from { opacity: .15; } to { opacity: 1; } }
+.zb-foam.clean .zs-swash { fill: rgba(255,236,190,0.55); }
+/* звезда из камней */
+.zb-rays path { fill: rgba(246,214,140,0.07); } :root.light .zb-rays path { fill: rgba(220,170,60,0.1); }
+.zb-rays { transform-box: view-box; transform-origin: 180px 76px; animation: zbRays 60s linear infinite; }
+@keyframes zbRays { to { transform: rotate(360deg); } }
+.zb-panel { fill: #1E1532; } :root.light .zb-panel { fill: #33244B; }
+.zb-frame { fill: none; stroke: #D9A944; stroke-width: 1.6; stroke-linejoin: round; transition: stroke 1s; } .zb-frame2 { fill: none; stroke: rgba(217,169,68,0.45); stroke-width: .7; stroke-linejoin: round; }
+.zb-lines path, .zb-lines circle { fill: none; stroke: rgba(217,169,68,0.16); stroke-width: .6; }
+.zb-sock { fill: rgba(255,255,255,0.04); stroke: rgba(217,169,68,0.26); stroke-width: .5; }
+.zbg .zg-in { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+.zbg.on .zg-in { opacity: 1; }
+.zbg.on.drop .zg-in { animation: zbSet .55s .34s cubic-bezier(.3,0,.4,1.6) both; }
+@keyframes zbSet { from { transform: scale(0) rotate(-40deg); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
+.zbg.shine .zg-in { animation: zgShine .8s ease-out; filter: drop-shadow(0 0 3px rgba(255,236,170,0.95)); }
+.zb-gem.clean .zb-frame { stroke: #F6D27A; filter: drop-shadow(0 0 4px rgba(246,196,83,0.85)); }
+.zb-gem.clean .zb-rays path { fill: rgba(246,214,140,0.15); }
+/* подвесные весы в арке */
+.zb-wall { fill: #19132A; } :root.light .zb-wall { fill: #EFE5D3; }
+.zb-trim { fill: none; stroke: #C99A3E; stroke-width: 1.4; }
+.zb-hook { fill: none; stroke: #C99A3E; stroke-width: 1.3; } .zb-chain { fill: none; stroke: #C99A3E; stroke-width: 1.6; stroke-dasharray: 2.4 1.4; }
+.zb-beam, .zb-pan { transform-box: view-box; transition: transform 1s cubic-bezier(.3,1.5,.5,1); } .zb-beam { transform-origin: 180px 42px; }
+.zb-halo { transition: opacity 1s; animation: zmHalo 3s ease-in-out infinite alternate; }
+.zb-pglow { fill: rgba(255,214,120,0.4); filter: blur(5px); transition: opacity .8s; }
+.zb-plq { fill: #2A1F3A; stroke: #C99A3E; stroke-width: .8; transition: stroke 1s; } :root.light .zb-plq { fill: #FBF4E4; }
+.zb-ar text { font-family: var(--arabic); font-size: 6.6px; text-anchor: middle; direction: rtl; }
+.zb-ar.dim text { fill: rgba(255,255,255,0.28); } :root.light .zb-ar.dim text { fill: rgba(60,40,10,0.28); }
+.zb-ar.lit text { fill: #FFD983; } :root.light .zb-ar.lit text { fill: #A8741F; }
+.zb-litR { transition: x .6s ease, width .6s ease; }
+.zb-mizan.clean .zb-plq { stroke: #F6D27A; filter: drop-shadow(0 0 3px rgba(246,196,83,0.85)); }
+@media (prefers-reduced-motion: reduce) { .zb-rays, .zs-swash { animation: none; } }
+.zi-dot { font-style: normal; }
 
 /* ===== v3.17: графит — нейтральное стекло в тёмной теме; синим остаётся только небо. Откат: GRAPHITE = false в app.js ===== */
 :root.graphite:not(.light) { --bg: #08090B; --surface: rgba(34,34,37,0.62); --surface2: rgba(255,255,255,0.07); --line: rgba(255,240,215,0.11); --line2: rgba(255,240,215,0.19);
