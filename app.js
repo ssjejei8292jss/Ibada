@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.17.3';
+  const APP_VERSION = '3.17.4';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1046,6 +1046,14 @@
     const h = hijri(todayKey());
     return { lat: S.set.lat != null ? S.set.lat : 40, lng: S.set.lng != null ? S.set.lng : -new Date().getTimezoneOffset() / 4, ten: h.m === 9 && h.d >= 20, fixed: S.set.sky === 'night' || S.set.sky === 'day' ? S.set.sky : '' };
   }
+  // v3.17.4 («идея 6»): в тёмной теме небо ясное по фазе намаза, а солнце — диск, который в минуту намаза переходит на новое место
+  const SKY6 = { night: ['#070B1E', '#121A3D', '#2A2550', 60], fajr: ['#0B1026', '#1B2A5A', '#B9705A', 62], day: ['#2C69BD', '#76ADE6', '#CFE4F6', 60], asr: ['#3567A8', '#93B2D2', '#EFD2A2', 58], maghrib: ['#2A2A5E', '#A94F6C', '#F2A65A', 58] };
+  const SUN6 = { fajr: '#F2B37A', day: '#FFF4C9', asr: '#FFE2A6', maghrib: '#FF9D5C' };
+  const PH6 = { night: 'night', dawn: 'fajr', morning: 'day', day: 'day', asr: 'asr', sunset: 'maghrib' };
+  function skyPhase6(fixed) {
+    if (fixed) return fixed === 'night' ? 'night' : 'day';
+    const sk = skyState(); return sk ? PH6[sk.phase] || '' : '';
+  }
   function heroSky() {
     const st = window.IbadaSky && window.IbadaSky.card ? window.IbadaSky.card(skyOpts()) : null;
     if (!st) return '<span class="hs" aria-hidden="true" style="background:linear-gradient(180deg,#0D1838 0%,#1E2A55 100%)"><span class="hs-veil"></span></span>';
@@ -1057,6 +1065,14 @@
       const t = clamp((L - 0.1) * 1.25, 0, 0.66) + i * 0.04, avg = (c[0] + c[1] + c[2]) / 3, base = [9, 14, 30];
       return '#' + c.map((v, j) => clamp(Math.round((avg + (v - avg) * 1.2) * (1 - t) + base[j] * t), 0, 255).toString(16).padStart(2, '0')).join('');
     };
+    const ph6 = dark ? skyPhase6(skyOpts().fixed) : '';
+    if (ph6) {
+      const c6 = SKY6[ph6], g = st.glow, sc = SUN6[ph6];
+      const disc = g && sc && g.op > 0.15 ? '<span class="hs-disc" style="left:' + clamp(80 + (g.x * 100 - 50) * 0.25, 74, 88).toFixed(1) + '%;top:' + clamp(6 + g.y * 36, 9, 34).toFixed(1) + '%;--sc:' + sc + '"></span>' : '';
+      return '<span class="hs hs-six" aria-hidden="true" style="background:linear-gradient(180deg,' + c6[0] + ' 0%,' + c6[1] + ' ' + c6[3] + '%,' + c6[2] + ' 100%)">' +
+        (st.starsSvg ? '<span class="hs-stars" style="opacity:' + st.stars + '">' + st.starsSvg + '</span>' : '') + disc +
+        (st.moon ? '<span class="hs-moon">' + st.moon + '</span>' : '') + '<span class="hs-veil"></span><span class="hs-fade" style="--hz:' + c6[2] + '"></span></span>';
+    }
     const C = dark ? st.c.map(deep) : st.c;
     // низ уходит не в серый, а в тёмный тон горизонта: у Асра и Магриба остаётся тёплый отсвет
     const horizon = (hx) => { const n = parseInt(hx.slice(1), 16); return 'rgb(' + [n >> 16 & 255, n >> 8 & 255, n & 255].map((v, j) => Math.round(v * 0.5 + [10, 15, 31][j] * 0.5)).join(',') + ')'; };
@@ -1099,7 +1115,8 @@
     let top, act;
     if (cur && !curSt) {
       const end = endOf(cur);
-      top = '<span class="h-eb">Сейчас</span><span class="h-name">' + NM(k, cur) + '</span><span class="h-line num">Осталось ' + untilText(end - sk.now) + ' · до ' + fmtTime(end) + iqLine(cur) + '</span>';
+      const since = sk.now - sk.T[cur], came = since >= 0 && since < 15 * 60000;
+      top = '<span class="h-eb' + (came ? ' came' : '') + '">' + (came ? (NM(k, cur) === 'Джума' ? 'Наступила' : 'Наступил') : 'Сейчас') + '</span><span class="h-name">' + NM(k, cur) + '</span><span class="h-line num">Осталось ' + untilText(end - sk.now) + ' · до ' + fmtTime(end) + iqLine(cur) + '</span>';
       act = '<button class="btn white block h-main" data-a="' + (detailed ? 'sheet' : 'quick') + '" data-v="' + (detailed ? 'status:' : '') + cur + '">' + I.check + 'Отметить ' + NM_ACC(k, cur) + '</button>';
     } else {
       const nx = sk.next;
@@ -3746,10 +3763,21 @@
     if (g && FX.sweep && sa < 2200) { g.classList.add('gl-done'); g.insertAdjacentHTML('beforeend', '<i class="gl-sweep" aria-hidden="true" style="animation-delay:' + (250 - sa) + 'ms"></i>'); }
     const nh = screen.querySelector('.hero2[data-cur]'), hs = nh && nh.querySelector('.hs');
     if (oldSky && hs && nh.dataset.cur !== oldCur) {
-      FX.sky = { el: oldSky, t: now };
+      const od = oldSky.querySelector('.hs-disc'), nd0 = hs.querySelector('.hs-disc');
+      FX.sky = { el: oldSky, t: now, from: od && nd0 ? { l: od.style.left, t: od.style.top } : null, rise: !od && !!nd0 };
+      if (od && nd0) od.style.visibility = 'hidden';
+      else if (od) od.animate([{ top: od.style.top, opacity: 1 }, { top: '110%', opacity: 0 }], { duration: 2400, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'forwards' });
       oldSky.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2200, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => { oldSky.remove(); if (FX.sky && FX.sky.el === oldSky) FX.sky = null; };
     }
     if (FX.sky && hs && now - FX.sky.t < 2200) { hs.after(FX.sky.el); nh.classList.add('h-chg'); nh.style.setProperty('--fx', (700 - (now - FX.sky.t)) + 'ms'); }
+    // солнце не исчезает со старым небом, а плывёт поверх него на новое место
+    const nd = FX.sky && hs && now - FX.sky.t < 2600 && (FX.sky.from || FX.sky.rise) ? hs.querySelector('.hs-disc') : null;
+    if (nd) {
+      const f = FX.sky.from || { l: nd.style.left, t: '110%' };
+      if (FX.sky.el.isConnected) { FX.sky.el.after(nd); nd.style.zIndex = '-1'; }
+      nd.animate([{ left: f.l, top: f.t, opacity: FX.sky.from ? 1 : 0 }, { left: nd.style.left, top: nd.style.top, opacity: 1 }], { duration: 2600, easing: 'cubic-bezier(.4,0,.3,1)', delay: -(now - FX.sky.t), fill: 'backwards' })
+        .onfinish = () => { if (hs.isConnected && nd.parentNode !== hs) { nd.style.zIndex = ''; hs.insertBefore(nd, hs.querySelector('.hs-moon, .hs-veil')); } };
+    }
   }
   // нижняя панель: стеклянная капля перетекает — передний край быстрый, задний догоняет
   function tabPill(i) {

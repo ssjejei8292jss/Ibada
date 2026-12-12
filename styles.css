@@ -1619,3 +1619,9 @@ b, strong { font-weight: 800; }
 /* читалка Корана: ночной фон — тот же тон */
 body.reading { --r-bg: #03040B; --r-bar: rgba(5,6,15,0.88); --r-pill: rgba(14,16,32,0.92); --r-card: #0B0D1C; --r-sub: #9CA2B6; --r-line: rgba(170,185,235,0.10); }
 body.reading.rbg-sky { --r-bar: rgba(5,6,15,0.70); --r-pill: rgba(12,14,30,0.88); --r-card: rgba(10,12,26,0.74); }
+
+/* ===== v3.17.4: небо «идея 6» — ясное небо по фазе намаза и солнце-диск в тёмной теме ===== */
+.hs-six .hs-fade { opacity: .55; height: 45%; }
+.hs-disc { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--sc); box-shadow: 0 0 46px 14px color-mix(in srgb, var(--sc) 40%, transparent); pointer-events: none; }
+html:not(.light) .hero2 .h-name, html:not(.light) .hero2 .h-eb, html:not(.light) .hero2 .h-line { text-shadow: 0 1px 10px rgba(0,0,0,.35); }
+.hero2 .h-eb.came { color: #F6C453; }
