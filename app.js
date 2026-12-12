@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.17.4';
+  const APP_VERSION = '3.17.5';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -3287,17 +3287,123 @@
   }
 
   // v3.0.6: кибла — лист с компасом, открывается с главного экрана
+  // v3.17.5: кибла в четырёх видах. «Классика» — основная; «Поиск», «Луч» и «Дорога» выпадают изредка, по очереди, без повторов подряд
+  const KAABA = [21.4225, 39.8262];
+  function qiblaPick() {
+    const g = S.gam, st = g.qbl && typeof g.qbl === 'object' ? g.qbl : (g.qbl = { n: 3 + Math.floor(Math.random() * 3), bag: [] });
+    st.n = (st.n || 0) - 1; let v = 'classic';
+    if (st.n <= 0) {
+      if (!Array.isArray(st.bag) || !st.bag.length) { st.bag = ['find', 'ray', 'road']; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [st.bag[i], st.bag[j]] = [st.bag[j], st.bag[i]]; } }
+      v = st.bag.shift(); st.n = 3 + Math.floor(Math.random() * 3);
+    }
+    saveGam(); return v;
+  }
+  function qiblaKm() {
+    const R = Math.PI / 180, a = [S.set.lat, S.set.lng], dl = (KAABA[0] - a[0]) * R, dg = (KAABA[1] - a[1]) * R;
+    const h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * R) * Math.cos(KAABA[0] * R) * Math.sin(dg / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+  const Q_KAABA = '<path d="M-12 -7 L0 -12 L12 -7 L0 -2.5 Z" fill="#2A2418"/><path d="M-12 -7 L0 -2.5 L0 14 L-12 9 Z" fill="#0B0B0F" stroke="rgba(230,190,110,.5)" stroke-width=".6"/><path d="M12 -7 L0 -2.5 L0 14 L12 9 Z" fill="#16161C" stroke="rgba(230,190,110,.5)" stroke-width=".6"/><path d="M-12 -3.5 L0 1 L0 3.6 L-12 -1 Z" fill="#E6BE6E"/><path d="M12 -3.5 L0 1 L0 3.6 L12 -1 Z" fill="#C9A253"/>';
   function qiblaHtml() {
     const qb = S.set.lat != null ? qiblaBearing() : null;
     if (qb == null) return '<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><span style="font-size:17px;font-weight:800">Кибла</span><span class="small sub">Укажите город или разрешите геолокацию, чтобы найти направление на Каабу.</span><button class="btn gold sm" data-a="locate">Определить автоматически</button></div>';
-    return '<div class="qibla"><div class="qibla-t">Кибла · <span class="num">' + Math.round(qb) + '°</span> от севера</div>' +
-        '<svg class="compass" viewBox="0 0 230 230" aria-hidden="true" style="font-family:var(--sans)"><g id="dial"><circle cx="115" cy="115" r="104" fill="none" stroke="rgba(255,255,255,.12)"/><circle cx="115" cy="115" r="86" fill="none" stroke="rgba(230,190,110,.25)" stroke-dasharray="1 7"/>' +
-        '<g stroke="rgba(255,255,255,.35)" stroke-width="1.5" stroke-linecap="round"><path d="M115 14v10M115 206v10M14 115h10M206 115h10M43.6 43.6l5.6 5.6M180.8 180.8l5.6 5.6M43.6 186.4l5.6-5.6M180.8 49.2l5.6-5.6"/></g>' +
-        '<text x="115" y="44" fill="#F4EFE6" font-size="12" font-weight="800" text-anchor="middle">С</text><text x="188" y="119" fill="#A7AEC0" font-size="11" font-weight="700" text-anchor="middle">В</text><text x="115" y="194" fill="#A7AEC0" font-size="11" font-weight="700" text-anchor="middle">Ю</text><text x="42" y="119" fill="#A7AEC0" font-size="11" font-weight="700" text-anchor="middle">З</text>' +
-        '<g id="needle" transform="rotate(' + qb.toFixed(1) + ' 115 115)"><path id="needleMain" d="M115 40l9 75h-18z" fill="#E6BE6E"/><path d="M115 190l9-75h-18z" fill="rgba(255,255,255,.18)"/><circle class="q-ring" cx="115" cy="11" r="12" fill="none" stroke="#F6C453" stroke-width="2"/><rect x="106" y="2" width="18" height="18" rx="2" fill="#06070F" stroke="#E6BE6E" stroke-width="1.5"/><path d="M106 8h18" stroke="#E6BE6E" stroke-width="1.5"/></g></g>' +
-        '<circle cx="115" cy="115" r="7" fill="#06070F" stroke="#E6BE6E" stroke-width="2"/></svg>' +
-        '<div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;padding:0 20px;display:flex;flex-direction:column;gap:8px;align-items:center"><span id="qiblaHint" style="font-size:15px;font-weight:800">' + (S.compassOn ? 'Поворачивайте телефон, держа его ровно' : 'Компас показывает направление от севера') + '</span>' + (S.compassOn ? '<span id="qiblaDeg" class="small num" style="color:#C9CEDA">Ждём данные компаса…</span>' : '<button class="btn gold sm" data-a="compass">Включить компас</button>') + '</div></div>';
+    const qv = (S.sheet && S.sheet.qv) || 'classic', R = Math.PI / 180;
+    let mid = '', cap = 'Кибла · <span class="num">' + Math.round(qb) + '°</span> от севера';
+    if (qv === 'classic') {
+      let tk = '', lb = '';
+      for (let a = 0; a < 360; a += 2) { const big = a % 30 === 0, md = a % 10 === 0, r2 = 132 - (big ? 14 : md ? 10 : 6), s = Math.sin(a * R), c = Math.cos(a * R);
+        tk += '<line class="tk' + (big ? ' b' : md ? ' m' : '') + '" data-d="' + a + '" x1="' + (160 + s * 132).toFixed(1) + '" y1="' + (160 - c * 132).toFixed(1) + '" x2="' + (160 + s * r2).toFixed(1) + '" y2="' + (160 - c * r2).toFixed(1) + '"/>'; }
+      const at = (a, r) => [(160 + Math.sin(a * R) * r).toFixed(1), (160 - Math.cos(a * R) * r).toFixed(1)];
+      [['С', 0], ['В', 90], ['Ю', 180], ['З', 270]].forEach(([t, a]) => { const p = at(a, 100); lb += '<text x="' + p[0] + '" y="' + (+p[1] + 5) + '" text-anchor="middle" font-size="15" font-weight="800" fill="' + (a ? '#A7AEC0' : '#F4EFE6') + '" transform="rotate(' + a + ' ' + p[0] + ' ' + p[1] + ')">' + t + '</text>'; });
+      for (let a = 30; a < 360; a += 30) if (a % 90) { const p = at(a, 104); lb += '<text x="' + p[0] + '" y="' + (+p[1] + 4) + '" text-anchor="middle" font-size="10" font-weight="600" fill="rgba(255,255,255,.45)" transform="rotate(' + a + ' ' + p[0] + ' ' + p[1] + ')">' + a + '</text>'; }
+      mid = '<div class="q-warm"></div><svg class="compass q-c4" viewBox="0 0 320 320" aria-hidden="true" style="font-family:var(--sans)"><defs><radialGradient id="qdg" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="rgba(120,130,220,.20)"/><stop offset=".7" stop-color="rgba(16,20,44,.55)"/><stop offset="1" stop-color="rgba(4,5,14,.9)"/></radialGradient></defs>' +
+        '<circle cx="160" cy="160" r="146" fill="url(#qdg)" stroke="rgba(225,232,255,.16)"/><circle class="q-ring" cx="160" cy="160" r="146"/><circle class="q-ring r2" cx="160" cy="160" r="146"/>' +
+        '<g id="qDial">' + tk + lb + '</g><path id="qArc" fill="none" stroke="#F6C453" stroke-width="5" stroke-linecap="round" opacity=".9"/>' +
+        '<path d="M160 6 L160 26" stroke="#F4EFE6" stroke-width="3" stroke-linecap="round"/><path d="M152 160h16M160 152v16" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>' +
+        '<text class="q-hd" id="qHd" x="160" y="190" text-anchor="middle" font-size="46"></text><text id="qHdn" x="160" y="214" text-anchor="middle" font-size="13" font-weight="800" letter-spacing="1" fill="#A7AEC0"></text>' +
+        '<g class="q-kb" id="qKb">' + Q_KAABA + '</g></svg>';
+    } else if (qv === 'find') {
+      cap = 'Кибла';
+      mid = '<div class="q-warm" id="qWarm"></div><div class="q-fill"></div><svg class="q-big" viewBox="0 0 170 170" aria-hidden="true"><g class="q-arrow"><g id="qArr"><circle cx="85" cy="85" r="78" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="1.5"/><path d="M85 22 L118 92 Q120 97 115 96 L91 90 Q85 89 79 90 L55 96 Q50 97 52 92 Z" fill="#F4EFE6"/><path d="M85 22 L85 89.4 Q82 89.6 79 90 L55 96 Q50 97 52 92 Z" fill="rgba(0,0,0,.12)"/></g></g>' +
+        '<g class="q-kaaba"><g transform="translate(85 88) scale(3.1)">' + Q_KAABA + '</g></g></svg><div class="q-num num" id="qNum"></div><div class="q-dir" id="qDir"></div>';
+    } else if (qv === 'ray') {
+      cap = 'Кибла · свет к Каабе';
+      mid = '<canvas class="q-rays" id="qCv" width="680" height="680" aria-hidden="true"></canvas><div class="q-col"></div>';
+    } else {
+      cap = 'Дорога к Каабе';
+      mid = '<div class="q-dist num">до Мекки ≈ ' + (Math.round(qiblaKm() / 10) * 10).toLocaleString('ru-RU') + ' км</div><div class="q-glow"></div><canvas class="q-road" id="qCv" aria-hidden="true"></canvas>';
+    }
+    setTimeout(qLoop, 0);
+    return '<div class="qibla q-' + qv + (S.qiblaAligned && S.compassOn ? ' lock' : '') + '" data-qv="' + qv + '"><div class="qibla-t">' + cap + '</div>' + mid +
+        '<div class="q-foot"><span id="qiblaHint">' + (S.compassOn ? 'Поворачивайте телефон, держа его ровно' : 'Компас показывает направление от севера') + '</span>' + (S.compassOn ? '<span id="qiblaDeg" class="small num">Ждём данные компаса…</span>' : '<button class="btn gold sm" data-a="compass">Включить компас</button>') + '</div></div>';
   }
+  // рисуем киблу каждый кадр, пока она на экране: компас присылает направление, а кадр плавно догоняет его
+  let qRaf = 0;
+  const qStars = Array.from({ length: 46 }, (_, i) => [Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1), Math.abs(Math.sin(i * 78.233) * 12345.678 % 1), (i % 3) * 0.4 + 0.6]);
+  function qKaaba(g, x, y, s, glow) {
+    g.save(); g.translate(x, y); g.scale(s, s);
+    if (glow > 0) { const r = g.createRadialGradient(0, 0, 0, 0, 0, 70); r.addColorStop(0, 'rgba(246,196,83,' + (0.55 * glow) + ')'); r.addColorStop(1, 'rgba(246,196,83,0)'); g.fillStyle = r; g.beginPath(); g.arc(0, 0, 70, 0, 7); g.fill(); }
+    const P = (pts, c) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fillStyle = c; g.fill(); };
+    P([[-19, -11], [0, -19], [19, -11], [0, -4]], '#2A2418'); P([[-19, -11], [0, -4], [0, 22], [-19, 14]], '#0B0B0F'); P([[19, -11], [0, -4], [0, 22], [19, 14]], '#16161C');
+    P([[-19, -6], [0, 1], [0, 5], [-19, -2]], '#E6BE6E'); P([[19, -6], [0, 1], [0, 5], [19, -2]], '#C9A253'); g.restore();
+  }
+  function qLoop() { if (!qRaf) qRaf = requestAnimationFrame(qFrame); }
+  function qFrame(t) {
+    qRaf = 0;
+    const el = document.querySelector('.qibla[data-qv]'), Q = el && S.set.lat != null ? qiblaBearing() : null; if (Q == null) return;
+    const R = Math.PI / 180, has = S.compassOn && S.heading != null, L = has && S.qiblaAligned, h = L ? Q : has ? S.heading : 0;
+    const d = ((Q - h + 540) % 360) - 180, ad = Math.abs(d), close = has ? Math.max(0, 1 - ad / 60) : 0, qv = el.dataset.qv;
+    if (qv === 'classic') {
+      const dial = el.querySelector('#qDial'); if (!dial) return;
+      dial.setAttribute('transform', 'rotate(' + (-h).toFixed(2) + ' 160 160)');
+      el.querySelector('#qKb').setAttribute('transform', 'translate(' + (160 + Math.sin(d * R) * 152).toFixed(1) + ' ' + (160 - Math.cos(d * R) * 152).toFixed(1) + ')');
+      const pt = (a) => (160 + Math.sin(a) * 140).toFixed(1) + ' ' + (160 - Math.cos(a) * 140).toFixed(1);
+      el.querySelector('#qArc').setAttribute('d', !has || L || ad < 0.8 ? '' : 'M' + pt(0) + ' A140 140 0 0 ' + (d > 0 ? 1 : 0) + ' ' + pt(d * R));
+      const hn = ((Math.round(has ? h : Q) % 360) + 360) % 360;
+      el.querySelector('#qHd').textContent = hn + '°'; el.querySelector('#qHdn').textContent = has ? ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'][Math.round(hn / 45) % 8] : 'КИБЛА';
+      if (L && !el.classList.contains('sweep')) { el.querySelectorAll('.tk').forEach((e) => { const x = Math.abs((((+e.dataset.d - Q) % 360) + 540) % 360 - 180); e.style.setProperty('--dl', Math.round(x / 180 * 700) + 'ms'); }); void el.offsetWidth; el.classList.add('sweep'); }
+      if (!L) el.classList.remove('sweep');
+    } else if (qv === 'find') {
+      const arr = el.querySelector('#qArr'); if (!arr) return;
+      arr.setAttribute('transform', 'rotate(' + d.toFixed(1) + ' 85 85)');
+      el.querySelector('#qWarm').style.opacity = (close * 0.9).toFixed(2);
+      el.querySelector('#qNum').textContent = L ? '' : (has ? Math.round(ad) : Math.round(Q)) + '°';
+      el.querySelector('#qDir').textContent = L ? 'Кибла перед вами' : !has ? 'от севера' : d > 0 ? 'поверните вправо' : 'поверните влево';
+    } else {
+      const cv = el.querySelector('#qCv'); if (!cv) return; const g = cv.getContext('2d');
+      if (qv === 'ray') {
+        const W = 680, C = 340; g.clearRect(0, 0, W, W);
+        g.save(); g.beginPath(); g.arc(C, C, 330, 0, 7); g.clip();
+        qStars.forEach((s) => { g.fillStyle = 'rgba(255,255,255,' + (0.25 + (REDUCE ? 0.2 : 0.35 * Math.abs(Math.sin(t / 900 + s[0] * 9)))) + ')'; g.beginPath(); g.arc(s[0] * W, s[1] * W, s[2] * 1.6, 0, 7); g.fill(); });
+        const a = (d - 90) * R, wd = (L ? 4 : 6 + Math.min(ad, 90) * 0.55) * R, br = L ? 1 : 0.35 + close * 0.55;
+        const gr = g.createRadialGradient(C, C, 10, C, C, 330); gr.addColorStop(0, 'rgba(255,226,150,' + br + ')'); gr.addColorStop(0.6, 'rgba(246,196,83,' + br * 0.45 + ')'); gr.addColorStop(1, 'rgba(246,196,83,0)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(C, C); g.arc(C, C, 330, a - wd, a + wd); g.closePath(); g.fill(); g.restore();
+        g.strokeStyle = L ? 'rgba(246,196,83,.9)' : 'rgba(255,255,255,.12)'; g.lineWidth = L ? 3 : 2; g.beginPath(); g.arc(C, C, 300, 0, 7); g.stroke();
+        g.strokeStyle = 'rgba(230,190,110,.25)'; g.setLineDash([2, 14]); g.beginPath(); g.arc(C, C, 250, 0, 7); g.stroke(); g.setLineDash([]);
+        g.fillStyle = L ? '#F6C453' : 'rgba(255,255,255,.7)'; g.beginPath(); g.moveTo(C - 12, 22); g.lineTo(C + 12, 22); g.lineTo(C, 42); g.closePath(); g.fill();
+        qKaaba(g, C + Math.cos(a) * 280, C + Math.sin(a) * 280, 1.35, L ? 1 : close * 0.6);
+        g.fillStyle = '#F4EFE6'; g.beginPath(); g.arc(C, C, 9, 0, 7); g.fill();
+      } else {
+        const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+        if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+        g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+        const cx = W / 2, cy = H * 0.56, RX = Math.min(150, W / 2 - 30), k = 0.36, P = (an, r) => { const z = Math.cos(an) * r; return [cx + Math.sin(an) * r, cy - z * k, 1 - z / RX * 0.35]; };
+        for (let i = 1; i <= 4; i++) { g.strokeStyle = 'rgba(170,185,235,' + (0.05 + i * 0.03) + ')'; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, RX * i / 4, RX * k * i / 4, 0, 0, 7); g.stroke(); }
+        for (let i = 0; i < 72; i++) { const an = (i * 5 - h) * R, p1 = P(an, RX), p2 = P(an, RX - (i % 18 === 0 ? 14 : 6)); g.strokeStyle = 'rgba(255,255,255,' + (i % 18 === 0 ? 0.5 : 0.18) + ')'; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); }
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        [['С', 0], ['В', 90], ['Ю', 180], ['З', 270]].forEach(([s, deg]) => { const p = P((deg - h) * R, RX + 16); g.fillStyle = s === 'С' ? '#F4EFE6' : '#A7AEC0'; g.font = '700 ' + Math.round(11 * p[2] + 1) + 'px ' + getComputedStyle(document.body).fontFamily; g.fillText(s, p[0], p[1]); });
+        const an = d * R;
+        for (let i = 0; i < 26; i++) { const f = ((i / 26) + (REDUCE ? 0 : t / 2600)) % 1, p = P(an, 12 + f * (RX - 26)), al = (L ? 0.95 : 0.45 + close * 0.4) * Math.sin(f * Math.PI); g.fillStyle = 'rgba(246,196,83,' + al.toFixed(2) + ')'; g.beginPath(); g.arc(p[0], p[1], 2.6 * p[2] + (L ? 1 : 0), 0, 7); g.fill(); }
+        const e = P(an, RX - 8), lg = g.createLinearGradient(cx, cy, e[0], e[1]); lg.addColorStop(0, 'rgba(246,196,83,0)'); lg.addColorStop(1, 'rgba(246,196,83,' + (L ? 0.5 : 0.15 + close * 0.2) + ')');
+        g.strokeStyle = lg; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(e[0], e[1]); g.stroke();
+        g.fillStyle = '#F4EFE6'; g.beginPath(); g.ellipse(cx, cy, 8, 8 * k + 2, 0, 0, 7); g.fill();
+        g.fillStyle = 'rgba(244,239,230,.7)'; g.font = '700 11px ' + getComputedStyle(document.body).fontFamily; g.fillText('вы', cx, cy + 20);
+        qKaaba(g, e[0], e[1] - 24 * e[2], 1.6 * e[2] + (L ? 0.3 : 0), L ? 1 : close * 0.5);
+      }
+    }
+    qRaf = requestAnimationFrame(qFrame);
+  }
+
   function vMore() {
     const out = ['<h1 class="h1">Ещё</h1>'];
 
@@ -3934,16 +4040,13 @@
       const rot = ((qb - heading) % 360 + 360) % 360;
       const aligned = rot < 4 || rot > 356;
       // v3.17: у направления на киблу компас «защёлкивается» — кибла ровно вверху, компас светится
-      const dial = document.getElementById('dial');
-      if (dial) dial.setAttribute('transform', 'rotate(' + (-(aligned ? qb : heading)).toFixed(1) + ' 115 115)');
       const qw = document.querySelector('.qibla'); if (qw) { if (aligned && !qw.classList.contains('lock')) { qw.classList.remove('lock'); void qw.offsetWidth; } qw.classList.toggle('lock', aligned); }
-      const nd = document.getElementById('needleMain'); if (nd) nd.setAttribute('fill', aligned ? '#FFD77E' : '#E6BE6E');
       const hint = document.getElementById('qiblaHint');
       if (hint) hint.textContent = aligned ? 'Вы смотрите на Каабу' : (rot < 180 ? 'Поворачивайтесь вправо' : 'Поворачивайтесь влево') + ', держа телефон ровно';
       const deg = document.getElementById('qiblaDeg');
       if (deg) deg.textContent = 'Телефон смотрит на ' + Math.round(aligned ? qb : heading) + '° · кибла ' + Math.round(qb) + '°';
       if (aligned && !S.qiblaAligned) haptic('notify', 'success');
-      S.qiblaAligned = aligned;
+      S.qiblaAligned = aligned; qLoop();
     };
     const useTelegram = () => {
       if (!(tg && ver('8.0') && tg.DeviceOrientation)) { toast('Компас недоступен на этом устройстве'); return; }
@@ -4148,7 +4251,7 @@
     mode(v) { S.set.detailed = v === '1'; saveSettings(); if (S.sheet && S.sheet.type === 'mode') S.sheet = null; haptic('select'); render(); },
     quick(id) { const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; if (d.f[id] && d.f[id] !== 'missed') delete d.f[id]; else d.f[id] = (id === 'dhuhr' && isFriday(k) && S.set.level !== 'start') ? 'juma' : 'done'; saveDay(k); const on = !!d.f[id]; haptic(on ? 'notify' : 'impact', on ? 'success' : 'light'); render(); if (on) celebrate(id); planToast(k, was); },
     sunna(key) { const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; if (d.s[key]) delete d.s[key]; else d.s[key] = 1; saveDay(k); haptic('select'); render(); planToast(k, was); },
-    qiblaGo() { S.sheet = { type: 'qibla' }; haptic('select'); if (S.set.lat != null && !S.compassOn) startCompass(); else render(); },
+    qiblaGo() { S.sheet = { type: 'qibla', qv: qiblaPick() }; haptic('select'); if (S.set.lat != null && !S.compassOn) startCompass(); else render(); },
     zgSet(v) { const p = v.split(':'), id = p[0], n = +p[1]; const zg = Object.assign({}, zgOf()); if (!D.ZIKRS.some((z) => z.id === id)) return; if (n > 0) zg[id] = Math.min(zgMax, Math.round(n)); else delete zg[id]; const k = viewKey(), was = dayPlan(k).state; S.set.zg = zg; saveSettings(); haptic('select'); render(); planToast(k, was); },
     zgClear() { const k = viewKey(), was = dayPlan(k).state; S.set.zg = {}; saveSettings(); haptic('select'); toast('План очищен — у каждого зикра счёт до 100'); render(); planToast(k, was); },
     goalSet(v) { const p = v.split(':'), id = p[0], g = +p[1]; if (!DGOAL[id] || !(g > 0)) return; const k = viewKey(), was = dayPlan(k).state; S.set.goals = Object.assign({}, S.set.goals || {}, { [id]: g }); saveSettings(); haptic('select'); render(); planToast(k, was); },

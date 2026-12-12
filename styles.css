@@ -1625,3 +1625,46 @@ body.reading.rbg-sky { --r-bar: rgba(5,6,15,0.70); --r-pill: rgba(12,14,30,0.88)
 .hs-disc { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--sc); box-shadow: 0 0 46px 14px color-mix(in srgb, var(--sc) 40%, transparent); pointer-events: none; }
 html:not(.light) .hero2 .h-name, html:not(.light) .hero2 .h-eb, html:not(.light) .hero2 .h-line { text-shadow: 0 1px 10px rgba(0,0,0,.35); }
 .hero2 .h-eb.came { color: #F6C453; }
+
+/* ===== v3.17.5: кибла в четырёх видах — «Классика» основная, «Поиск», «Луч», «Дорога» изредка ===== */
+.qibla[data-qv] { height: 440px; isolation: isolate; }
+.qibla[data-qv] .q-foot { position: absolute; left: 0; right: 0; bottom: 16px; z-index: 2; padding: 0 20px; display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; }
+.qibla[data-qv] #qiblaHint { font-size: 15px; font-weight: 800; transition: color .4s; }
+.qibla[data-qv] #qiblaDeg { color: #C9CEDA; }
+.qibla[data-qv] .qibla-t { z-index: 2; }
+.q-warm { position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at 50% 46%, rgba(246,196,83,.32), transparent 60%); opacity: 0; transition: opacity .8s; pointer-events: none; }
+/* классика */
+.qibla .compass.q-c4 { position: absolute; left: 50%; top: 46%; width: 296px; height: 296px; margin: -148px 0 0 -148px; overflow: visible; }
+.q-classic.lock .compass { filter: none; }
+.q-classic.lock .q-warm { opacity: 1; }
+.q-c4 .tk { stroke: rgba(255,255,255,.28); stroke-width: 1.2; stroke-linecap: round; }
+.q-c4 .tk.m { stroke: rgba(255,255,255,.55); stroke-width: 1.6; }
+.q-c4 .tk.b { stroke: #F4EFE6; stroke-width: 2.2; }
+.q-classic.sweep .tk { animation: qTk 1.6s ease-out var(--dl) both; }
+@keyframes qTk { 25% { stroke: #FFE08A; stroke-width: 2.6; } 100% { stroke: rgba(246,196,83,.75); } }
+.q-c4 .q-ring { fill: none; stroke: #F6C453; stroke-width: 2; opacity: 0; transform-box: view-box; transform-origin: 160px 160px; }
+.q-classic.sweep .q-ring { animation: qRip 1.4s ease-out both; } .q-classic.sweep .q-ring.r2 { animation-delay: .25s; }
+@keyframes qRip { 0% { opacity: .9; transform: scale(.86); } 100% { opacity: 0; transform: scale(1.22); } }
+.q-hd { font-family: var(--serif); font-weight: 700; fill: #F4EFE6; transition: fill .5s; }
+.q-classic.lock .q-hd { fill: #FFD77E; }
+.q-kb { transition: filter .5s; } .q-classic.lock .q-kb { filter: drop-shadow(0 0 12px rgba(246,196,83,.9)); }
+/* поиск */
+.q-find .q-fill { position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at 50% 44%, rgba(246,196,83,.95) 0%, rgba(226,169,58,.85) 40%, rgba(150,100,30,.9) 100%); clip-path: circle(0% at 50% 44%); transition: clip-path .7s cubic-bezier(.3,.9,.3,1); }
+.q-find.lock .q-fill { clip-path: circle(80% at 50% 44%); }
+.q-find .q-big { position: absolute; left: 50%; top: 40%; width: 170px; height: 170px; margin: -85px 0 0 -85px; }
+.q-find .q-num { position: absolute; left: 0; right: 0; top: calc(40% + 100px); text-align: center; font-family: var(--serif); font-size: 54px; font-weight: 700; line-height: 1; transition: color .4s; }
+.q-find .q-dir { position: absolute; left: 0; right: 0; top: calc(40% + 156px); text-align: center; font-size: 16px; font-weight: 700; color: #C9CEDA; transition: color .4s; }
+.q-find .q-arrow, .q-find .q-kaaba { transition: opacity .35s, transform .5s cubic-bezier(.3,1.4,.5,1); transform-origin: 85px 85px; }
+.q-find .q-kaaba { opacity: 0; transform: scale(.4); }
+.q-find.lock .q-kaaba { opacity: 1; transform: scale(1); } .q-find.lock .q-arrow { opacity: 0; }
+.q-find.lock .q-num, .q-find.lock .q-dir, .q-find.lock .qibla-t, .q-find.lock #qiblaHint, .q-find.lock #qiblaDeg { color: #1A1406; }
+/* луч */
+.q-ray .q-rays { position: absolute; left: 50%; top: 45%; width: 320px; height: 320px; margin: -160px 0 0 -160px; border-radius: 50%; }
+.q-ray .q-col { position: absolute; left: 50%; top: 0; width: 70px; margin-left: -35px; height: 45%; background: linear-gradient(180deg, transparent, rgba(255,215,126,.55) 60%, rgba(255,215,126,.9)); filter: blur(8px); opacity: 0; transform-origin: 50% 100%; transform: scaleY(.2); transition: opacity .6s, transform .9s cubic-bezier(.2,.9,.3,1); pointer-events: none; }
+.q-ray.lock .q-col { opacity: 1; transform: scaleY(1); }
+/* дорога */
+.q-road .q-road { position: absolute; inset: 0; width: 100%; height: 100%; }
+.q-road .q-dist { position: absolute; left: 0; right: 0; top: 46px; text-align: center; font-size: 13px; color: #C9CEDA; z-index: 2; }
+.q-road .q-glow { position: absolute; left: 50%; top: 90px; width: 240px; height: 150px; margin-left: -120px; background: radial-gradient(closest-side, rgba(246,196,83,.55), transparent); opacity: 0; transition: opacity .8s; }
+.q-road.lock .q-glow { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .q-classic.sweep .tk, .q-classic.sweep .q-ring { animation: none; } .q-find .q-fill, .q-ray .q-col { transition: none; } }
