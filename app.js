@@ -3556,7 +3556,7 @@
       const optsHtml = opts.map((o) => opt('setStatus', sh.id + ':' + o[0], cur === o[0], o[1], o[2], o[3], jmCls)).join('') + (jmIn ? '' : '<p class="small sub st-note">' + (sh.id === 'fajr' || sh.id === 'isha' ? PIX['jm_' + sh.id].h + ' (' + PIX['jm_' + sh.id].src + ')' : PG[0][2] + ' (' + PG[0][3] + ')') + '. Награду знает только Аллах. <button class="hd-link" data-a="hdOpen" data-v="' + HD_OF['jm_' + sh.id] + '">Читать хадис полностью</button></p>');
       // уже отмечен и есть сунна: сунна наверху, под ней «Готово», статус можно изменить ниже
       body = first
-        ? head(title, timeLine(k, pr, T) + ' · отмечено: ' + curName) + subsHtml + '<button class="btn gold block st-done-btn" data-a="closeSheet">Готово</button><div class="sh-sec">Изменить статус</div>' + optsHtml + '<button class="btn block quiet" data-a="setStatus" data-v="' + sh.id + ':">Снять отметку</button>'
+        ? head(title, timeLine(k, pr, T) + ' · отмечено: ' + curName) + (() => { const age = sh.rise ? Date.now() - sh.rise : 1e9; return '<div class="sun-blk' + (age < 900 ? ' sun-rise" style="--fx:' + -age + 'ms' : '') + '">'; })() + subsHtml + '<button class="btn gold block st-done-btn" data-a="closeSheet">Готово</button></div><div class="sh-sec">Изменить статус</div>' + optsHtml + '<button class="btn block quiet" data-a="setStatus" data-v="' + sh.id + ':">Снять отметку</button>'
         : head(title, timeLine(k, pr, T) + ' · как вы совершили?') + optsHtml + subsHtml + (cur ? '<button class="btn block quiet" data-a="setStatus" data-v="' + sh.id + ':">Снять отметку</button>' : '');
     } else if (sh.type === 'hadith') {
       const h = HD[sh.id] || HD.fard, blk = (x) => '<figure class="hd-card"><figcaption class="hd-n">' + (/^(Аиш|Умм)/.test(x.n) ? 'Передала' : 'Передал') + ' ' + x.n + '</figcaption><blockquote class="hd-t">' + x.x + '</blockquote><p class="hd-s">' + x.s + (x.g ? ' · ' + x.g : '') + '</p></figure>';
@@ -3865,8 +3865,13 @@
     // v3.17: лист возвращается в строку, из которой раскрылся
     let ghost = null;
     if (oldSheet && !S.sheet && sheetFrom && !REDUCE) { ghost = [oldSheet, document.querySelector('#overlay .scrim')]; ghost.forEach((g) => g && g.remove()); }
+    const fAge = S.sheet && S.sheet.rise ? Date.now() - S.sheet.rise : 1e9;
+    if (fAge < 120 && oldSheet && !stFlip) stFlip = { t: S.sheet.rise, y: new Map([...oldSheet.querySelectorAll('[data-a="setStatus"]')].map((e) => [e.dataset.v, e.getBoundingClientRect().top])) };
+    const flip = stFlip && fAge < 520 && stFlip.t === S.sheet.rise ? stFlip : null; if (!flip) stFlip = null;
     $('#overlay').innerHTML = (held ? '' : vSheet(sheetEnter)) + (S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : '');
     if (ghost) sheetBack(ghost);
+    // v3.17.2: после отметки статусы плавно уходят вниз, освобождая место сунне наверху
+    if (flip) document.querySelectorAll('#overlay .sheet [data-a="setStatus"]').forEach((e) => { const y0 = flip.y.get(e.dataset.v); if (y0 == null || !e.animate) return; const dy = y0 - e.getBoundingClientRect().top; if (Math.abs(dy) > 1) e.animate([{ transform: 'translateY(' + dy.toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 520, delay: -fAge, easing: 'cubic-bezier(.25,.8,.25,1)' }); });
     if (sheetEnter) { const ns = document.querySelector('#overlay .sheet'), tf = tapFrom && Date.now() - tapFrom.t < 900 ? tapFrom : null; sheetFrom = ns && tf && !REDUCE && sheetGrow(ns, tf) ? tf : null; }
     else if (!S.sheet) sheetFrom = null;
     tapFrom = null;
@@ -3876,7 +3881,7 @@
     if (zmVisible()) zmFit();
   }
   /* ===== v3.17: анимации интерфейса ===== */
-  let lastTabIdx = null, tapFrom = null, sheetFrom = null;
+  let lastTabIdx = null, tapFrom = null, sheetFrom = null, stFlip = null;
   // галочка рисуется и «выскакивает»; когда закрыта последняя цель — по списку один раз проходит золотой свет;
   // когда наступает новый намаз — небо переходит в новую фазу на глазах
   // экран часто перерисовывается дважды подряд (отметка, потом «день по плану») — анимации переживают повторную перерисовку
@@ -4556,10 +4561,11 @@
     goalBack() { const g = ensureGoal(); if (g) { g.st = 'new'; saveGam(); render(); } },
     gamToggle() { S.set.gam = S.set.gam === false; saveSettings(); if (S.set.gam) { haptic('notify', 'success'); setTimeout(gamCheck, 300); } render(); },
     toPath() { S.sheet = null; S.tab = 'progress'; S.prog.period = 'path'; render(); $('#scroll').scrollTop = 0; },
-    setStatus(v) { const i = v.indexOf(':'), id = v.slice(0, i), st = v.slice(i + 1); const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state; if (st) d.f[id] = st; else delete d.f[id]; saveDay(k); const good = st && st !== 'missed';
+    setStatus(v) { const i = v.indexOf(':'), id = v.slice(0, i), st = v.slice(i + 1); const k = viewKey(), d = ensureDay(k), was = dayPlan(k).state, was0 = d.f[id]; if (st) d.f[id] = st; else delete d.f[id]; saveDay(k); const good = st && st !== 'missed';
       // после отметки лист остаётся открытым, если при намазе есть сунна: она поднимается наверх
       const keep = good && S.sheet && S.sheet.type === 'status' && prayerSunna(id, k).some((x) => x[2]);
-      if (!keep) S.sheet = null; else S.sheet.top = 1;
+      const wasFirst = !!was0 && was0 !== 'missed';
+      if (!keep) S.sheet = null; else { S.sheet.top = 1; if (!wasFirst && !REDUCE) S.sheet.rise = Date.now(); }
       haptic(good ? 'notify' : 'impact', good ? 'success' : 'light'); render(); if (good) celebrate(id);
       planToast(k, was); },
     setFast(v) { const k = viewKey(), d = ensureDay(k); d.p = v; saveDay(k); S.sheet = null; haptic('select'); render(); },
