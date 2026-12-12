@@ -3813,7 +3813,7 @@
   const sleepScreen = () => S.tab === 'zikr' && S.zView === 'azkar' && !S.sheet && defaultAzTab() === 'sleep';
   /* v3.17: графитовое стекло в тёмной теме — карточки, панель и фон нейтральные, синим остаётся только небо.
      Откат к синему — поставить false (стили — в конце styles.css, блок «v3.17: графит»). */
-  const GRAPHITE = true;
+  const GRAPHITE = false;
   function applyTheme() {
     document.documentElement.classList.toggle('graphite', GRAPHITE);
     let scheme = S.set.theme === 'auto' ? (tg && tg.colorScheme ? tg.colorScheme : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')) : S.set.theme;
