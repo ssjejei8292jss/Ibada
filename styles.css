@@ -1777,3 +1777,18 @@ b, strong { font-weight: 800; }
 .run-card .run-txt > :first-child { margin-top: auto; } .run-card .run-txt > :last-child { margin-bottom: auto; }
 .zt { min-height: 148px; }
 .zt.zt-sm { min-height: 0; }
+
+/* ===== v3.17.11: тасбих «не глядя» и значок на экран «Домой» ===== */
+.blind { position: fixed; inset: 0; z-index: 70; background: #000; animation: blIn .3s ease-out; }
+@keyframes blIn { from { opacity: 0; } to { opacity: 1; } }
+.blind-pad { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 0; background: #000; color: rgba(255,255,255,.34); font: inherit; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.blind-n { font-family: var(--serif); font-size: 96px; line-height: 1; font-weight: 700; color: rgba(255,255,255,.28); }
+.blind-z { font-size: 15px; font-weight: 700; color: rgba(255,255,255,.26); }
+.blind-h { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); left: 24px; right: 24px; font-size: 13px; line-height: 1.5; color: rgba(255,255,255,.30); text-align: center; animation: blHint 6s ease-in forwards; }
+@keyframes blHint { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.blind-pad.hit::after { content: ''; position: absolute; left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; border: 1px solid rgba(255,255,255,.10); animation: blHit .5s ease-out forwards; pointer-events: none; }
+@keyframes blHit { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+.blind-x { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); color: rgba(255,255,255,.5); display: grid; place-items: center; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .blind, .blind-h, .blind-pad.hit::after { animation: none; } }
+.hs-ic { width: 42px; height: 42px; border-radius: 12px; flex: none; display: grid; place-items: center; background: linear-gradient(160deg, rgba(246,196,83,.22), rgba(246,196,83,.08)); color: var(--gold-hi); }
+.hs-row { gap: 12px; }
