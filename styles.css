@@ -1864,9 +1864,24 @@ b, strong { font-weight: 800; }
 .tb-pad.bd { min-height: 320px; }
 .tb-pad .tasbih { pointer-events: none; }
 .tb-pad .tap { pointer-events: none; background: radial-gradient(circle at 50% 35%, var(--surface2) 0%, transparent 70%); }
-.tap-ring { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); }
-.tap-ring .tr-a { stroke-width: 4; }
-.tb-pad .tap #tapGoal { font-size: 14px; font-weight: 700; color: var(--sub); }
-.tb-pad.done .tap #tapGoal { color: var(--emerald-text); }
-.tap-rnd { min-height: 16px; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--gold-hi); opacity: .85; }
 @media (max-height: 700px) { .tb-pad.bd { min-height: 296px; } .tb-txt { padding: 10px 44px; } .tb-ar { font-size: 30px; } }
+/* ===== v3.17.15: под карточкой счёта пусто — «Отменить» в углу, остальное в меню «⋯»; чётки — как в 3.17.10 ===== */
+.tb-more { justify-self: end; width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; color: var(--sub); display: grid; place-items: center; cursor: pointer; }
+.tb-padw { position: relative; flex: 1; display: flex; flex-direction: column; }
+.tb-undo-ic { position: absolute; left: 12px; bottom: 12px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface2); color: var(--sub); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.tb-undo-ic::after { content: ''; position: absolute; inset: -4px; }
+.tb-undo-ic svg { width: 19px; height: 19px; }
+.tb-undo-ic:disabled { opacity: .3; cursor: default; }
+.tb-pad .tap { background: radial-gradient(circle at 50% 35%, var(--surface2) 0%, var(--surface) 70%); }
+.tb-pad .tap #tapGoal { font-size: 13px; font-weight: 700; color: var(--sub); }
+.tb-pad.done .tap #tapGoal { color: var(--gold); }
+.tb-pad .tap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+/* цифры: одинаковой ширины (число не «прыгает» при счёте) и меньше, когда их много */
+.tap-count, .tb-c b, .bl-c b { font-variant-numeric: tabular-nums; }
+.tap-count[data-n="3"] { font-size: 66px; } .tap-count[data-n="4"] { font-size: 52px; } .tap-count[data-n="5"] { font-size: 42px; }
+.tb-c b[data-n="4"] { font-size: 54px; } .tb-c b[data-n="5"] { font-size: 44px; }
+.bl-c b[data-n="4"] { font-size: 68px; } .bl-c b[data-n="5"] { font-size: 54px; }
+.tb-hint { left: 60px; right: 60px; }
+.li-ic { width: 36px; height: 36px; border-radius: 50%; background: var(--surface2); color: var(--sub); display: grid; place-items: center; flex: none; }
+.li-ic svg { width: 18px; height: 18px; }
+.li:disabled { opacity: .45; }
