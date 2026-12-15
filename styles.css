@@ -1779,8 +1779,6 @@ b, strong { font-weight: 800; }
 .zt.zt-sm { min-height: 0; }
 
 /* ===== v3.17.11: тасбих «не глядя» и значок на экран «Домой» ===== */
-.hs-ic { width: 42px; height: 42px; border-radius: 12px; flex: none; display: grid; place-items: center; background: linear-gradient(160deg, rgba(246,196,83,.22), rgba(246,196,83,.08)); color: var(--gold-hi); }
-.hs-row { gap: 12px; }
 
 /* ===== v3.17.12: тасбих по аудиту — площадка счёта на всю нижнюю часть, одно кольцо до цели ===== */
 .tb { display: flex; flex-direction: column; gap: 12px; min-height: calc(100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }

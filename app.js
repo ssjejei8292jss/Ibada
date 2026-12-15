@@ -66,7 +66,7 @@
     learn: { u: {}, xp: 0 },
     tab: 'home', viewKey: null,
     onbLevel: 'ihsan',
-    zView: 'azkar', zSel: 0, azTab: null, duaOpen: -1, duaQ: '', run: null, blind: false, hs: null,
+    zView: 'azkar', zSel: 0, azTab: null, duaOpen: -1, duaQ: '', run: null, blind: false,
     quran: { view: 'surahs', reader: null, meta: null },
     prog: { period: 'week', bar: null, day: null },
     sheet: null, city: { q: '', results: [], loading: false, error: '' },
@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.17.15';
+  const APP_VERSION = '3.17.16';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1224,15 +1224,6 @@
       '<button class="btn gold" data-a="trialStart" data-v="' + ns.ids.join(',') + '">Попробовать</button><button class="btn ghost" data-a="sugLater">Не сейчас</button>'); }
     return '';
   }
-  // v3.17.11: значок на экран «Домой» (Telegram 8.0+): предложить, только если телефон умеет и значка ещё нет
-  const canHS = () => !!(tg && ver('8.0') && typeof tg.addToHomeScreen === 'function' && (S.hs === 'missed' || S.hs === 'unknown'));
-  const daysUsing = () => { const f = firstMark(); if (!f) return 0; const a = parseKey(f), b = parseKey(todayKey()); return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 864e5); };
-  function vHsCard() {
-    // один раз за всё время, на третий день пользования; «Не сейчас» — больше не спрашиваем
-    if (!canHS() || (S.gam && S.gam.hsAsk) || daysUsing() < 2) return '';
-    return '<div class="card pad hs-card"><div class="row" style="gap:12px;align-items:flex-start"><span class="hs-ic">' + I.home + '</span><span class="col grow" style="gap:3px"><span class="li-t">Ибада — одним касанием</span><span class="li-m">Добавьте значок на экран «Домой»: приложение будет открываться сразу на «Сегодня», без поиска в Telegram.</span></span></div>' +
-      '<div class="row" style="gap:8px;margin-top:12px"><button class="btn gold grow" data-a="hsAdd">Добавить значок</button><button class="btn ghost" data-a="hsLater">Не сейчас</button></div></div>';
-  }
   function vHome() {
     const k = viewKey(), today = todayKey(), isToday = k === today, d = getDay(k), lvl = S.set.level;
     const sc = scores(k), T = prayerTimes(k), sk = isToday ? skyState() : null, plan = planFor(k);
@@ -1247,7 +1238,6 @@
     if (isToday && isExc(k)) { const r = excR().find((x) => k >= x[0] && !x[1]) || excR()[excR().length - 1]; parts.push('<div class="card pad exc-card"><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Дни без намаза</span><span class="small sub">С ' + fmtDate(r[0]) + '. Намазы не ждём, ваш счёт дней сохранится. Когда снова начнёте молиться — нажмите «Завершить».</span></span><button class="btn ghost sm" data-a="excEnd">Завершить</button></div>'); }
     if (isToday) parts.push(vHero2(k, d));
     if (isToday) parts.push(vSeason(k));
-    if (isToday) parts.push(vHsCard());
     if (isToday) parts.push(vPlanCards(k));
     const detailed = S.set.detailed && lvl !== 'start';
     parts.push('<section class="sec" aria-label="Намазы"><div class="sec-h"><h2 class="h2">Намазы</h2><span class="sec-m num">' + fardDoneCount(d) + ' из 5</span></div><div class="card list">' + PRAYERS.map((pr) => prRow(k, pr, d, T, sk, detailed, plan)).join('') + '</div></section>');
@@ -1670,7 +1660,7 @@
   function vBlind() {
     if (!S.blind) return '';
     const d = getDay(viewKey()), c = d.z[S.zSel] || 0, z = D.ZIKRS[S.zSel], t = zT(S.zSel);
-    return '<div class="blind" role="dialog" aria-label="Тасбих не глядя"><button class="blind-pad' + (c >= t ? ' done' : '') + '" data-a="blindTap" aria-label="Засчитать один раз: ' + esc(z.short) + '">' +
+    return '<div class="blind" role="dialog" aria-label="Тасбих не глядя"><button class="blind-pad' + (c >= t ? ' done' : '') + (S.blGoalAt && Date.now() - S.blGoalAt < 1600 ? ' goal' : '') + '" data-a="blindTap" aria-label="Засчитать один раз: ' + esc(z.short) + '">' +
       '<span class="bl-top"><span class="bl-z">' + z.short + '</span><span class="bl-h">Касайтесь где угодно.<br>Чтобы выйти, удерживайте ✕</span></span>' +
       tbRing(c, t, 'bl-ring') + '<span class="bl-c"><b class="num" id="blindN" data-n="' + numLen(c) + '">' + c + '</b><small id="blGoal">' + (c >= t ? 'цель выполнена' : 'из ' + t) + '</small></span></button>' +
       '<span class="blind-x" role="button" aria-label="Выйти: удерживайте секунду">' + I.close + '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg></span><i class="bl-rip"></i></div>';
@@ -3572,7 +3562,6 @@
       events.map((e) => { const p = parseKey(e[0]); return '<div class="row"><span class="date-t"><b class="num">' + p.d + '</b><small>' + MONTHS_GEN[p.m - 1].slice(0, 3) + '</small></span><span class="li-c"><span class="li-t">' + e[1][0] + '</span><span class="li-m">' + WD_FULL[weekday(e[0])] + (p.y !== parseKey(t).y ? ' · ' + p.y : '') + ' · ' + e[1][1] + '</span>' + (e[2] ? '<span class="li-m cal-moon">по луне ± 1 день</span>' : '') + '</span></div>'; }).join('') +
       '<p class="small sub cal-note">Даты — по официальному календарю Умм аль-Кура, с ним совпадают прогнозы астрономов ОАЭ. Начало месяца объявляют по наблюдению луны; если у вас месяц начался на день раньше или позже, поправьте в «Дата хиджры» ниже.</p></div></section>');
 
-    if (canHS()) out.push('<button class="card list-row hs-row" data-a="hsAdd"><span class="hs-ic">' + I.home + '</span><span class="col grow" style="gap:2px"><span class="li-t">Значок на экране «Домой»</span><span class="li-m">Открывать «Ибаду» одним касанием</span></span>' + I.chev + '</button>');
     // настройки
     const m = METHODS.find((x) => x[0] === S.set.method);
     const lvlName = { start: 'Начало', effort: 'Усердие', ihsan: 'Ихсан' }[S.set.level] || '—';
@@ -4634,7 +4623,7 @@
       const ts = $('#tasbih'); if (ts) beadsSet(ts, c); if (tc) tc.dataset.n = numLen(c); const bn0 = $('#blindN'); if (bn0) bn0.dataset.n = numLen(c);
       ['#tbArc', '#blArc'].forEach((id) => { const a = $(id); if (a) { a.setAttribute('stroke-dashoffset', (TB_C * (1 - Math.min(1, c / zT(S.zSel)))).toFixed(1)); a.classList.toggle('done', c >= zT(S.zSel)); } });
       const pad = document.querySelector('.tb-pad'); if (pad) { pad.classList.toggle('done', c >= zT(S.zSel)); const h = pad.querySelector('.tb-hint'); if (h) h.textContent = ''; }
-      if (c === zT(S.zSel)) { const bp = document.querySelector('.blind-pad'); if (bp) bp.classList.add('done', 'goal'); }
+      if (c === zT(S.zSel)) { S.blGoalAt = Date.now(); const bp = document.querySelector('.blind-pad'); if (bp) bp.classList.add('done', 'goal'); }
       const zc = $('#zc' + S.zSel); if (zc) { zc.textContent = c; zc.style.color = c >= zT(S.zSel) ? 'var(--emerald-text)' : 'var(--text)'; }
       const zb = $('#zb' + S.zSel); if (zb) zb.style.width = Math.min(100, c / zT(S.zSel) * 100) + '%';
       const ztot = d.z.reduce((a, b) => a + b, 0), zt = $('#zTotal'); if (zt) zt.textContent = ztot;
@@ -4656,8 +4645,6 @@
       render();
     },
     blindTap() { if (!S.blind) return; A.tap(); const n = $('#blindN'), d = getDay(viewKey()); if (n) n.textContent = d.z[S.zSel] || 0; },
-    hsAdd() { try { if (tg && tg.addToHomeScreen) tg.addToHomeScreen(); } catch (e) {} S.gam.hsAsk = 2; saveGam(); render(); },
-    hsLater() { S.gam.hsAsk = 1; saveGam(); haptic('select'); render(); },
     tapUndo() { const k = viewKey(), d = ensureDay(k), u = S.zUndo; if (u && u.k === k && u.i === S.zSel && !(d.z[S.zSel] || 0)) { d.z[S.zSel] = u.c; S.zUndo = null; toast('Счёт возвращён: ' + u.c); } else d.z[S.zSel] = Math.max(0, (d.z[S.zSel] || 0) - 1); saveDay(k); render(); },
     tapReset() { const k = viewKey(), d = ensureDay(k), c = d.z[S.zSel] || 0; if (S.sheet && S.sheet.type === 'tbmenu') S.sheet = null; if (!c) { render(); return; } S.zUndo = { k, i: S.zSel, c }; d.z[S.zSel] = 0; saveDay(k); render(); toast('Сброшено. «Отменить» вернёт ' + c); },
     azTab(v) { S.azTab = v; S.slOpen = null; render(); $('#scroll').scrollTop = 0; },
@@ -4913,10 +4900,6 @@
       try { if (ver('7.7')) tg.disableVerticalSwipes(); } catch (e) {}
       try { if (ver('6.1')) tg.BackButton.onClick(goBack); } catch (e) {}
       try { tg.onEvent('themeChanged', () => render()); } catch (e) {}
-      try {
-        if (ver('8.0') && typeof tg.checkHomeScreenStatus === 'function') tg.checkHomeScreenStatus((st) => { S.hs = st; if (S.loaded) render(); });
-        tg.onEvent('homeScreenAdded', () => { S.hs = 'added'; if (S.gam) { S.gam.hsAsk = 2; saveGam(); } toast('Значок «Ибады» добавлен на экран «Домой»'); render(); });
-      } catch (e) {}
     }
     render();
     await loadAll();
