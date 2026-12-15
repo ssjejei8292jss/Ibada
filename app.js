@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.17.12';
+  const APP_VERSION = '3.17.14';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1635,23 +1635,33 @@
      одно кольцо = счёт / цель с делениями на 33, 66, 99; золото только у прогресса; «Сбросить» отдельно и тихо */
   const TB_R = 104, TB_C = 2 * Math.PI * TB_R;
   function tbRing(c, t, cls) {
-    const f = Math.min(1, c / t), notch = (t <= 200 ? [33, 66, 99, 132, 165, 198] : []).filter((n) => n <= t - 6).map((n) => { const a = (n / t) * 2 * Math.PI - Math.PI / 2;
+    const f = Math.min(1, c / t), notch = [].map((n) => { const a = (n / t) * 2 * Math.PI - Math.PI / 2;
       return '<line x1="' + (120 + Math.cos(a) * (TB_R - 7)).toFixed(1) + '" y1="' + (120 + Math.sin(a) * (TB_R - 7)).toFixed(1) + '" x2="' + (120 + Math.cos(a) * (TB_R + 7)).toFixed(1) + '" y2="' + (120 + Math.sin(a) * (TB_R + 7)).toFixed(1) + '"/>'; }).join('');
     return '<svg class="' + cls + '" viewBox="0 0 240 240" aria-hidden="true"><circle class="tr-t" cx="120" cy="120" r="' + TB_R + '"/><g class="tr-n">' + notch + '</g>' +
       '<circle class="tr-a' + (c >= t ? ' done' : '') + '" id="' + (cls === 'bl-ring' ? 'blArc' : 'tbArc') + '" cx="120" cy="120" r="' + TB_R + '" stroke-dasharray="' + TB_C.toFixed(1) + '" stroke-dashoffset="' + (TB_C * (1 - f)).toFixed(1) + '" transform="rotate(-90 120 120)"/></svg>';
   }
+  /* v3.17.14 · текст зикра — в своей карточке (арабский → черта → транскрипция → перевод, «О награде» — значок в углу);
+     счёт — в карточке под ним: чётки (33 бусины + кольцо до цели + «круг 2 из 3») или одно кольцо — выбирает человек */
+  const bdC = (c, t) => (c === t && t % 33 === 1 ? c - 1 : c);
+  function tbRound(c, t) { const R = Math.round(t / 33); return R >= 2 && c < t ? 'круг ' + Math.min(R, Math.floor(c / 33) + 1) + ' из ' + R : ''; }
+  const tbBeads = () => S.set.tbView !== 'ring';
   function vTasbih(d) {
-    const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0, t = zT(S.zSel);
+    const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0, t = zT(S.zSel), f = Math.min(1, c / t), bd = tbBeads();
+    const canUndo = c || (S.zUndo && S.zUndo.i === S.zSel && S.zUndo.k === viewKey());
+    const goal = '<small id="tapGoal">' + (c >= t ? 'цель выполнена' : 'из ' + t) + '</small>';
     return '<div class="tb">' +
-      '<div class="tb-top">' + zBack('hub', 'Зикр') + '<button class="tb-pick" data-a="zView" data-v="zlist" aria-label="Сменить зикр: сейчас ' + esc(z.short) + '"><span>' + z.short + '</span>' + I.down + '</button>' +
-        '</div>' +
-      '<div class="tb-txt"><p class="tb-ar" lang="ar">' + z.ar + '</p><p class="tb-tr">' + z.ru + '</p><p class="tb-ru">' + z.tr + '</p>' +
-        (z.hd && HD[z.hd] ? '<button class="tb-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'О награде</button>' : '') + '</div>' +
+      '<div class="tb-top">' + zBack('hub', 'Зикр') + '<button class="tb-pick" data-a="sheet" data-v="zpick" aria-label="Сменить зикр: сейчас ' + esc(z.short) + '"><span>' + z.short + '</span>' + I.down + '</button><span></span></div>' +
+      '<div class="tb-txt' + (z.ar.length > 26 ? ' long' : '') + '"><p class="tb-ar" lang="ar">' + z.ar + '</p><p class="tb-tr">' + z.ru + '</p><p class="tb-ru">' + z.tr + '</p>' +
+        (z.hd && HD[z.hd] ? '<button class="tb-hd" data-a="hdOpen" data-v="' + z.hd + '" aria-label="Хадис о награде">' + I.book + '</button>' : '') + '</div>' +
       vZImg(z, c) +
-      '<button class="tb-pad' + (c >= t ? ' done' : '') + '" data-a="tap" aria-label="Засчитать один раз">' + tbRing(c, t, 'tb-ring') +
-        '<span class="tb-c"><b class="num" id="tapCount">' + c + '</b><small id="tapGoal">' + (c >= t ? 'цель выполнена' : 'из ' + t) + '</small></span>' +
-        '<span class="tb-hint">' + (c ? '' : 'Касайтесь в любом месте карточки') + '</span><i class="tb-rip"></i></button>' +
-      '<div class="tb-ctl"><button class="tb-undo" id="tbUndo" data-a="tapUndo"' + (c || (S.zUndo && S.zUndo.i === S.zSel && S.zUndo.k === viewKey()) ? '' : ' disabled') + '>' + I.undo + 'Отменить</button>' +
+      '<button class="tb-pad' + (c >= t ? ' done' : '') + (bd ? ' bd' : '') + '" data-a="tap" aria-label="Засчитать один раз">' +
+        (bd ? '<span class="tasbih" id="tasbih">' + beadsHtml(bdC(c, t)) + '<span class="tap">' +
+            '<svg class="tap-ring" viewBox="14 14 212 212" aria-hidden="true"><circle class="tr-a' + (c >= t ? ' done' : '') + '" id="tbArc" cx="120" cy="120" r="' + TB_R + '" stroke-dasharray="' + TB_C.toFixed(1) + '" stroke-dashoffset="' + (TB_C * (1 - f)).toFixed(1) + '" transform="rotate(-90 120 120)"/></svg>' +
+            '<span class="tap-count num" id="tapCount">' + c + '</span>' + goal + '<span class="tap-rnd" id="tapRnd">' + tbRound(c, t) + '</span></span></span>'
+          : tbRing(c, t, 'tb-ring') + '<span class="tb-c"><b class="num" id="tapCount">' + c + '</b>' + goal + '</span>' +
+            '<span class="tb-hint">' + (c ? '' : 'Касайтесь в любом месте карточки') + '</span>') +
+        '<i class="tb-rip"></i></button>' +
+      '<div class="tb-ctl"><button class="tb-undo" id="tbUndo" data-a="tapUndo"' + (canUndo ? '' : ' disabled') + '>' + I.undo + 'Отменить</button>' +
         '<button class="tb-blind" data-a="blindOn" aria-label="Не глядя: тёмный экран, счёт касаниями">' + I.eyeOff + 'Не глядя</button>' +
         '<button class="tb-reset" id="tbReset" data-a="tapReset"' + (c ? '' : ' disabled') + '>Сбросить</button></div>' +
       '</div>';
@@ -1672,8 +1682,12 @@
     const order = D.ZIKRS.map((x, i) => i).sort((a, b) => ((zg[D.ZIKRS[b].id] ? 1 : 0) - (zg[D.ZIKRS[a].id] ? 1 : 0)) || a - b);
     return '<div class="z-head">' + zBack('tasbih', 'Тасбих') + '<button class="z-swap" data-a="sheet" data-v="zplan">' + (L.length ? 'План · ' + got + ' из ' + L.length : 'Составить план') + '</button></div>' +
       '<div class="z-title"><span class="z-h1">Все зикры</span><span class="small sub">Из плана — первыми</span></div>' +
-      '<div class="card zl">' + order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i);
-        return '<button class="zl-row' + (n >= t ? ' done' : '') + (i === S.zSel ? ' on' : '') + '" data-a="zPick" data-v="' + i + '">' + ringSvg(34, n / t, n >= t, n >= t ? I.check : '') + '<span class="col grow" style="gap:1px;min-width:0"><span class="zl-t">' + x.short + (zg[x.id] ? ' <span class="zp-tag">план</span>' : '') + (ZI[x.id] ? ' <span class="z-im" title="Есть образ награды">' + ZI_GLYPH[ZI[x.id]] + '</span>' : '') + '</span><span class="zl-s">' + esc(x.tr) + '</span></span><span class="zl-n num">' + n + '/' + t + '</span></button>'; }).join('') + '</div>';
+      '<div class="card zl">' + zRows(d) + '</div>';
+  }
+  function zRows(d) {
+    const zg = zgOf(), order = D.ZIKRS.map((x, i) => i).sort((a, b) => ((zg[D.ZIKRS[b].id] ? 1 : 0) - (zg[D.ZIKRS[a].id] ? 1 : 0)) || a - b);
+    return order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i);
+        return '<button class="zl-row' + (n >= t ? ' done' : '') + (i === S.zSel ? ' on' : '') + '" data-a="zPick" data-v="' + i + '">' + ringSvg(34, n / t, n >= t, n >= t ? I.check : '') + '<span class="col grow" style="gap:1px;min-width:0"><span class="zl-t">' + x.short + (zg[x.id] ? ' <span class="zp-tag">план</span>' : '') + (ZI[x.id] ? ' <span class="z-im" title="Есть образ награды">' + ZI_GLYPH[ZI[x.id]] + '</span>' : '') + '</span><span class="zl-s">' + esc(x.tr) + '</span></span><span class="zl-n num">' + (n >= t ? n : n + '/' + t) + '</span></button>'; }).join('');
   }
   // поиск понимает простые слова, которых нет в названиях: «дорога», «болезнь», «спать», «еда»…
   const DUA_KW = { 'Сон и пробуждение': 'сон спать заснуть проснуться пробуждение кошмар ночь', 'Омовение, мечеть и азан': 'омовение вуду мечеть азан призыв намаз',
@@ -3729,6 +3743,13 @@
         '<p class="cel-q">' + W[0] + ' <span class="sub">' + W[1] + '</span></p>' +
         '<p class="cel-d"><span lang="ar" class="ar">تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ</span><span>Такаббаля-Ллаху минна ва минкум — да примет Аллах от нас и от вас</span></p>' +
         '<button class="btn gold block" data-a="closeSheet">Альхамдулиллях</button></div>';
+    } else if (sh.type === 'zpick') {
+      // v3.17.14: зикр выбирается листом поверх тасбиха; тут же — вид счёта и план
+      const d = getDay(viewKey()), L = zikrList(), got = L.filter((x) => ((d.z || [])[x.i] || 0) >= x.n).length, bd = tbBeads();
+      body = head('Все зикры', 'Из плана — первыми') + '<div class="card zl">' + zRows(d) + '</div>' +
+        '<div class="col" style="gap:8px;padding:14px 6px 4px"><span style="font-size:15px;font-weight:700">Вид счёта</span><div class="seg" role="group" aria-label="Вид счёта">' +
+        '<button class="' + (bd ? 'on' : '') + '" data-a="tbView" data-v="beads">Чётки</button><button class="' + (bd ? '' : 'on') + '" data-a="tbView" data-v="ring">Кольцо</button></div></div>' +
+        '<button class="btn ghost block" style="margin-top:10px" data-a="sheet" data-v="zplan">' + (L.length ? 'План зикров · ' + got + ' из ' + L.length : 'Составить план зикров') + '</button>';
     } else if (sh.type === 'zplan') {
       // v3.4: план зикров на день — сам человек выбирает зикры и количество
       const L = zikrList(), tot = L.reduce((x, y) => x + y.n, 0), hOn = planNow().indexOf('zikr') >= 0;
@@ -4552,7 +4573,8 @@
     setTheme(v) { S.set.theme = v; saveSettings(); S.sheet = null; render(); },
     backToday() { S.viewKey = null; render(); $('#scroll').scrollTop = 0; },
     zView(v) { S.zView = v; S.azTab = null; render(); $('#scroll').scrollTop = 0; },
-    zPick(v) { S.zSel = +v; S.zView = 'tasbih'; haptic('select'); render(); $('#scroll').scrollTop = 0; },
+    zPick(v) { S.zSel = +v; S.zView = 'tasbih'; if (S.sheet && S.sheet.type === 'zpick') S.sheet = null; haptic('select'); render(); $('#scroll').scrollTop = 0; },
+    tbView(v) { S.set.tbView = v === 'ring' ? 'ring' : 'beads'; saveSettings(); haptic('select'); render(); },
     azOpen(v) { S.zView = 'azkar'; S.azTab = v || null; S.slOpen = null; render(); $('#scroll').scrollTop = 0; },
     azAfterDone() { const k = viewKey(), d = ensureDay(k), p = azAfterFor(); d.s[p + 'Azkar'] = 1; saveDay(k); haptic('notify', 'success'); toast('Азкары после ' + NM_GEN(p) + ' отмечены'); },
     runStart(v0) {
@@ -4606,7 +4628,7 @@
       const tc = $('#tapCount'); if (tc) tc.textContent = c;
       ['#tapGoal', '#blGoal'].forEach((id) => { const g = $(id); if (g) { const zt0 = zT(S.zSel); g.textContent = c >= zt0 ? 'цель выполнена' : 'из ' + zt0; } });
       ['#tbUndo', '#tbReset'].forEach((id) => { const b = $(id); if (b) b.disabled = false; });
-      const ts = $('#tasbih'); if (ts) beadsSet(ts, c);
+      const ts = $('#tasbih'); if (ts) beadsSet(ts, bdC(c, zT(S.zSel))); const trd = $('#tapRnd'); if (trd) trd.textContent = tbRound(c, zT(S.zSel));
       ['#tbArc', '#blArc'].forEach((id) => { const a = $(id); if (a) { a.setAttribute('stroke-dashoffset', (TB_C * (1 - Math.min(1, c / zT(S.zSel)))).toFixed(1)); a.classList.toggle('done', c >= zT(S.zSel)); } });
       const pad = document.querySelector('.tb-pad'); if (pad) { pad.classList.toggle('done', c >= zT(S.zSel)); const h = pad.querySelector('.tb-hint'); if (h) h.textContent = ''; }
       if (c === zT(S.zSel)) { const bp = document.querySelector('.blind-pad'); if (bp) bp.classList.add('done', 'goal'); }

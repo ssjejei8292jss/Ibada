@@ -1850,3 +1850,23 @@ b, strong { font-weight: 800; }
 .tb:has(.zi-stage) .tb-pad { min-height: 250px; }
 .tb:has(.zi-stage) .tb-hint { display: none; }
 @media (max-height: 700px) { .tb { gap: 8px; } .tb-ar { font-size: 30px; line-height: 1.6; } .tb-pad { min-height: 240px; } .tb-ring { width: min(56vw, 210px); height: min(56vw, 210px); } }
+/* ===== v3.17.14: текст зикра в карточке, чётки или кольцо ===== */
+.tb-top { grid-template-columns: 1fr auto 1fr; }
+.tb-txt { position: relative; padding: 14px 48px; border-radius: 24px; border: 1px solid var(--line); background: var(--surface); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); gap: 0; }
+.tb-txt p { text-wrap: balance; }
+.tb-ar { font-family: var(--arabic); font-size: 34px; line-height: 1.6; color: var(--gold-hi); }
+.tb-txt.long .tb-ar { font-size: 28px; line-height: 1.75; }
+.tb-tr { position: relative; margin-top: 8px !important; padding-top: 10px; font-size: 16px; font-weight: 700; opacity: 1; }
+.tb-tr::before { content: ''; position: absolute; top: 0; left: 50%; width: 36px; margin-left: -18px; border-top: 1px solid var(--gold-line); }
+.tb-ru { margin-top: 2px !important; }
+.tb-hd { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; min-height: 0; margin: 0; padding: 0; justify-content: center; border-radius: 50%; background: var(--gold-soft); color: var(--gold-hi); }
+.tb-hd::after { content: ''; position: absolute; inset: -4px; }
+.tb-pad.bd { min-height: 320px; }
+.tb-pad .tasbih { pointer-events: none; }
+.tb-pad .tap { pointer-events: none; background: radial-gradient(circle at 50% 35%, var(--surface2) 0%, transparent 70%); }
+.tap-ring { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); }
+.tap-ring .tr-a { stroke-width: 4; }
+.tb-pad .tap #tapGoal { font-size: 14px; font-weight: 700; color: var(--sub); }
+.tb-pad.done .tap #tapGoal { color: var(--emerald-text); }
+.tap-rnd { min-height: 16px; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--gold-hi); opacity: .85; }
+@media (max-height: 700px) { .tb-pad.bd { min-height: 296px; } .tb-txt { padding: 10px 44px; } .tb-ar { font-size: 30px; } }
