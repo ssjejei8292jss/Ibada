@@ -66,7 +66,7 @@
     learn: { u: {}, xp: 0 },
     tab: 'home', viewKey: null,
     onbLevel: 'ihsan',
-    zView: 'azkar', zSel: 0, azTab: null, duaOpen: -1, duaQ: '', run: null,
+    zView: 'azkar', zSel: 0, azTab: null, duaOpen: -1, duaQ: '', run: null, blind: false, hs: null,
     quran: { view: 'surahs', reader: null, meta: null },
     prog: { period: 'week', bar: null, day: null },
     sheet: null, city: { q: '', results: [], loading: false, error: '' },
@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.17.10';
+  const APP_VERSION = '3.17.15';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -929,6 +929,11 @@
     checkSm: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
     down: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:.75"><path d="m7 10 5 5 5-5"/></svg>',
     chev: '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+    undo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+    dots: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+    reset: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.8L3 8"/><path d="M3 3v5h5"/></svg>',
+    eyeOff: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 4.5 10 6-.4.6-1.3 1.8-2.6 3M6.4 7.4C4.4 8.7 2.9 10.6 2 12c1 1.5 5 6 10 6 1.6 0 3-.4 4.3-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+    home: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10 18h4"/><path d="M12 7v6M9 10h6"/></svg>',
     chevL: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
     expand: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
     back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>',
@@ -1219,6 +1224,15 @@
       '<button class="btn gold" data-a="trialStart" data-v="' + ns.ids.join(',') + '">Попробовать</button><button class="btn ghost" data-a="sugLater">Не сейчас</button>'); }
     return '';
   }
+  // v3.17.11: значок на экран «Домой» (Telegram 8.0+): предложить, только если телефон умеет и значка ещё нет
+  const canHS = () => !!(tg && ver('8.0') && typeof tg.addToHomeScreen === 'function' && (S.hs === 'missed' || S.hs === 'unknown'));
+  const daysUsing = () => { const f = firstMark(); if (!f) return 0; const a = parseKey(f), b = parseKey(todayKey()); return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 864e5); };
+  function vHsCard() {
+    // один раз за всё время, на третий день пользования; «Не сейчас» — больше не спрашиваем
+    if (!canHS() || (S.gam && S.gam.hsAsk) || daysUsing() < 2) return '';
+    return '<div class="card pad hs-card"><div class="row" style="gap:12px;align-items:flex-start"><span class="hs-ic">' + I.home + '</span><span class="col grow" style="gap:3px"><span class="li-t">Ибада — одним касанием</span><span class="li-m">Добавьте значок на экран «Домой»: приложение будет открываться сразу на «Сегодня», без поиска в Telegram.</span></span></div>' +
+      '<div class="row" style="gap:8px;margin-top:12px"><button class="btn gold grow" data-a="hsAdd">Добавить значок</button><button class="btn ghost" data-a="hsLater">Не сейчас</button></div></div>';
+  }
   function vHome() {
     const k = viewKey(), today = todayKey(), isToday = k === today, d = getDay(k), lvl = S.set.level;
     const sc = scores(k), T = prayerTimes(k), sk = isToday ? skyState() : null, plan = planFor(k);
@@ -1233,6 +1247,7 @@
     if (isToday && isExc(k)) { const r = excR().find((x) => k >= x[0] && !x[1]) || excR()[excR().length - 1]; parts.push('<div class="card pad exc-card"><span class="col grow" style="gap:3px"><span style="font-size:15px;font-weight:800">Дни без намаза</span><span class="small sub">С ' + fmtDate(r[0]) + '. Намазы не ждём, ваш счёт дней сохранится. Когда снова начнёте молиться — нажмите «Завершить».</span></span><button class="btn ghost sm" data-a="excEnd">Завершить</button></div>'); }
     if (isToday) parts.push(vHero2(k, d));
     if (isToday) parts.push(vSeason(k));
+    if (isToday) parts.push(vHsCard());
     if (isToday) parts.push(vPlanCards(k));
     const detailed = S.set.detailed && lvl !== 'start';
     parts.push('<section class="sec" aria-label="Намазы"><div class="sec-h"><h2 class="h2">Намазы</h2><span class="sec-m num">' + fardDoneCount(d) + ' из 5</span></div><div class="card list">' + PRAYERS.map((pr) => prRow(k, pr, d, T, sk, detailed, plan)).join('') + '</div></section>');
@@ -1618,21 +1633,59 @@
     if (set === 'after') out.push('<p class="small sub az-note">Предварительный набор: тексты ждут проверки знающим человеком.</p>');
     return out.join('');
   }
+  /* v3.17.12 · тасбих по аудиту: одно главное действие — счёт; вся нижняя часть экрана — площадка;
+     одно кольцо = счёт / цель с делениями на 33, 66, 99; золото только у прогресса; «Сбросить» отдельно и тихо */
+  const TB_R = 104, TB_C = 2 * Math.PI * TB_R;
+  function tbRing(c, t, cls) {
+    const f = Math.min(1, c / t), notch = [].map((n) => { const a = (n / t) * 2 * Math.PI - Math.PI / 2;
+      return '<line x1="' + (120 + Math.cos(a) * (TB_R - 7)).toFixed(1) + '" y1="' + (120 + Math.sin(a) * (TB_R - 7)).toFixed(1) + '" x2="' + (120 + Math.cos(a) * (TB_R + 7)).toFixed(1) + '" y2="' + (120 + Math.sin(a) * (TB_R + 7)).toFixed(1) + '"/>'; }).join('');
+    return '<svg class="' + cls + '" viewBox="0 0 240 240" aria-hidden="true"><circle class="tr-t" cx="120" cy="120" r="' + TB_R + '"/><g class="tr-n">' + notch + '</g>' +
+      '<circle class="tr-a' + (c >= t ? ' done' : '') + '" id="' + (cls === 'bl-ring' ? 'blArc' : 'tbArc') + '" cx="120" cy="120" r="' + TB_R + '" stroke-dasharray="' + TB_C.toFixed(1) + '" stroke-dashoffset="' + (TB_C * (1 - f)).toFixed(1) + '" transform="rotate(-90 120 120)"/></svg>';
+  }
+  /* v3.17.15 · текст зикра — в своей карточке; счёт — в карточке под ним: чётки (как были, без изменений) или одно кольцо.
+     Под карточкой ничего нет: «Отменить» — значок в её углу, «Не глядя», «Сбросить» и вид счёта — в меню «⋯» */
+  const tbBeads = () => S.set.tbView !== 'ring';
+  const numLen = (c) => String(c).length; // длинные числа (1033) уменьшаются, чтобы не вылезать за круг
   function vTasbih(d) {
-    const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0;
-    return '<div class="z-head">' + zBack('hub', 'Зикр') + '<button class="z-swap" data-a="zView" data-v="zlist">Сменить зикр ' + I.chev + '</button></div>' +
-      '<div class="z-txt"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div>' + (z.hd && HD[z.hd] ? '<button class="z-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'Хадис о награде</button>' : '') + '</div>' +
+    const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0, t = zT(S.zSel), bd = tbBeads();
+    const canUndo = c || (S.zUndo && S.zUndo.i === S.zSel && S.zUndo.k === viewKey());
+    return '<div class="tb">' +
+      '<div class="tb-top">' + zBack('hub', 'Зикр') + '<button class="tb-pick" data-a="sheet" data-v="zpick" aria-label="Сменить зикр: сейчас ' + esc(z.short) + '"><span>' + z.short + '</span>' + I.down + '</button>' +
+        '<button class="tb-more" data-a="sheet" data-v="tbmenu" aria-label="Ещё: не глядя, сбросить, вид счёта">' + I.dots + '</button></div>' +
+      '<div class="tb-txt' + (z.ar.length > 26 ? ' long' : '') + '"><p class="tb-ar" lang="ar">' + z.ar + '</p><p class="tb-tr">' + z.ru + '</p><p class="tb-ru">' + z.tr + '</p>' +
+        (z.hd && HD[z.hd] ? '<button class="tb-hd" data-a="hdOpen" data-v="' + z.hd + '" aria-label="Хадис о награде">' + I.book + '</button>' : '') + '</div>' +
       vZImg(z, c) +
-      '<div class="tasbih" id="tasbih">' + beadsHtml(c) + '<button class="tap" data-a="tap" aria-label="Добавить один зикр"><span class="tap-count num" id="tapCount">' + c + '</span><span class="small" id="tapGoal" style="font-weight:700;color:' + (c >= zT(S.zSel) ? 'var(--gold)' : 'var(--sub)') + '">' + (c >= zT(S.zSel) ? 'цель выполнена' : 'из ' + zT(S.zSel)) + '</span></button></div>' +
-      '<div class="row" style="justify-content:center;gap:10px"><button class="btn ghost sm" data-a="tapUndo">Отменить</button><button class="btn ghost sm" data-a="tapReset">Сбросить</button></div>';
+      '<div class="tb-padw"><button class="tb-pad' + (c >= t ? ' done' : '') + (bd ? ' bd' : '') + '" data-a="tap" aria-label="Засчитать один раз">' +
+        (bd ? '<span class="tasbih" id="tasbih">' + beadsHtml(c) + '<span class="tap"><span class="tap-count num" id="tapCount" data-n="' + numLen(c) + '">' + c + '</span>' +
+            '<span class="small" id="tapGoal">' + (c >= t ? 'цель выполнена' : 'из ' + t) + '</span></span></span>'
+          : tbRing(c, t, 'tb-ring') + '<span class="tb-c"><b class="num" id="tapCount" data-n="' + numLen(c) + '">' + c + '</b><small id="tapGoal">' + (c >= t ? 'цель выполнена' : 'из ' + t) + '</small></span>' +
+            '<span class="tb-hint">' + (c ? '' : 'Касайтесь в любом месте карточки') + '</span>') +
+        '<i class="tb-rip"></i></button>' +
+        '<button class="tb-undo-ic" id="tbUndo" data-a="tapUndo" aria-label="Отменить последнее касание"' + (canUndo ? '' : ' disabled') + '>' + I.undo + '</button></div>' +
+      '</div>';
+  }
+  /* v3.17.12 · «не глядя» по аудиту: чёрный экран на весь Telegram; выход — только удержанием ✕ (касание ✕ тоже считается);
+     число и подписи тусклые, но читаемые (≈6:1 и ≈4,6:1); отклик — там, где коснулся палец */
+  let blindLock = null, blindTg = null;
+  function vBlind() {
+    if (!S.blind) return '';
+    const d = getDay(viewKey()), c = d.z[S.zSel] || 0, z = D.ZIKRS[S.zSel], t = zT(S.zSel);
+    return '<div class="blind" role="dialog" aria-label="Тасбих не глядя"><button class="blind-pad' + (c >= t ? ' done' : '') + '" data-a="blindTap" aria-label="Засчитать один раз: ' + esc(z.short) + '">' +
+      '<span class="bl-top"><span class="bl-z">' + z.short + '</span><span class="bl-h">Касайтесь где угодно.<br>Чтобы выйти, удерживайте ✕</span></span>' +
+      tbRing(c, t, 'bl-ring') + '<span class="bl-c"><b class="num" id="blindN" data-n="' + numLen(c) + '">' + c + '</b><small id="blGoal">' + (c >= t ? 'цель выполнена' : 'из ' + t) + '</small></span></button>' +
+      '<span class="blind-x" role="button" aria-label="Выйти: удерживайте секунду">' + I.close + '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg></span><i class="bl-rip"></i></div>';
   }
   function vZList(d) {
     const zg = zgOf(), L = zikrList(), got = L.filter((x) => ((d.z || [])[x.i] || 0) >= x.n).length;
     const order = D.ZIKRS.map((x, i) => i).sort((a, b) => ((zg[D.ZIKRS[b].id] ? 1 : 0) - (zg[D.ZIKRS[a].id] ? 1 : 0)) || a - b);
     return '<div class="z-head">' + zBack('tasbih', 'Тасбих') + '<button class="z-swap" data-a="sheet" data-v="zplan">' + (L.length ? 'План · ' + got + ' из ' + L.length : 'Составить план') + '</button></div>' +
       '<div class="z-title"><span class="z-h1">Все зикры</span><span class="small sub">Из плана — первыми</span></div>' +
-      '<div class="card zl">' + order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i);
-        return '<button class="zl-row' + (n >= t ? ' done' : '') + (i === S.zSel ? ' on' : '') + '" data-a="zPick" data-v="' + i + '">' + ringSvg(34, n / t, n >= t, n >= t ? I.check : '') + '<span class="col grow" style="gap:1px;min-width:0"><span class="zl-t">' + x.short + (zg[x.id] ? ' <span class="zp-tag">план</span>' : '') + (ZI[x.id] ? ' <span class="z-im" title="Есть образ награды">' + ZI_GLYPH[ZI[x.id]] + '</span>' : '') + '</span><span class="zl-s">' + esc(x.tr) + '</span></span><span class="zl-n num">' + n + '/' + t + '</span></button>'; }).join('') + '</div>';
+      '<div class="card zl">' + zRows(d) + '</div>';
+  }
+  function zRows(d) {
+    const zg = zgOf(), order = D.ZIKRS.map((x, i) => i).sort((a, b) => ((zg[D.ZIKRS[b].id] ? 1 : 0) - (zg[D.ZIKRS[a].id] ? 1 : 0)) || a - b);
+    return order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i);
+        return '<button class="zl-row' + (n >= t ? ' done' : '') + (i === S.zSel ? ' on' : '') + '" data-a="zPick" data-v="' + i + '">' + ringSvg(34, n / t, n >= t, n >= t ? I.check : '') + '<span class="col grow" style="gap:1px;min-width:0"><span class="zl-t">' + x.short + (zg[x.id] ? ' <span class="zp-tag">план</span>' : '') + (ZI[x.id] ? ' <span class="z-im" title="Есть образ награды">' + ZI_GLYPH[ZI[x.id]] + '</span>' : '') + '</span><span class="zl-s">' + esc(x.tr) + '</span></span><span class="zl-n num">' + (n >= t ? n : n + '/' + t) + '</span></button>'; }).join('');
   }
   // поиск понимает простые слова, которых нет в названиях: «дорога», «болезнь», «спать», «еда»…
   const DUA_KW = { 'Сон и пробуждение': 'сон спать заснуть проснуться пробуждение кошмар ночь', 'Омовение, мечеть и азан': 'омовение вуду мечеть азан призыв намаз',
@@ -3519,6 +3572,7 @@
       events.map((e) => { const p = parseKey(e[0]); return '<div class="row"><span class="date-t"><b class="num">' + p.d + '</b><small>' + MONTHS_GEN[p.m - 1].slice(0, 3) + '</small></span><span class="li-c"><span class="li-t">' + e[1][0] + '</span><span class="li-m">' + WD_FULL[weekday(e[0])] + (p.y !== parseKey(t).y ? ' · ' + p.y : '') + ' · ' + e[1][1] + '</span>' + (e[2] ? '<span class="li-m cal-moon">по луне ± 1 день</span>' : '') + '</span></div>'; }).join('') +
       '<p class="small sub cal-note">Даты — по официальному календарю Умм аль-Кура, с ним совпадают прогнозы астрономов ОАЭ. Начало месяца объявляют по наблюдению луны; если у вас месяц начался на день раньше или позже, поправьте в «Дата хиджры» ниже.</p></div></section>');
 
+    if (canHS()) out.push('<button class="card list-row hs-row" data-a="hsAdd"><span class="hs-ic">' + I.home + '</span><span class="col grow" style="gap:2px"><span class="li-t">Значок на экране «Домой»</span><span class="li-m">Открывать «Ибаду» одним касанием</span></span>' + I.chev + '</button>');
     // настройки
     const m = METHODS.find((x) => x[0] === S.set.method);
     const lvlName = { start: 'Начало', effort: 'Усердие', ihsan: 'Ихсан' }[S.set.level] || '—';
@@ -3687,6 +3741,18 @@
         '<p class="cel-q">' + W[0] + ' <span class="sub">' + W[1] + '</span></p>' +
         '<p class="cel-d"><span lang="ar" class="ar">تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ</span><span>Такаббаля-Ллаху минна ва минкум — да примет Аллах от нас и от вас</span></p>' +
         '<button class="btn gold block" data-a="closeSheet">Альхамдулиллях</button></div>';
+    } else if (sh.type === 'zpick') {
+      // v3.17.14: зикр выбирается листом поверх тасбиха; тут же — вид счёта и план
+      const d = getDay(viewKey()), L = zikrList(), got = L.filter((x) => ((d.z || [])[x.i] || 0) >= x.n).length, bd = tbBeads();
+      body = head('Все зикры', 'Из плана — первыми') + '<div class="card zl">' + zRows(d) + '</div>' +
+        '<button class="btn ghost block" style="margin-top:12px" data-a="sheet" data-v="zplan">' + (L.length ? 'План зикров · ' + got + ' из ' + L.length : 'Составить план зикров') + '</button>';
+    } else if (sh.type === 'tbmenu') {
+      const d = getDay(viewKey()), c = d.z[S.zSel] || 0, bd = tbBeads();
+      body = head('Тасбих', D.ZIKRS[S.zSel].short) + '<div class="card list">' +
+        '<button class="li" data-a="blindOn"><span class="li-ic">' + I.eyeOff + '</span><span class="li-c"><span class="li-t">Не глядя</span><span class="li-m">Тёмный экран, счёт касаниями в любом месте</span></span></button>' +
+        '<button class="li" data-a="tapReset"' + (c ? '' : ' disabled') + '><span class="li-ic">' + I.reset + '</span><span class="li-c"><span class="li-t">Сбросить счёт</span><span class="li-m">' + (c ? 'Сейчас ' + c + '. «Отменить» вернёт его' : 'Счёт уже 0') + '</span></span></button></div>' +
+        '<div class="col" style="gap:8px;padding:14px 6px 4px"><span style="font-size:15px;font-weight:700">Вид счёта</span><div class="seg" role="group" aria-label="Вид счёта">' +
+        '<button class="' + (bd ? 'on' : '') + '" data-a="tbView" data-v="beads">Чётки</button><button class="' + (bd ? '' : 'on') + '" data-a="tbView" data-v="ring">Кольцо</button></div></div>';
     } else if (sh.type === 'zplan') {
       // v3.4: план зикров на день — сам человек выбирает зикры и количество
       const L = zikrList(), tot = L.reduce((x, y) => x + y.n, 0), hOn = planNow().indexOf('zikr') >= 0;
@@ -3938,7 +4004,7 @@
     const fAge = S.sheet && S.sheet.rise ? Date.now() - S.sheet.rise : 1e9;
     if (fAge < 120 && oldSheet && !stFlip) stFlip = { t: S.sheet.rise, y: new Map([...oldSheet.querySelectorAll('[data-a="setStatus"]')].map((e) => [e.dataset.v, e.getBoundingClientRect().top])) };
     const flip = stFlip && fAge < 520 && stFlip.t === S.sheet.rise ? stFlip : null; if (!flip) stFlip = null;
-    $('#overlay').innerHTML = vRun() + (held ? '' : vSheet(sheetEnter)) + (S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : '');
+    $('#overlay').innerHTML = vBlind() + vRun() + (held ? '' : vSheet(sheetEnter)) + (S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : '');
     if (ghost) sheetBack(ghost);
     // v3.17.2: после отметки статусы плавно уходят вниз, освобождая место сунне наверху
     if (flip) document.querySelectorAll('#overlay .sheet [data-a="setStatus"]').forEach((e) => { const y0 = flip.y.get(e.dataset.v); if (y0 == null || !e.animate) return; const dy = y0 - e.getBoundingClientRect().top; if (Math.abs(dy) > 1) e.animate([{ transform: 'translateY(' + dy.toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 520, delay: -fAge, easing: 'cubic-bezier(.25,.8,.25,1)' }); });
@@ -4025,9 +4091,10 @@
   function syncBackButton() {
     if (!tg || !tg.BackButton || !ver('6.1')) return;
     const need = !!S.sheet || (S.tab === 'quran' && S.quran.reader) || (S.viewKey && S.viewKey !== todayKey()) || (S.set.level && S.tab !== 'home');
-    if (need) tg.BackButton.show(); else tg.BackButton.hide();
+    if (need && !S.blind) tg.BackButton.show(); else tg.BackButton.hide();
   }
   function goBack() {
+    if (S.blind) { A.blindOff(); return; }
     if (S.run) { A.runClose(); return; }
     // «Назад» в разделе «Зикр»: сначала закрывается лист, потом подэкран, потом — на главный экран раздела
     if (!S.sheet && S.tab === 'zikr' && S.zView === 'azkar' && S.azTab) { A.azOpen(''); return; }
@@ -4509,7 +4576,8 @@
     setTheme(v) { S.set.theme = v; saveSettings(); S.sheet = null; render(); },
     backToday() { S.viewKey = null; render(); $('#scroll').scrollTop = 0; },
     zView(v) { S.zView = v; S.azTab = null; render(); $('#scroll').scrollTop = 0; },
-    zPick(v) { S.zSel = +v; S.zView = 'tasbih'; haptic('select'); render(); $('#scroll').scrollTop = 0; },
+    zPick(v) { S.zSel = +v; S.zView = 'tasbih'; if (S.sheet && S.sheet.type === 'zpick') S.sheet = null; haptic('select'); render(); $('#scroll').scrollTop = 0; },
+    tbView(v) { S.set.tbView = v === 'ring' ? 'ring' : 'beads'; saveSettings(); haptic('select'); render(); },
     azOpen(v) { S.zView = 'azkar'; S.azTab = v || null; S.slOpen = null; render(); $('#scroll').scrollTop = 0; },
     azAfterDone() { const k = viewKey(), d = ensureDay(k), p = azAfterFor(); d.s[p + 'Azkar'] = 1; saveDay(k); haptic('notify', 'success'); toast('Азкары после ' + NM_GEN(p) + ' отмечены'); },
     runStart(v0) {
@@ -4558,11 +4626,15 @@
       const k = viewKey(), d = ensureDay(k);
       while (d.z.length < D.ZIKRS.length) d.z.push(0);
       const c = (d.z[S.zSel] || 0) + 1;
-      if (c === zT(S.zSel) && c % 33 && c % 100) haptic('notify', 'success'); else tasbihHaptic(c);
+      if (c === zT(S.zSel)) haptic('notify', 'success'); else tasbihHaptic(c);
       d.z[S.zSel] = c; saveDay(k, true);
       const tc = $('#tapCount'); if (tc) tc.textContent = c;
-      const tgl = $('#tapGoal'); if (tgl) { const zt0 = zT(S.zSel); tgl.textContent = c >= zt0 ? 'цель выполнена' : 'из ' + zt0; tgl.style.color = c >= zt0 ? 'var(--gold)' : 'var(--sub)'; }
-      const ts = $('#tasbih'); if (ts) beadsSet(ts, c);
+      ['#tapGoal', '#blGoal'].forEach((id) => { const g = $(id); if (g) { const zt0 = zT(S.zSel); g.textContent = c >= zt0 ? 'цель выполнена' : 'из ' + zt0; } });
+      ['#tbUndo', '#tbReset'].forEach((id) => { const b = $(id); if (b) b.disabled = false; });
+      const ts = $('#tasbih'); if (ts) beadsSet(ts, c); if (tc) tc.dataset.n = numLen(c); const bn0 = $('#blindN'); if (bn0) bn0.dataset.n = numLen(c);
+      ['#tbArc', '#blArc'].forEach((id) => { const a = $(id); if (a) { a.setAttribute('stroke-dashoffset', (TB_C * (1 - Math.min(1, c / zT(S.zSel)))).toFixed(1)); a.classList.toggle('done', c >= zT(S.zSel)); } });
+      const pad = document.querySelector('.tb-pad'); if (pad) { pad.classList.toggle('done', c >= zT(S.zSel)); const h = pad.querySelector('.tb-hint'); if (h) h.textContent = ''; }
+      if (c === zT(S.zSel)) { const bp = document.querySelector('.blind-pad'); if (bp) bp.classList.add('done', 'goal'); }
       const zc = $('#zc' + S.zSel); if (zc) { zc.textContent = c; zc.style.color = c >= zT(S.zSel) ? 'var(--emerald-text)' : 'var(--text)'; }
       const zb = $('#zb' + S.zSel); if (zb) zb.style.width = Math.min(100, c / zT(S.zSel) * 100) + '%';
       const ztot = d.z.reduce((a, b) => a + b, 0), zt = $('#zTotal'); if (zt) zt.textContent = ztot;
@@ -4571,10 +4643,23 @@
       if (S.set.snd) sfx('bead');
       zImgStep(c);
       // у образа на цели — дать анимации доиграть, потом перерисовать
-      if (c === zT(S.zSel)) { if ($('#zImg')) { clearTimeout(S.ziT); S.ziT = setTimeout(() => { if (S.tab === 'zikr' && S.zView === 'tasbih') render(); }, c === 100 ? 2900 : 1900); } else render(); }
+      if (c === zT(S.zSel)) { if ($('#zImg')) { clearTimeout(S.ziT); S.ziT = setTimeout(() => { if (S.tab === 'zikr' && S.zView === 'tasbih' && !S.blind) render(); }, c === 100 ? 2900 : 1900); } else if (!S.blind) render(); }
     },
+    blindOn() {
+      S.sheet = null; S.blind = true; haptic('select'); render();
+      try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((l) => { blindLock = l; }).catch(() => {}); } catch (e) {}
+      try { if (tg) { blindTg = { conf: !!tg.isClosingConfirmationEnabled }; if (ver('6.2') && !blindTg.conf) tg.enableClosingConfirmation(); if (ver('7.7')) tg.disableVerticalSwipes(); if (!readingOn) fullscreen(true); } } catch (e) {}
+    },
+    blindOff() {
+      S.blind = false; try { if (blindLock) blindLock.release(); } catch (e) {} blindLock = null;
+      try { if (tg && blindTg) { if (ver('6.2') && !blindTg.conf) tg.disableClosingConfirmation(); if (!readingOn) fullscreen(false); } } catch (e) {} blindTg = null;
+      render();
+    },
+    blindTap() { if (!S.blind) return; A.tap(); const n = $('#blindN'), d = getDay(viewKey()); if (n) n.textContent = d.z[S.zSel] || 0; },
+    hsAdd() { try { if (tg && tg.addToHomeScreen) tg.addToHomeScreen(); } catch (e) {} S.gam.hsAsk = 2; saveGam(); render(); },
+    hsLater() { S.gam.hsAsk = 1; saveGam(); haptic('select'); render(); },
     tapUndo() { const k = viewKey(), d = ensureDay(k), u = S.zUndo; if (u && u.k === k && u.i === S.zSel && !(d.z[S.zSel] || 0)) { d.z[S.zSel] = u.c; S.zUndo = null; toast('Счёт возвращён: ' + u.c); } else d.z[S.zSel] = Math.max(0, (d.z[S.zSel] || 0) - 1); saveDay(k); render(); },
-    tapReset() { const k = viewKey(), d = ensureDay(k), c = d.z[S.zSel] || 0; if (!c) return; S.zUndo = { k, i: S.zSel, c }; d.z[S.zSel] = 0; saveDay(k); render(); toast('Сброшено. «Отменить» вернёт ' + c); },
+    tapReset() { const k = viewKey(), d = ensureDay(k), c = d.z[S.zSel] || 0; if (S.sheet && S.sheet.type === 'tbmenu') S.sheet = null; if (!c) { render(); return; } S.zUndo = { k, i: S.zSel, c }; d.z[S.zSel] = 0; saveDay(k); render(); toast('Сброшено. «Отменить» вернёт ' + c); },
     azTab(v) { S.azTab = v; S.slOpen = null; render(); $('#scroll').scrollTop = 0; },
     sleepAz() { S.tab = 'zikr'; S.zView = 'azkar'; S.azTab = 'sleep'; S.sheet = null; render(); $('#scroll').scrollTop = 0; },
     sl(v) {
@@ -4740,12 +4825,23 @@
   // Тасбих срабатывает в момент касания (pointerdown), а не после отпускания — так отклик мгновенный и не теряются быстрые касания.
   let lastPointerTap = 0;
   document.addEventListener('pointerdown', (e) => {
-    const el = e.target.closest('[data-a="tap"],[data-a="slTap"],[data-a="runTap"]');
+    const el = e.target.closest('[data-a="tap"],[data-a="slTap"],[data-a="runTap"],[data-a="blindTap"]');
     if (!el || e.button > 0) return;
     lastPointerTap = Date.now();
     el.classList.add('pressed'); setTimeout(() => el.classList.remove('pressed'), 110);
     A[el.dataset.a]();
   });
+  let blHold = null;
+  document.addEventListener('pointerdown', (e) => {
+    const inBl = e.target.closest('.blind'), inPad = e.target.closest('.tb-pad'), rip = inBl ? document.querySelector('.bl-rip') : inPad ? inPad.querySelector('.tb-rip') : null;
+    if (rip && !REDUCE) { const host = rip.parentElement.getBoundingClientRect(); rip.style.left = (e.clientX - host.left) + 'px'; rip.style.top = (e.clientY - host.top) + 'px'; rip.classList.remove('go'); void rip.offsetWidth; rip.classList.add('go'); }
+    const x = e.target.closest('.blind-x');
+    if (x) { e.preventDefault(); x.classList.add('hold'); blHold = { timer: setTimeout(() => { blHold = null; x.classList.remove('hold'); haptic('notify', 'success'); A.blindOff(); }, 900) }; }
+  });
+  const blRelease = (e) => { if (!blHold) return; clearTimeout(blHold.timer); blHold = null; const x = document.querySelector('.blind-x'); if (x) x.classList.remove('hold'); if (e.type === 'pointerup') { const h = document.querySelector('.bl-h'); haptic('notify', 'warning'); if (h) { h.textContent = 'Чтобы выйти, удерживайте ✕ секунду'; h.style.animation = 'none'; void h.offsetWidth; h.style.animation = ''; } } };
+  document.addEventListener('pointerup', blRelease); document.addEventListener('pointercancel', blRelease);
+  let blDown = 0; document.addEventListener('pointerdown', (e) => { if (e.target.closest('.blind-x')) blDown = Date.now(); }, true);
+  document.addEventListener('click', (e) => { if (S.blind && e.target.closest('.blind-x') && Date.now() - blDown > 1500) A.blindOff(); });
   let runSw = null;
   document.addEventListener('pointerdown', (e) => { runSw = e.target.closest('#runCard') ? { x: e.clientX, y: e.clientY } : null; });
   document.addEventListener('pointerup', (e) => { if (!runSw || !S.run) return; const dx = e.clientX - runSw.x, dy = e.clientY - runSw.y; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { runSwiped = Date.now(); if (dx < 0) A.runNext(); else A.runPrev(); } runSw = null; });
@@ -4757,7 +4853,7 @@
     if (!fn) return;
     e.preventDefault();
     if (el.dataset.a === 'runMode' && Date.now() - runSwiped < 400) return;
-    if ((el.dataset.a === 'tap' || el.dataset.a === 'slTap' || el.dataset.a === 'runTap') && Date.now() - lastPointerTap < 1000) return;
+    if ((el.dataset.a === 'tap' || el.dataset.a === 'slTap' || el.dataset.a === 'runTap' || el.dataset.a === 'blindTap') && Date.now() - lastPointerTap < 1000) return;
     hapticFired = false;
     tapFrom = el.closest('#screen') ? { r: el.getBoundingClientRect(), t: Date.now(), el, key: el.dataset.a + '|' + (el.dataset.v || '') } : null;
     fn(el.dataset.v || '', el);
@@ -4817,6 +4913,10 @@
       try { if (ver('7.7')) tg.disableVerticalSwipes(); } catch (e) {}
       try { if (ver('6.1')) tg.BackButton.onClick(goBack); } catch (e) {}
       try { tg.onEvent('themeChanged', () => render()); } catch (e) {}
+      try {
+        if (ver('8.0') && typeof tg.checkHomeScreenStatus === 'function') tg.checkHomeScreenStatus((st) => { S.hs = st; if (S.loaded) render(); });
+        tg.onEvent('homeScreenAdded', () => { S.hs = 'added'; if (S.gam) { S.gam.hsAsk = 2; saveGam(); } toast('Значок «Ибады» добавлен на экран «Домой»'); render(); });
+      } catch (e) {}
     }
     render();
     await loadAll();
@@ -4880,7 +4980,7 @@
       const active = document.activeElement && document.activeElement.tagName === 'INPUT';
       if (!S.sheet && !active && S.loaded && (S.tab === 'home')) render();
     }, 30000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { flush(true); tiltStop(); } else render(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { flush(true); tiltStop(); } else { render(); if (S.blind && !blindLock) try { navigator.wakeLock && navigator.wakeLock.request('screen').then((l) => { blindLock = l; }).catch(() => {}); } catch (e) {} } });
     window.addEventListener('pagehide', () => flush(true));
   }
   init();
