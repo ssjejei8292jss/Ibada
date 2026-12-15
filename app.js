@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.17.12';
+  const APP_VERSION = '3.17.13';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1640,21 +1640,22 @@
     return '<svg class="' + cls + '" viewBox="0 0 240 240" aria-hidden="true"><circle class="tr-t" cx="120" cy="120" r="' + TB_R + '"/><g class="tr-n">' + notch + '</g>' +
       '<circle class="tr-a' + (c >= t ? ' done' : '') + '" id="' + (cls === 'bl-ring' ? 'blArc' : 'tbArc') + '" cx="120" cy="120" r="' + TB_R + '" stroke-dasharray="' + TB_C.toFixed(1) + '" stroke-dashoffset="' + (TB_C * (1 - f)).toFixed(1) + '" transform="rotate(-90 120 120)"/></svg>';
   }
+  /* v3.17.13 · чётки остаются (33 бусины = один круг); внутри — тонкое кольцо до цели и «круг 2 из 3»,
+     чтобы бусины и цель 100 говорили одно и то же. Считает касание в любом месте чёток. */
+  const bdC = (c, t) => (c === t && t % 33 === 1 ? c - 1 : c);
+  function tbRound(c, t) { const R = Math.round(t / 33); return R >= 2 && c < t ? 'круг ' + Math.min(R, Math.floor(c / 33) + 1) + ' из ' + R : ''; }
   function vTasbih(d) {
-    const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0, t = zT(S.zSel);
-    return '<div class="tb">' +
-      '<div class="tb-top">' + zBack('hub', 'Зикр') + '<button class="tb-pick" data-a="zView" data-v="zlist" aria-label="Сменить зикр: сейчас ' + esc(z.short) + '"><span>' + z.short + '</span>' + I.down + '</button>' +
-        '</div>' +
-      '<div class="tb-txt"><p class="tb-ar" lang="ar">' + z.ar + '</p><p class="tb-tr">' + z.ru + '</p><p class="tb-ru">' + z.tr + '</p>' +
-        (z.hd && HD[z.hd] ? '<button class="tb-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'О награде</button>' : '') + '</div>' +
+    const z = D.ZIKRS[S.zSel], c = d.z[S.zSel] || 0, t = zT(S.zSel), f = Math.min(1, c / t);
+    const canUndo = c || (S.zUndo && S.zUndo.i === S.zSel && S.zUndo.k === viewKey());
+    return '<div class="z-head">' + zBack('hub', 'Зикр') + '<button class="z-swap" data-a="zView" data-v="zlist">Сменить зикр ' + I.chev + '</button></div>' +
+      '<div class="z-txt"><div class="ar" lang="ar" style="font-size:32px;line-height:1.6;color:var(--gold-hi)">' + z.ar + '</div><div style="font-size:15px;font-weight:800">' + z.ru + '</div><div class="small sub" style="font-size:13px">' + z.tr + '</div>' + (z.hd && HD[z.hd] ? '<button class="z-hd" data-a="hdOpen" data-v="' + z.hd + '">' + I.book + 'Хадис о награде</button>' : '') + '</div>' +
       vZImg(z, c) +
-      '<button class="tb-pad' + (c >= t ? ' done' : '') + '" data-a="tap" aria-label="Засчитать один раз">' + tbRing(c, t, 'tb-ring') +
-        '<span class="tb-c"><b class="num" id="tapCount">' + c + '</b><small id="tapGoal">' + (c >= t ? 'цель выполнена' : 'из ' + t) + '</small></span>' +
-        '<span class="tb-hint">' + (c ? '' : 'Касайтесь в любом месте карточки') + '</span><i class="tb-rip"></i></button>' +
-      '<div class="tb-ctl"><button class="tb-undo" id="tbUndo" data-a="tapUndo"' + (c || (S.zUndo && S.zUndo.i === S.zSel && S.zUndo.k === viewKey()) ? '' : ' disabled') + '>' + I.undo + 'Отменить</button>' +
-        '<button class="tb-blind" data-a="blindOn" aria-label="Не глядя: тёмный экран, счёт касаниями">' + I.eyeOff + 'Не глядя</button>' +
-        '<button class="tb-reset" id="tbReset" data-a="tapReset"' + (c ? '' : ' disabled') + '>Сбросить</button></div>' +
-      '</div>';
+      '<div class="tasbih' + (c >= t ? ' done' : '') + '" id="tasbih" data-a="tap">' + beadsHtml(bdC(c, t)) + '<button class="tap" data-a="tap" aria-label="Добавить один зикр">' +
+        '<svg class="tap-ring" viewBox="14 14 212 212" aria-hidden="true"><circle class="tr-a' + (c >= t ? ' done' : '') + '" id="tbArc" cx="120" cy="120" r="' + TB_R + '" stroke-dasharray="' + TB_C.toFixed(1) + '" stroke-dashoffset="' + (TB_C * (1 - f)).toFixed(1) + '" transform="rotate(-90 120 120)"/></svg>' +
+        '<span class="tap-count num" id="tapCount">' + c + '</span><span class="tap-goal" id="tapGoal">' + (c >= t ? 'цель выполнена' : 'из ' + t) + '</span><span class="tap-rnd" id="tapRnd">' + tbRound(c, t) + '</span></button></div>' +
+      '<div class="tb-ctl2"><button class="btn ghost sm" id="tbUndo" data-a="tapUndo"' + (canUndo ? '' : ' disabled') + '>Отменить</button>' +
+        '<button class="btn ghost sm tb-bl" data-a="blindOn" aria-label="Не глядя: тёмный экран, счёт касаниями">' + I.eyeOff + 'Не глядя</button>' +
+        '<button class="btn ghost sm" id="tbReset" data-a="tapReset"' + (c ? '' : ' disabled') + '>Сбросить</button></div>';
   }
   /* v3.17.12 · «не глядя» по аудиту: чёрный экран на весь Telegram; выход — только удержанием ✕ (касание ✕ тоже считается);
      число и подписи тусклые, но читаемые (≈6:1 и ≈4,6:1); отклик — там, где коснулся палец */
@@ -4606,9 +4607,9 @@
       const tc = $('#tapCount'); if (tc) tc.textContent = c;
       ['#tapGoal', '#blGoal'].forEach((id) => { const g = $(id); if (g) { const zt0 = zT(S.zSel); g.textContent = c >= zt0 ? 'цель выполнена' : 'из ' + zt0; } });
       ['#tbUndo', '#tbReset'].forEach((id) => { const b = $(id); if (b) b.disabled = false; });
-      const ts = $('#tasbih'); if (ts) beadsSet(ts, c);
+      const ts = $('#tasbih'); if (ts) beadsSet(ts, bdC(c, zT(S.zSel)));
       ['#tbArc', '#blArc'].forEach((id) => { const a = $(id); if (a) { a.setAttribute('stroke-dashoffset', (TB_C * (1 - Math.min(1, c / zT(S.zSel)))).toFixed(1)); a.classList.toggle('done', c >= zT(S.zSel)); } });
-      const pad = document.querySelector('.tb-pad'); if (pad) { pad.classList.toggle('done', c >= zT(S.zSel)); const h = pad.querySelector('.tb-hint'); if (h) h.textContent = ''; }
+      if (ts) ts.classList.toggle('done', c >= zT(S.zSel)); const tr = $('#tapRnd'); if (tr) tr.textContent = tbRound(c, zT(S.zSel));
       if (c === zT(S.zSel)) { const bp = document.querySelector('.blind-pad'); if (bp) bp.classList.add('done', 'goal'); }
       const zc = $('#zc' + S.zSel); if (zc) { zc.textContent = c; zc.style.color = c >= zT(S.zSel) ? 'var(--emerald-text)' : 'var(--text)'; }
       const zb = $('#zb' + S.zSel); if (zb) zb.style.width = Math.min(100, c / zT(S.zSel) * 100) + '%';

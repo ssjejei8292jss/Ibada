@@ -1850,3 +1850,15 @@ b, strong { font-weight: 800; }
 .tb:has(.zi-stage) .tb-pad { min-height: 250px; }
 .tb:has(.zi-stage) .tb-hint { display: none; }
 @media (max-height: 700px) { .tb { gap: 8px; } .tb-ar { font-size: 30px; line-height: 1.6; } .tb-pad { min-height: 240px; } .tb-ring { width: min(56vw, 210px); height: min(56vw, 210px); } }
+/* ===== v3.17.13: чётки + кольцо до цели ===== */
+.tasbih { -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.tap-ring { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); pointer-events: none; }
+.tap-ring .tr-a { stroke-width: 4; }
+.tap-goal { font-size: 14px; font-weight: 700; color: var(--sub); }
+.tasbih.done .tap-goal { color: var(--emerald-text); }
+.tap-rnd { min-height: 16px; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--gold-hi); opacity: .85; letter-spacing: .02em; }
+.tb-ctl2 { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.tb-ctl2 .btn { min-height: 44px; }
+.tb-ctl2 .btn:disabled { opacity: .4; }
+.tb-bl { display: inline-flex; align-items: center; gap: 6px; }
+.tb-bl svg { width: 17px; height: 17px; }
