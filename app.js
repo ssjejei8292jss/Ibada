@@ -337,7 +337,7 @@
     return n;
   }
   // сунна при намазе для листа статуса (пусто на уровне «Начало» и в простом режиме)
-  const APP_VERSION = '3.17.17';
+  const APP_VERSION = '3.17.18';
   function prayerSunna(id, k) {
     if (!(S.set.detailed && S.set.level !== 'start')) return [];
     const d = getDay(k), dp = dayPlan(k);
@@ -1645,7 +1645,6 @@
         '<button class="tb-more" data-a="sheet" data-v="tbmenu" aria-label="Ещё: не глядя, сбросить, вид счёта">' + I.dots + '</button></div>' +
       '<div class="tb-txt' + (z.ar.length > 26 ? ' long' : '') + '"><p class="tb-ar" lang="ar">' + z.ar + '</p><p class="tb-tr">' + z.ru + '</p><p class="tb-ru">' + z.tr + '</p>' +
         (z.hd && HD[z.hd] ? '<button class="tb-hd" data-a="hdOpen" data-v="' + z.hd + '" aria-label="Хадис о награде">' + I.book + '</button>' : '') + '</div>' +
-      vZImg(z, c) +
       '<div class="tb-padw"><button class="tb-pad' + (c >= t ? ' done' : '') + (bd ? ' bd' : '') + '" data-a="tap" aria-label="Засчитать один раз">' +
         (bd ? '<span class="tasbih" id="tasbih">' + beadsHtml(c) + '<span class="tap"><span class="tap-count num" id="tapCount" data-n="' + numLen(c) + '">' + c + '</span>' +
             '<span class="small" id="tapGoal">' + (c >= t ? 'цель выполнена' : 'из ' + t) + '</span></span></span>'
@@ -1676,7 +1675,7 @@
   function zRows(d) {
     const zg = zgOf(), order = D.ZIKRS.map((x, i) => i).sort((a, b) => ((zg[D.ZIKRS[b].id] ? 1 : 0) - (zg[D.ZIKRS[a].id] ? 1 : 0)) || a - b);
     return order.map((i) => { const x = D.ZIKRS[i], n = d.z[i] || 0, t = zT(i);
-        return '<button class="zl-row' + (n >= t ? ' done' : '') + (i === S.zSel ? ' on' : '') + '" data-a="zPick" data-v="' + i + '">' + ringSvg(34, n / t, n >= t, n >= t ? I.check : '') + '<span class="col grow" style="gap:1px;min-width:0"><span class="zl-t">' + x.short + (zg[x.id] ? ' <span class="zp-tag">план</span>' : '') + (ZI[x.id] ? ' <span class="z-im" title="Есть образ награды">' + ZI_GLYPH[ZI[x.id]] + '</span>' : '') + '</span><span class="zl-s">' + esc(x.tr) + '</span></span><span class="zl-n num">' + (n >= t ? n : n + '/' + t) + '</span></button>'; }).join('');
+        return '<button class="zl-row' + (n >= t ? ' done' : '') + (i === S.zSel ? ' on' : '') + '" data-a="zPick" data-v="' + i + '">' + ringSvg(34, n / t, n >= t, n >= t ? I.check : '') + '<span class="col grow" style="gap:1px;min-width:0"><span class="zl-t">' + x.short + (zg[x.id] ? ' <span class="zp-tag">план</span>' : '') + '</span><span class="zl-s">' + esc(x.tr) + '</span></span><span class="zl-n num">' + (n >= t ? n : n + '/' + t) + '</span></button>'; }).join('');
   }
   // поиск понимает простые слова, которых нет в названиях: «дорога», «болезнь», «спать», «еда»…
   const DUA_KW = { 'Сон и пробуждение': 'сон спать заснуть проснуться пробуждение кошмар ночь', 'Омовение, мечеть и азан': 'омовение вуду мечеть азан призыв намаз',
@@ -2388,9 +2387,10 @@
   }
   function vProgress() {
     const P = S.prog, today = todayKey(), lvl = S.set.level;
-    if ((P.period === 'path' || P.period === 'garden') && !gamOn()) P.period = 'week';
+    if (P.period === 'garden') P.period = 'week'; // v3.17.18: образы награды и «Сад» убраны
+    if (P.period === 'path' && !gamOn()) P.period = 'week';
     const out = ['<h1 class="h1">Прогресс</h1>',
-      '<div class="seg" role="group" aria-label="Период">' + [['week', 'Неделя'], ['month', 'Месяц']].concat(gamOn() ? [['path', 'Путь'], ['garden', 'Сад']] : []).map((x) => '<button class="' + (P.period === x[0] ? 'on' : '') + '" data-a="period" data-v="' + x[0] + '" aria-pressed="' + (P.period === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'];
+      '<div class="seg" role="group" aria-label="Период">' + [['week', 'Неделя'], ['month', 'Месяц']].concat(gamOn() ? [['path', 'Путь']] : []).map((x) => '<button class="' + (P.period === x[0] ? 'on' : '') + '" data-a="period" data-v="' + x[0] + '" aria-pressed="' + (P.period === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'];
     if (P.period === 'path') return out.join('') + vPath();
     if (P.period === 'garden') return out.join('') + vGarden();
     if (P.period === 'month') return out.join('') + vProgMonth();
